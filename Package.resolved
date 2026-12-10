@@ -1,0 +1,24 @@
+{
+  "originHash" : "a33f003184d0a6e5bb0cb17ea95f3bb056cd119712a62f07a45e8d835307151c",
+  "pins" : [
+    {
+      "identity" : "astronomykit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/heirloomlogic/AstronomyKit.git",
+      "state" : {
+        "revision" : "aa94f880dfdda22bb8270234504ce9b2f8b1478f",
+        "version" : "1.1.0+upstream-2.1.19"
+      }
+    },
+    {
+      "identity" : "lottie-spm",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/airbnb/lottie-spm.git",
+      "state" : {
+        "revision" : "0aff16288f8dc1e3dab35cbf5cf45979673fd3df",
+        "version" : "4.6.1"
+      }
+    }
+  ],
+  "version" : 3
+}
