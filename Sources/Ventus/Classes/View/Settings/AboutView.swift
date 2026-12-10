@@ -33,7 +33,7 @@ public struct AboutView: View {
                 CreditLink(destination: VentusStoreLinks.website) {
                     Label("Ventus website", systemImage: "globe")
                 }
-                CreditLink(destination: URL(string: "https://github.com/southfox/ventus")!) {
+                CreditLink(destination: URL(string: "https://github.com/forescoop/ventus")!) {
                     Label("Ventus on GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
                 }
             }
