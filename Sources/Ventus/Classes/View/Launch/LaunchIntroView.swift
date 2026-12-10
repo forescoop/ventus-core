@@ -202,7 +202,9 @@ private final class LaunchIntroPlayback {
         let item = AVPlayerItem(url: url)
         let player = AVPlayer(playerItem: item)
         player.isMuted = true
+#if !os(visionOS)
         player.allowsExternalPlayback = false
+#endif
         player.automaticallyWaitsToMinimizeStalling = false
         player.actionAtItemEnd = .pause
 #if os(iOS) || os(tvOS)
