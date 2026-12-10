@@ -24,7 +24,7 @@ jobs:
         with:
           xcode-version: latest-stable
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: .build
           key: spm-${{ runner.os }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
