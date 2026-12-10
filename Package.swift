@@ -27,7 +27,6 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/airbnb/lottie-spm.git", from: "4.6.1"),
-        .package(url: "https://github.com/heirloomlogic/AstronomyKit.git", from: "1.0.0"),
     ],
     targets: [
         .target(
@@ -42,7 +41,6 @@ let package = Package(
                     package: "lottie-spm",
                     condition: .when(platforms: [.iOS, .tvOS, .visionOS])
                 ),
-                .product(name: "AstronomyKit", package: "AstronomyKit"),
             ],
             path: "Sources/Ventus",
             resources: [.process("Resources")]),

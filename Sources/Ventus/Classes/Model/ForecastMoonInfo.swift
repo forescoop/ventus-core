@@ -3,11 +3,10 @@
 //  Ventus
 //
 
-import AstronomyKit
 import Foundation
 
 /// Shared, default-on preference for optional lunar data. It intentionally
-/// lives outside a view so every platform can avoid AstronomyKit work when
+/// lives outside a view so every platform can avoid moon work when
 /// the feature is disabled.
 enum ForecastMoonPreference {
     private static let key = "forecastMoonPhasesEnabled"
@@ -60,24 +59,19 @@ enum ForecastMoonCalendar {
         let key = "\(forecast.latitude.rounded(toPlaces: 3)),\(forecast.longitude.rounded(toPlaces: 3)),\(day.timeIntervalSince1970),\(AppLanguageStore.currentLocale.identifier)" as NSString
         if let cached = cache.object(forKey: key) { return cached.value }
 
-        do {
-            let observer = Observer(latitude: forecast.latitude, longitude: forecast.longitude, height: Double(forecast.altitude))
-            let phaseAngle = try Moon.phaseAngle(at: AstroTime(day))
-            let moonrise = try CelestialBody.moon.riseTime(after: AstroTime(day), from: observer, limitDays: 2)?.date
-            let moonset = try CelestialBody.moon.setTime(after: AstroTime(day), from: observer, limitDays: 2)?.date
-            let info = ForecastMoonInfo(
-                day: day,
-                phaseName: localizedPhaseName(Moon.phaseName(for: phaseAngle)),
-                illumination: Moon.illumination(for: phaseAngle),
-                symbolName: phaseSymbol(for: phaseAngle),
-                moonrise: event(on: day, candidate: moonrise, calendar: calendar),
-                moonset: event(on: day, candidate: moonset, calendar: calendar)
-            )
-            cache.setObject(Box(info), forKey: key)
-            return info
-        } catch {
-            return nil
-        }
+        let phaseAngle = MoonCalculator.phaseAngle(at: day)
+        let moonrise = MoonCalculator.nextEvent(.rise, after: day, latitude: forecast.latitude, longitude: forecast.longitude)
+        let moonset = MoonCalculator.nextEvent(.set, after: day, latitude: forecast.latitude, longitude: forecast.longitude)
+        let info = ForecastMoonInfo(
+            day: day,
+            phaseName: localizedPhaseName(MoonCalculator.phaseName(phaseAngle: phaseAngle)),
+            illumination: MoonCalculator.illumination(phaseAngle: phaseAngle),
+            symbolName: phaseSymbol(for: phaseAngle),
+            moonrise: event(on: day, candidate: moonrise, calendar: calendar),
+            moonset: event(on: day, candidate: moonset, calendar: calendar)
+        )
+        cache.setObject(Box(info), forKey: key)
+        return info
     }
 
     static func events(for forecast: SpotForecast, from start: Date, until end: Date) -> [(date: Date, symbolName: String)] {
@@ -103,10 +97,10 @@ enum ForecastMoonCalendar {
     }
 
     private static func localizedPhaseName(_ phaseName: String) -> String {
-        // AstronomyKit supplies these names dynamically. SwiftUI's string
+        // MoonCalculator supplies these names dynamically. SwiftUI's string
         // catalog only resolves compile-time keys, so retain the small,
         // canonical phase table here and choose it from Ventus's language
-        // preference rather than displaying AstronomyKit's English text.
+        // preference rather than displaying its English text.
         let languageCode = AppLanguageStore.currentLocale.language.languageCode?.identifier
         switch languageCode {
         case "es":
