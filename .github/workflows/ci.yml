@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: actions/cache@v4
+        with:
+          path: .build
+          key: spm-${{ runner.os }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
+          restore-keys: spm-${{ runner.os }}-
+
+      - name: swift test
+        run: swift test --parallel
+
+  downstream:
+    name: Downstream (${{ matrix.repo }})
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - repo: ventus-openmeteo
+            ref: main
+            command: swift test --parallel
+          - repo: ventus
+            ref: dev
+            command: swift build --target VentusWidgets
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: core
+
+      - uses: actions/checkout@v4
+        with:
+          repository: southfox/${{ matrix.repo }}
+          ref: ${{ matrix.ref }}
+          path: downstream
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Build against this core
+        working-directory: downstream
+        run: |
+          if ! grep -q "ventus-core" Package.swift; then
+            echo "southfox/${{ matrix.repo }}@${{ matrix.ref }} doesn't use ventus-core yet; nothing to check."
+            exit 0
+          fi
+          swift package edit ventus-core --path ../core
+          ${{ matrix.command }}
