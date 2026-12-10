@@ -179,7 +179,7 @@ public struct ForecastWidgetView: View, ForecastConditionsCard {
     }
 
     private var attribution: some View {
-        Text(verbatim: "Open-Meteo.com")
+        Text(verbatim: entry.sources.joined(separator: " · "))
             .font(.system(size: 9, weight: .medium))
             .foregroundStyle(.secondary)
             .lineLimit(1)

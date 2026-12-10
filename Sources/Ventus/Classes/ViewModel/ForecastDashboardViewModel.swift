@@ -75,18 +75,19 @@ public final class ForecastDashboardViewModel: ObservableObject {
     private let gridHourStepStore: GridHourStepStoring
     private let severeWeatherNotifier: ForecastSevereWeatherNotifier
     private let preferencesProvider: any ForecastPreferencesProviding
-    private let forecastProvider: any ForecastProviding
+    private let injectedForecastProvider: (any ForecastProviding)?
+    private var forecastProvider: any ForecastProviding { injectedForecastProvider ?? ForecastProviderRegistry.current }
 
     public var deviceUnitPreferences: ForecastUnitPreferences {
         preferencesProvider.forecastUnitPreferences
     }
 
     public init(
-        forecastProvider: any ForecastProviding = OpenMeteoForecastService(),
+        forecastProvider: (any ForecastProviding)? = nil,
         preferencesProvider: any ForecastPreferencesProviding = DeviceForecastPreferenceProvider(),
         environment: AppEnvironment
     ) {
-        self.forecastProvider = forecastProvider
+        self.injectedForecastProvider = forecastProvider
         self.analytics = environment.analytics
         self.savedMapLocationStore = environment.savedMapLocationStore
         self.ventusForecastUnitStore = environment.ventusForecastUnitStore
@@ -351,7 +352,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
 
     func loadModelNames(for modelIDs: [String]) async {
         for modelID in modelIDs where modelNamesByID[modelID] == nil {
-            if let model = OpenMeteoModel.model(id: modelID) {
+            if let model = forecastProvider.model(id: modelID) {
                 modelNamesByID[modelID] = model.name
             }
         }
@@ -389,12 +390,13 @@ public final class ForecastDashboardViewModel: ObservableObject {
             let configuredModelIDs = modelIDs ?? (isChangingSpot ? [] : selectedModelIDs)
             let requestedModelIDs: [String]
             var validForecasts = [SpotForecast]()
-            guard let openMeteoLocation = OpenMeteoSpotLoader.location(forSpotID: spotID, savedLocations: savedMapLocations) else {
+            guard let openMeteoLocation = ForecastPlaceLoader.location(forSpotID: spotID, savedLocations: savedMapLocations) else {
                 throw ForecastLocationError.needsReAdding
             }
-            let knownModelIDs = configuredModelIDs.filter { OpenMeteoModel.model(id: $0) != nil }
-            requestedModelIDs = knownModelIDs.isEmpty ? OpenMeteoModel.defaultModels : knownModelIDs
-            validForecasts = try await forecastProvider.modelForecasts(at: openMeteoLocation, modelIDs: requestedModelIDs)
+            let provider = forecastProvider
+            let knownModelIDs = configuredModelIDs.filter { provider.model(id: $0) != nil }
+            requestedModelIDs = knownModelIDs.isEmpty ? provider.defaultModelIDs : knownModelIDs
+            validForecasts = try await provider.modelForecasts(at: openMeteoLocation, modelIDs: requestedModelIDs)
                 .filter { !$0.availableForecastHours.isEmpty }
             try Task.checkCancellation()
             guard let first = validForecasts.first else { throw CustomError.notMappeable }
@@ -410,7 +412,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
             // Available models and selected models are deliberately separate.
             // A refresh for a smaller selected set must not make deselected
             // models disappear from the grid selector.
-            let availableSpotModelIDs = orderedUnique(currentSpotModelIDs + OpenMeteoModel.catalog.map(\.id))
+            let availableSpotModelIDs = orderedUnique(currentSpotModelIDs + provider.availableModelIDs)
             modelIDsBySpot[spotID] = availableSpotModelIDs
             selectedModelIDsBySpot[spotID] = currentSpotModelIDs
             if persistSelection {
@@ -465,14 +467,16 @@ public final class ForecastDashboardViewModel: ObservableObject {
         }
 
         do {
-            let requestedModelIDs = modelIDs?.isEmpty == false ? modelIDs ?? [] : OpenMeteoModel.defaultModels
-            let availableCoordinateModelIDs = orderedUnique(requestedModelIDs + OpenMeteoModel.catalog.map(\.id))
+            let provider = forecastProvider
+            let knownModelIDs = (modelIDs ?? []).filter { provider.model(id: $0) != nil }
+            let requestedModelIDs = knownModelIDs.isEmpty ? provider.defaultModelIDs : knownModelIDs
+            let availableCoordinateModelIDs = orderedUnique(requestedModelIDs + provider.availableModelIDs)
             let location = ForecastLocation(
                 latitude: coordinate.latitude,
                 longitude: coordinate.longitude,
                 name: locationName ?? ""
             )
-            let coordinateForecasts = try await forecastProvider.modelForecasts(at: location, modelIDs: requestedModelIDs)
+            let coordinateForecasts = try await provider.modelForecasts(at: location, modelIDs: requestedModelIDs)
                 .filter { !$0.availableForecastHours.isEmpty }
             try Task.checkCancellation()
             guard !coordinateForecasts.isEmpty else { throw CustomError.notMappeable }

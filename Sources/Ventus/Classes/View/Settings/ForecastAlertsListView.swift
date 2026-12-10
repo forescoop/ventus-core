@@ -104,7 +104,7 @@ struct ForecastAlertsListView: View {
     }
 
     private func loadModelNames() async {
-        modelNamesByID = Dictionary(uniqueKeysWithValues: OpenMeteoModel.catalog.map { ($0.id, $0.name) })
+        modelNamesByID = Dictionary(uniqueKeysWithValues: ForecastProviderRegistry.current.availableModels.map { ($0.id, $0.name) })
     }
 }
 

@@ -244,12 +244,12 @@ public struct WatchForecastView: View {
             errorMessage = nil
             let spotID = selectedSpotID
             let modelIDs = WatchForecastSettings.selectedModelIDs(forSpot: spotID)
-            guard let location = OpenMeteoSpotLoader.location(forSpotID: spotID, name: selectedLocation?.name) else {
+            guard let location = ForecastPlaceLoader.location(forSpotID: spotID, name: selectedLocation?.name) else {
                 guard spotID != SavedMapLocationStore.primarySpotID else { throw ForecastLocationError.needsReAdding }
                 selectedSpotID = SavedMapLocationStore.primarySpotID
                 return
             }
-            let loaded = await OpenMeteoSpotLoader.forecastWithModels(at: location, modelIDs: modelIDs)
+            let loaded = await ForecastPlaceLoader.forecastWithModels(at: location, modelIDs: modelIDs)
             if loaded == nil { throw CustomError.notMappeable }
             forecast = loaded
             selectedHour = forecast?.currentForecastHour

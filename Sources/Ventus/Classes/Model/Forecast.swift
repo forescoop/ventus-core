@@ -37,7 +37,7 @@ import Foundation
  *  }
  */
 
-enum TypeOfWeather: String {
+public enum TypeOfWeather: String, Sendable {
     case TMP // temperature
     case TCDC //  Cloud cover (%) Total
     case HCDC //  Cloud cover (%) High

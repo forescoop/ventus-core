@@ -15,6 +15,7 @@ public enum ForecastWidgetEntryBuilder {
         coordinateLocationName: String?,
         useDetailedInsight: Bool = false,
         hourlyLimit: Int = 10,
+        sources: [String] = ["OM"],
         environment: AppEnvironment
     ) -> ForecastWidgetEntry {
         let hour = forecast.currentForecastHour
@@ -82,11 +83,12 @@ public enum ForecastWidgetEntryBuilder {
                 ),
             hourly: hourly,
             daily: daily,
+            sources: sources,
             errorMessage: nil
         )
     }
 
-    public static func entry(from snapshot: SharedForecastSnapshot) -> ForecastWidgetEntry {
+    public static func entry(from snapshot: SharedForecastSnapshot, sources: [String] = ["OM"]) -> ForecastWidgetEntry {
         ForecastWidgetEntry(
             date: snapshot.date,
             locationName: snapshot.locationName,
@@ -129,6 +131,7 @@ public enum ForecastWidgetEntryBuilder {
                     showsWindBadge: $0.showsWindBadge ?? false
                 )
             },
+            sources: sources,
             errorMessage: nil
         )
     }

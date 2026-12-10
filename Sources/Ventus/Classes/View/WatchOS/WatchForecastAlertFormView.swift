@@ -177,7 +177,7 @@ struct WatchForecastAlertFormView: View {
             availableModels = []
             return
         }
-        availableModels = OpenMeteoModel.catalog.map { ($0.id, $0.name) }
+        availableModels = ForecastProviderRegistry.current.availableModels.map { ($0.id, $0.name) }
     }
 }
 

@@ -1,6 +1,6 @@
 import Foundation
 
-public enum OpenMeteoSpotLoader {
+public enum ForecastPlaceLoader {
     public static func location(forSpotID spotID: String, savedLocations: [SavedMapLocation] = [], name: String? = nil) -> ForecastLocation? {
         if let coordinate = coordinateLocation(from: spotID, name: name) { return coordinate }
         let saved = savedLocations.first { $0.spotID == spotID }
@@ -31,7 +31,7 @@ public enum OpenMeteoSpotLoader {
     public static func forecast(
         at location: ForecastLocation,
         modelIDs: [String],
-        provider: any ForecastProviding = OpenMeteoForecastService()
+        provider: any ForecastProviding = ForecastProviderRegistry.current
     ) async -> SpotForecast? {
         guard let forecasts = try? await provider.modelForecasts(at: location, modelIDs: modelIDs)
             .filter({ !$0.availableForecastHours.isEmpty }),
@@ -43,7 +43,7 @@ public enum OpenMeteoSpotLoader {
     public static func forecastWithModels(
         at location: ForecastLocation,
         modelIDs: [String],
-        provider: any ForecastProviding = OpenMeteoForecastService()
+        provider: any ForecastProviding = ForecastProviderRegistry.current
     ) async -> SpotForecast? {
         guard let forecasts = try? await provider.modelForecasts(at: location, modelIDs: modelIDs)
             .filter({ !$0.availableForecastHours.isEmpty }),
@@ -56,12 +56,12 @@ public enum OpenMeteoSpotLoader {
     static func alertForecasts(
         for alerts: [ForecastAlert],
         at location: ForecastLocation,
-        provider: any ForecastProviding = OpenMeteoForecastService()
+        provider: any ForecastProviding = ForecastProviderRegistry.current
     ) async -> [(alertIDs: Set<UUID>, forecast: SpotForecast)] {
-        let catalogOrder = OpenMeteoModel.catalog.map(\.id)
+        let catalogOrder = provider.availableModelIDs
         func wanted(_ alert: ForecastAlert) -> [String] {
-            let known = Set(alert.modelIDs.filter { OpenMeteoModel.model(id: $0) != nil })
-            return known.isEmpty ? OpenMeteoModel.defaultModels : catalogOrder.filter(known.contains)
+            let known = Set(alert.modelIDs.filter { provider.model(id: $0) != nil })
+            return known.isEmpty ? provider.defaultModelIDs : catalogOrder.filter(known.contains)
         }
         let groups = Dictionary(grouping: alerts, by: wanted)
         let requested = catalogOrder.filter(Set(groups.keys.flatMap { $0 }).contains)
@@ -77,11 +77,5 @@ public enum OpenMeteoSpotLoader {
             let forecast = parts.count == 1 ? first : (try? SpotForecast.blended(parts)) ?? first
             return (Set(groups[models, default: []].map(\.id)), forecast)
         }
-    }
-
-    public static func modelNames(for modelIDs: [String]) -> [(id: String, name: String)] {
-        OpenMeteoForecastTranslator.identifiers(for: modelIDs)
-            .compactMap(OpenMeteoModel.model(identifier:))
-            .map { ($0.id, $0.name) }
     }
 }

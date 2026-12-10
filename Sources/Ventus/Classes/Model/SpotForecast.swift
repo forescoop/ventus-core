@@ -44,6 +44,7 @@ public class SpotForecast: SpotInfo, @unchecked Sendable {
     public override func mapping(map: [String: Any]?) throws {
         try super.mapping(map: map)
         guard let forecastDict = map?["forecast"] as? [String: Any] else { return }
+        let order = ((map?["models"] as? [Any]) ?? []).map { "\($0)" }
         forecasts = try forecastDict.compactMap { model, value in
             guard let info = value as? [String: Any],
                   info[TypeOfWeather.WINDSPD.rawValue] is [String: Any] else {
@@ -51,7 +52,8 @@ public class SpotForecast: SpotInfo, @unchecked Sendable {
             }
             return try ForecastModel(map: ["model": model, "info": info, "gmt_hour_offset": gmtHourOffset])
         }
-        let preferred = [Model.defaultModel] + OpenMeteoModel.defaultModels
+        .sorted { ($0.model.flatMap(order.firstIndex) ?? order.count, $0.model ?? "") < ($1.model.flatMap(order.firstIndex) ?? order.count, $1.model ?? "") }
+        let preferred = [Model.defaultModel] + ForecastProviderRegistry.current.defaultModelIDs
         currentModel = preferred.lazy.compactMap { id in self.forecasts.first(where: { $0.model == id })?.model }.first
             ?? forecasts.first?.model
     }

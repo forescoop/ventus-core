@@ -17,8 +17,8 @@ public enum ForecastAlertSweep {
         let savedLocations = environment.savedMapLocationStore.load()
         let alertsBySpot = Dictionary(grouping: alerts, by: \.spotID)
         for (spotID, spotAlerts) in alertsBySpot {
-            guard let location = OpenMeteoSpotLoader.location(forSpotID: spotID, savedLocations: savedLocations) else { continue }
-            for group in await OpenMeteoSpotLoader.alertForecasts(for: spotAlerts, at: location) {
+            guard let location = ForecastPlaceLoader.location(forSpotID: spotID, savedLocations: savedLocations) else { continue }
+            for group in await ForecastPlaceLoader.alertForecasts(for: spotAlerts, at: location) {
                 environment.severeWeatherNotifier.evaluateCustomAlerts(group.forecast, alertIDs: group.alertIDs)
             }
         }

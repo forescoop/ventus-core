@@ -108,29 +108,12 @@ public struct ForecastModelPicker: View {
                 }
             }
 
-            ForEach(sections, id: \.symbol) { section in
-                VStack(alignment: .leading, spacing: 10) {
-                    if sections.count > 1 {
-                        HStack {
-                            Label(section.title, systemImage: section.symbol)
-                                .font(.headline)
-                            Spacer()
-                            Text(verbatim: "\(section.models.filter { viewModel.selectedIDs.contains($0.identifier) }.count)/\(section.models.count)")
-                                .font(.subheadline.monospacedDigit())
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: tileMinimumWidth), spacing: 10)], spacing: 10) {
-                        ForEach(section.models) { model in
-                            ForecastModelTile(
-                                model: model,
-                                isSelected: viewModel.selectedIDs.contains(model.identifier)
-                            ) {
-                                withAnimation(.easeInOut(duration: 0.15)) { viewModel.toggle(model.identifier) }
-                            }
-                        }
-                    }
+            if viewModel.groups.count > 1 {
+                ForEach(viewModel.groups) { group in
+                    providerSection(group)
                 }
+            } else {
+                modelSections(for: viewModel.models)
             }
 
             Divider()
@@ -166,6 +149,54 @@ public struct ForecastModelPicker: View {
         }
     }
 
+    private func providerSection(_ group: ForecastModelOptionGroup) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(verbatim: group.name)
+                    .font(.title3.weight(.semibold))
+                Text(verbatim: "\(group.models.filter { viewModel.selectedIDs.contains($0.identifier) }.count)/\(group.models.count)")
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button(viewModel.allSelected(in: group) ? "Deselect all" : "Select all") {
+                    withAnimation(.easeInOut(duration: 0.15)) { viewModel.toggleAll(in: group) }
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(theme.accentColor)
+                .buttonStyle(.borderless)
+            }
+            modelSections(for: group.models)
+        }
+    }
+
+    private func modelSections(for models: [ForecastModelOption]) -> some View {
+        let sections = Self.sections(for: models)
+        return ForEach(sections, id: \.symbol) { section in
+            VStack(alignment: .leading, spacing: 10) {
+                if sections.count > 1 {
+                    HStack {
+                        Label(section.title, systemImage: section.symbol)
+                            .font(.headline)
+                        Spacer()
+                        Text(verbatim: "\(section.models.filter { viewModel.selectedIDs.contains($0.identifier) }.count)/\(section.models.count)")
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: tileMinimumWidth), spacing: 10)], spacing: 10) {
+                    ForEach(section.models) { model in
+                        ForecastModelTile(
+                            model: model,
+                            isSelected: viewModel.selectedIDs.contains(model.identifier)
+                        ) {
+                            withAnimation(.easeInOut(duration: 0.15)) { viewModel.toggle(model.identifier) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private var statusText: LocalizedStringKey {
         if viewModel.selectedIDs.isEmpty { return "Select at least one model." }
         return viewModel.hasChanges ? "Tap Done to update the forecast." : "Your selection is up to date."
@@ -189,11 +220,11 @@ public struct ForecastModelPicker: View {
         let models: [ForecastModelOption]
     }
 
-    private var sections: [ModelSection] {
-        let marine = viewModel.models.filter(Self.isMarine)
-        let atmospheric = viewModel.models.filter { !Self.isMarine($0) }
+    private static func sections(for models: [ForecastModelOption]) -> [ModelSection] {
+        let marine = models.filter(Self.isMarine)
+        let atmospheric = models.filter { !Self.isMarine($0) }
         guard !marine.isEmpty, !atmospheric.isEmpty else {
-            return [ModelSection(title: "Forecast models", symbol: "cpu", models: viewModel.models)]
+            return [ModelSection(title: "Forecast models", symbol: "cpu", models: models)]
         }
         return [
             ModelSection(title: "Atmospheric models", symbol: "cloud.sun", models: atmospheric),

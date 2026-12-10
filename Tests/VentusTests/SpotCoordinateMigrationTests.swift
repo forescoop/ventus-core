@@ -26,7 +26,7 @@ final class SpotCoordinateMigrationTests: XCTestCase {
         XCTAssertEqual(added.first?.latitude, -41.07)
         XCTAssertEqual(added.last?.name, "Spot 98")
         XCTAssertNil(added.last?.placeDescription)
-        XCTAssertNotNil(OpenMeteoSpotLoader.location(forSpotID: "208", savedLocations: existing + added))
+        XCTAssertNotNil(ForecastPlaceLoader.location(forSpotID: "208", savedLocations: existing + added))
     }
 
     func testRunSavesAndOnlyRunsOnce() throws {

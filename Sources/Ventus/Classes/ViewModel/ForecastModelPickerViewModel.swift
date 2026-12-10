@@ -13,6 +13,7 @@ import Foundation
 @MainActor
 final class ForecastModelPickerViewModel: ObservableObject {
     @Published private(set) var models = [ForecastModelOption]()
+    @Published private(set) var groups = [ForecastModelOptionGroup]()
     @Published private(set) var isLoading = true
     @Published private(set) var errorMessage: String?
     @Published var selectedIDs: Set<String>
@@ -34,18 +35,38 @@ final class ForecastModelPickerViewModel: ObservableObject {
     var isDefaultSelection: Bool { selectedIDs == defaultIDs }
 
     func selectAll() { selectedIDs = availableIDs }
+
+    func allSelected(in group: ForecastModelOptionGroup) -> Bool {
+        !group.models.isEmpty && selectedIDs.isSuperset(of: group.models.map(\.identifier))
+    }
+
+    func toggleAll(in group: ForecastModelOptionGroup) {
+        let ids = Set(group.models.map(\.identifier))
+        if allSelected(in: group) { selectedIDs.subtract(ids) } else { selectedIDs.formUnion(ids) }
+    }
+
     func deselectAll() { selectedIDs = [] }
     func resetToDefaults() { selectedIDs = defaultIDs }
 
     func loadModels(selectedModelIDs: Set<String>) {
         isLoading = false
         errorMessage = nil
-        models = OpenMeteoModel.catalog.map { ForecastModelOption(identifier: $0.id, name: $0.name) }
+        let provider = ForecastProviderRegistry.current
+        groups = provider.modelGroups.map { group in
+            ForecastModelOptionGroup(name: group.name, models: group.models.map { ForecastModelOption(identifier: $0.id, name: $0.name) })
+        }
+        models = groups.flatMap(\.models)
         let available = Set(models.map(\.identifier))
-        defaultIDs = Set(OpenMeteoModel.defaultModels).intersection(available)
+        defaultIDs = Set(provider.defaultModelIDs).intersection(available)
         let validSelection = selectedIDs.intersection(available)
         selectedIDs = validSelection.isEmpty ? defaultIDs : validSelection
         initialIDs = selectedIDs
     }
+}
+
+struct ForecastModelOptionGroup: Identifiable {
+    let name: String
+    let models: [ForecastModelOption]
+    var id: String { name }
 }
 #endif

@@ -20,9 +20,18 @@ swift test
 
 `testCityTableMatchesTheWebsite` runs only when the Ventus website is checked out next to this package.
 
-## Plan
+## Forecast providers
 
-Forecast providers live in their own repositories and depend on this package; the apps register the providers they ship. See [southfox/ventus#396](https://github.com/southfox/ventus/issues/396).
+The core names no provider. A provider is a type that conforms to `ForecastProviding` and lives in its own repository, depending on this package — for example [southfox/ventus-openmeteo](https://github.com/southfox/ventus-openmeteo). Each app registers the providers it ships at launch:
+
+```swift
+ForecastProviderRegistry.register(OpenMeteoForecastService.option)
+#if DEBUG
+ForecastProviderRegistry.registerDevelopmentProvider(SomeProvider.option)
+#endif
+```
+
+`ForecastProviderRegistry.current` is the one enabled provider, or a `CombinedForecastProvider` that offers every enabled provider's models at once. With nothing registered it is `UnavailableForecastProvider`, which fails with `noProviderRegistered`. See [southfox/ventus#396](https://github.com/southfox/ventus/issues/396).
 
 ## License
 

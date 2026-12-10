@@ -228,7 +228,7 @@ struct ForecastAlertFormView: View {
     }
 
     private func resolveAndSelectSpot(spotID: String) {
-        let name = OpenMeteoSpotLoader.location(forSpotID: spotID, savedLocations: environment.savedMapLocationStore.load())?.name
+        let name = ForecastPlaceLoader.location(forSpotID: spotID, savedLocations: environment.savedMapLocationStore.load())?.name
         selectSpot(id: spotID, name: name?.isEmpty == false ? name! : spotID)
     }
 }

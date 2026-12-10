@@ -27,11 +27,11 @@ public struct ReadForecastInsightIntent: AppIntent {
         environment.analytics.log(.siriInsightRequested)
         let spotID = environment.selectedSpotStore.load()
         let selectedCoordinate = environment.selectedSpotStore.selectedCoordinate
-        let location = selectedCoordinate.map(OpenMeteoSpotLoader.location(for:))
-            ?? OpenMeteoSpotLoader.location(forSpotID: spotID, savedLocations: environment.savedMapLocationStore.load())
+        let location = selectedCoordinate.map(ForecastPlaceLoader.location(for:))
+            ?? ForecastPlaceLoader.location(forSpotID: spotID, savedLocations: environment.savedMapLocationStore.load())
         let loaded: SpotForecast?
         if let location {
-            loaded = await OpenMeteoSpotLoader.forecast(at: location, modelIDs: environment.selectedModelIDs(forSpot: spotID, coordinate: selectedCoordinate))
+            loaded = await ForecastPlaceLoader.forecast(at: location, modelIDs: environment.selectedModelIDs(forSpot: spotID, coordinate: selectedCoordinate))
         } else {
             loaded = nil
         }

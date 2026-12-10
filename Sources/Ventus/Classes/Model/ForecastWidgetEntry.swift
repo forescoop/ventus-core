@@ -60,8 +60,10 @@ public struct ForecastWidgetEntry: TimelineEntry, Sendable {
         insight: String,
         hourly: [ForecastWidgetHour],
         daily: [ForecastWidgetDay],
+        sources: [String] = ["OM"],
         errorMessage: String?
     ) {
+        self.sources = sources
         self.date = date
         self.locationName = locationName
         self.temperature = temperature
@@ -102,6 +104,7 @@ public struct ForecastWidgetEntry: TimelineEntry, Sendable {
     public let hourly: [ForecastWidgetHour]
     public let daily: [ForecastWidgetDay]
     public let errorMessage: String?
+    public let sources: [String]
 
     public static let placeholder = ForecastWidgetEntry(
         date: .now,

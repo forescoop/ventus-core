@@ -73,7 +73,7 @@ struct WatchLocationPicker: View {
 
 private struct WatchPlaceSearchView: View {
     @Environment(\.dismiss) private var dismiss
-    var provider: any ForecastProviding = OpenMeteoForecastService()
+    var provider: any ForecastProviding = ForecastProviderRegistry.current
     @State private var query = ""
     @State private var results = [ForecastLocation]()
     @State private var isSearching = false

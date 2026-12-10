@@ -1,0 +1,171 @@
+import XCTest
+@testable import Ventus
+
+extension ForecastProviderRegistry {
+    static func resetForTesting() {
+        removeAllProviders()
+        register(.init(id: "primary", name: "Primary") { StubProvider(name: "Primary", ids: ["101", "102"], defaults: ["101"]) })
+    }
+}
+
+final class ForecastProviderRegistryTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        ForecastProviderRegistry.resetForTesting()
+    }
+
+    override func tearDown() {
+        ForecastProviderRegistry.resetForTesting()
+        super.tearDown()
+    }
+
+    func testAnAppThatRegisteredNothingGetsNoModels() async {
+        ForecastProviderRegistry.removeAllProviders()
+        XCTAssertTrue(ForecastProviderRegistry.current is UnavailableForecastProvider)
+        XCTAssertTrue(ForecastProviderRegistry.current.availableModels.isEmpty)
+        do {
+            _ = try await ForecastProviderRegistry.current.modelForecasts(at: ForecastLocation(latitude: 0, longitude: 0, name: "Zero"), modelIDs: [])
+            XCTFail("expected noProviderRegistered")
+        } catch {
+            XCTAssertEqual(error as? ForecastProviderError, .noProviderRegistered)
+        }
+    }
+
+    func testOneProviderIsUsedDirectly() {
+        XCTAssertEqual(ForecastProviderRegistry.options.map(\.id), ["primary"])
+        XCTAssertTrue(ForecastProviderRegistry.current is StubProvider)
+        XCTAssertEqual(ForecastProviderRegistry.current.modelGroups.map(\.name), ["Primary"])
+    }
+
+    func testDevelopmentProviderJoinsTheRegularOnes() {
+        ForecastProviderRegistry.registerDevelopmentProvider(.init(id: "sample", name: "Sample") { StubProvider(name: "Sample", ids: ["1", "2"], defaults: ["1"]) })
+        let current = ForecastProviderRegistry.current
+        XCTAssertTrue(current is CombinedForecastProvider)
+        XCTAssertEqual(current.modelGroups.map(\.name), ["Primary", "Sample"])
+        XCTAssertEqual(current.defaultModelIDs, ["101", "1"])
+        XCTAssertEqual(current.model(id: "2")?.name, "Sample 2")
+    }
+
+    func testCombinedProviderAsksEachProviderOnlyForItsModels() async throws {
+        let first = StubProvider(name: "A", ids: ["1", "2"])
+        let second = StubProvider(name: "B", ids: ["3"])
+        let combined = CombinedForecastProvider(providers: [first, second])
+        let location = ForecastLocation(latitude: -41.13, longitude: -71.31, name: "Bariloche")
+        let forecasts = try await combined.modelForecasts(at: location, modelIDs: ["3", "1", "unknown"])
+        XCTAssertEqual(forecasts.compactMap(\.model), ["3", "1"])
+        let firstRequests = await first.requests
+        let secondRequests = await second.requests
+        XCTAssertEqual(firstRequests, [["1"]])
+        XCTAssertEqual(secondRequests, [["3"]])
+    }
+
+    func testCombinedProviderKeepsOtherModelsWhenOneProviderFails() async throws {
+        let combined = CombinedForecastProvider(providers: [StubProvider(name: "A", ids: ["1"], fails: true), StubProvider(name: "B", ids: ["3"])])
+        let location = ForecastLocation(latitude: 0, longitude: 0, name: "Zero")
+        let forecasts = try await combined.modelForecasts(at: location, modelIDs: ["1", "3"])
+        XCTAssertEqual(forecasts.compactMap(\.model), ["3"])
+        do {
+            _ = try await combined.modelForecasts(at: location, modelIDs: ["1"])
+            XCTFail("expected the only provider's error")
+        } catch {}
+    }
+
+    func testCombinedProviderDropsDuplicateModelIDs() {
+        let combined = CombinedForecastProvider(providers: [StubProvider(name: "A", ids: ["1"]), StubProvider(name: "B", ids: ["1", "2"])])
+        XCTAssertEqual(combined.availableModelIDs, ["1", "2"])
+        XCTAssertEqual(combined.modelGroups.map { $0.models.map(\.id) }, [["1"], ["2"]])
+    }
+
+    func testSourceShortNamesFollowTheModelsUsed() {
+        let combined = CombinedForecastProvider(providers: [StubProvider(name: "Primary", ids: ["101"], defaults: ["101"]), StubProvider(name: "Second Source", ids: ["3"], defaults: ["3"])])
+        XCTAssertEqual(combined.sourceShortNames(for: ["101"]), ["P"])
+        XCTAssertEqual(combined.sourceShortNames(for: ["3"]), ["SS"])
+        XCTAssertEqual(combined.sourceShortNames(for: ["3", "101"]), ["P", "SS"])
+        XCTAssertEqual(combined.sourceShortNames(for: ["unknown"]), ["P"])
+        XCTAssertEqual(StubProvider(name: "Primary", ids: ["101"], defaults: ["101"]).sourceShortNames(for: []), ["P"])
+    }
+}
+
+actor StubProvider: ForecastProviding {
+    nonisolated let providerName: String
+    nonisolated let ids: [String]
+    nonisolated let defaultModelIDs: [String]
+    nonisolated let fails: Bool
+    private(set) var requests = [[String]]()
+
+    init(name: String, ids: [String], defaults: [String] = [], fails: Bool = false) {
+        providerName = name
+        self.ids = ids
+        defaultModelIDs = defaults
+        self.fails = fails
+    }
+
+    nonisolated var availableModels: [ForecastModelInfo] {
+        ids.map { ForecastModelInfo(id: $0, name: "\(providerName) \($0)", provider: providerName) }
+    }
+
+    func forecast(at location: ForecastLocation, modelIDs: [String]) async throws -> SpotForecast? {
+        try await modelForecasts(at: location, modelIDs: modelIDs).first
+    }
+
+    func modelForecasts(at location: ForecastLocation, modelIDs: [String]) async throws -> [SpotForecast] {
+        requests.append(modelIDs)
+        if fails { throw URLError(.badServerResponse) }
+        return try modelIDs.map { id in
+            let map: [String: Any] = [
+                "id_spot": "0", "spotname": location.name, "country": "",
+                "lat": location.latitude, "lon": location.longitude, "tz": "UTC", "models": [Int(id)!],
+                "forecast": [id: ["initstamp": 1_765_180_800, "model_name": id, "WINDSPD": ["0": 5.0], "TMP": ["0": 10.0]]],
+            ]
+            return try XCTUnwrap(SpotForecast(map: map))
+        }
+    }
+
+    func searchPlaces(_ query: String) async throws -> [ForecastLocation] { [] }
+}
+
+final class ForecastProviderSwitchTests: XCTestCase {
+    private let suite = "ForecastProviderSwitchTests"
+    private var defaults: UserDefaults!
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        ForecastProviderRegistry.resetForTesting()
+        ForecastProviderRegistry.registerDevelopmentProvider(.init(id: "sample", name: "Sample") { StubProvider(name: "Sample", ids: ["1"], defaults: ["1"]) })
+    }
+
+    override func tearDown() {
+        ForecastProviderRegistry.resetForTesting()
+        defaults.removePersistentDomain(forName: suite)
+        super.tearDown()
+    }
+
+    func testEveryProviderStartsOn() {
+        XCTAssertTrue(ForecastProviderRegistry.allowsChoosingProviders)
+        XCTAssertEqual(ForecastProviderRegistry.enabledOptions(in: defaults).map(\.id), ["primary", "sample"])
+        XCTAssertTrue(ForecastProviderRegistry.current(in: defaults) is CombinedForecastProvider)
+    }
+
+    func testTurningOneOffUsesTheOtherAlone() {
+        let changed = expectation(forNotification: ForecastProviderRegistry.didChange, object: nil)
+        ForecastProviderRegistry.setEnabled("primary", false, in: defaults)
+        wait(for: [changed], timeout: 1)
+        XCTAssertEqual(ForecastProviderRegistry.enabledOptions(in: defaults).map(\.id), ["sample"])
+        XCTAssertFalse(ForecastProviderRegistry.current(in: defaults) is CombinedForecastProvider)
+        ForecastProviderRegistry.setEnabled("primary", true, in: defaults)
+        XCTAssertEqual(ForecastProviderRegistry.enabledOptions(in: defaults).map(\.id), ["primary", "sample"])
+    }
+
+    func testTheLastProviderCannotBeTurnedOff() {
+        ForecastProviderRegistry.setEnabled("primary", false, in: defaults)
+        ForecastProviderRegistry.setEnabled("sample", false, in: defaults)
+        XCTAssertEqual(ForecastProviderRegistry.enabledOptions(in: defaults).map(\.id), ["sample"])
+    }
+
+    func testProvidersThatDisappearDoNotLeaveTheAppEmpty() {
+        defaults.set(["primary", "sample"], forKey: ForecastProviderRegistry.disabledKey)
+        XCTAssertEqual(ForecastProviderRegistry.enabledOptions(in: defaults).map(\.id), ["primary", "sample"])
+    }
+}

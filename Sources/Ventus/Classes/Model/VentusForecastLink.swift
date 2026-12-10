@@ -50,7 +50,7 @@ public struct VentusForecastLink: Equatable, Sendable {
         var components = URLComponents()
         components.scheme = "https"
         components.host = host
-        if let location = OpenMeteoSpotLoader.coordinateLocation(from: spotId) {
+        if let location = ForecastPlaceLoader.coordinateLocation(from: spotId) {
             components.path = "/forecast/"
             components.queryItems = [
                 URLQueryItem(name: "lat", value: String(format: "%.4f", locale: Locale(identifier: "en_US_POSIX"), location.latitude)),

@@ -102,6 +102,6 @@ public enum AnalyticsEvent {
     }
 
     static func loggedSpotID(_ id: String) -> String {
-        OpenMeteoSpotLoader.coordinateLocation(from: id) == nil ? id : "coordinate"
+        ForecastPlaceLoader.coordinateLocation(from: id) == nil ? id : "coordinate"
     }
 }

@@ -24,6 +24,7 @@ public struct SettingsView: View {
     @Binding private var preferredReadingSize: PreferredReadingSize
     @State private var navigationPath = NavigationPath()
     @State private var notificationsEnabled: Bool
+    @State private var enabledProviderIDs = Set(ForecastProviderRegistry.enabledOptions().map(\.id))
     @State private var moonPhasesEnabled: Bool
     @AppStorage(ForecastPrecipitationPreferences.agreementKey, store: ForecastPrecipitationPreferences.store)
     private var showsRainAgreement = false
@@ -97,6 +98,9 @@ public struct SettingsView: View {
                     languageSection
                     if FeatureFlags.severeWeatherAlerts {
                         notificationsSection
+                    }
+                    if ForecastProviderRegistry.allowsChoosingProviders {
+                        forecastProviderSection
                     }
                 }
 #endif
@@ -213,6 +217,11 @@ public struct SettingsView: View {
                             notificationsControls
                         }
                     }
+                    if ForecastProviderRegistry.allowsChoosingProviders {
+                        macGroup(header: "Forecast providers", footer: Self.forecastProviderFooter) {
+                            forecastProviderToggles
+                        }
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -322,6 +331,23 @@ public struct SettingsView: View {
                         tvChoiceList(title: "Language".localized, selection: $appLanguage, options: AppLanguage.allCases, label: { $0.title(locale: locale) }, symbol: { _ in "globe" })
                     } label: {
                         tvSettingsRow(title: "Language".localized, value: appLanguage.title(locale: locale), symbol: "globe")
+                    }
+                }
+
+                if ForecastProviderRegistry.allowsChoosingProviders {
+                    tvSettingsSection("Forecast providers") {
+                        ForEach(ForecastProviderRegistry.options) { option in
+                            Button {
+                                toggleProvider(option.id)
+                            } label: {
+                                tvSettingsRow(
+                                    title: option.name,
+                                    value: enabledProviderIDs.contains(option.id) ? "On" : "Off",
+                                    symbol: "server.rack"
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
                 }
 
@@ -773,6 +799,41 @@ public struct SettingsView: View {
             }
         }
 #endif
+    }
+
+    private static var forecastProviderFooter: String {
+#if DEBUG
+        "Turn off a provider to leave its models out of Forecast models and the forecast. At least one stays on. Debug build: development providers are listed here too; Release, TestFlight and App Store builds never include them."
+#else
+        "Turn off a provider to leave its models out of Forecast models and the forecast. At least one stays on."
+#endif
+    }
+
+    private func toggleProvider(_ id: String) {
+        ForecastProviderRegistry.setEnabled(id, !enabledProviderIDs.contains(id))
+        enabledProviderIDs = Set(ForecastProviderRegistry.enabledOptions().map(\.id))
+    }
+
+    private var forecastProviderToggles: some View {
+        ForEach(ForecastProviderRegistry.options) { option in
+            Toggle(isOn: Binding(
+                get: { enabledProviderIDs.contains(option.id) },
+                set: { _ in toggleProvider(option.id) }
+            )) {
+                Text(verbatim: option.name)
+            }
+            .disabled(enabledProviderIDs == [option.id])
+        }
+    }
+
+    private var forecastProviderSection: some View {
+        Section {
+            forecastProviderToggles
+        } header: {
+            Text(verbatim: "Forecast providers")
+        } footer: {
+            Text(verbatim: Self.forecastProviderFooter)
+        }
     }
 
     private var notificationsSection: some View {

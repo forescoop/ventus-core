@@ -848,7 +848,7 @@ public struct LocationPicker: View {
             location = PendingLocation(saved: saved)
         } else {
             let spotID = environment.selectedSpotStore.load()
-            guard let place = OpenMeteoSpotLoader.location(forSpotID: spotID, savedLocations: savedLocations) else { return }
+            guard let place = ForecastPlaceLoader.location(forSpotID: spotID, savedLocations: savedLocations) else { return }
             location = PendingLocation(saved: SavedMapLocation(
                 name: place.name,
                 coordinate: CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude),

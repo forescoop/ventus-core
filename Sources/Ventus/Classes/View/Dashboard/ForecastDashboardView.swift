@@ -66,7 +66,7 @@ public struct ForecastDashboardView: View {
         self.environment = environment
         self.analytics = environment.analytics
         usesPreviewForecast = previewForecast != nil
-        let initialSpotID = previewForecast?.identifier ?? OpenMeteoSpotLoader.knownSpotID(
+        let initialSpotID = previewForecast?.identifier ?? ForecastPlaceLoader.knownSpotID(
             environment.selectedSpotStore.load(),
             savedLocations: environment.savedMapLocationStore.load()
         )
@@ -466,6 +466,11 @@ public struct ForecastDashboardView: View {
 #if os(tvOS)
                 .presentationSizing(.page)
 #endif
+            }
+            .onReceive(NotificationCenter.default.publisher(for: ForecastProviderRegistry.didChange)) { _ in
+                environment.forecastCacheStore.clearCurrent()
+                environment.forecastCacheStore.clearRecent()
+                startForecastRefresh()
             }
 #if os(macOS)
             .onReceive(NotificationCenter.default.publisher(for: .ventusShowHelp)) { _ in
