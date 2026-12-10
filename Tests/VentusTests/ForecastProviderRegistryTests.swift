@@ -125,7 +125,7 @@ actor StubProvider: ForecastProviding {
 }
 
 final class ForecastProviderSwitchTests: XCTestCase {
-    private let suite = "ForecastProviderSwitchTests"
+    private let suite = "ForecastProviderSwitchTests-\(UUID().uuidString)"
     private var defaults: UserDefaults!
 
     override func setUp() {
