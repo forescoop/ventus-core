@@ -1,9 +1,8 @@
 name: CI
 
 on:
-  pull_request:
   push:
-    branches: [main]
+  pull_request:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -15,6 +14,7 @@ permissions:
 jobs:
   test:
     name: Tests
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -35,6 +35,7 @@ jobs:
 
   downstream:
     name: Downstream (${{ matrix.repo }})
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: macos-26
     timeout-minutes: 60
     strategy:
@@ -71,3 +72,49 @@ jobs:
           fi
           swift package edit ventus-core --path ../core
           ${{ matrix.command }}
+
+  automerge:
+    name: Open PR and merge
+    needs: [test, downstream]
+    if: >-
+      github.event_name == 'push' &&
+      github.ref != 'refs/heads/main' &&
+      github.actor != 'dependabot[bot]' &&
+      !contains(github.event.head_commit.message, '[no-merge]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      BRANCH: ${{ github.ref_name }}
+      SHA: ${{ github.sha }}
+    steps:
+      - name: Open or update the pull request
+        id: pr
+        run: |
+          pr=$(gh pr list --repo "$REPO" --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          if [ -z "$pr" ]; then
+            title=$(gh api "repos/$REPO/commits/$SHA" --jq '.commit.message | split("\n")[0]')
+            body=$(gh api "repos/$REPO/compare/main...$SHA" --jq '"Commits:\n" + ([.commits[] | "- " + (.commit.message | split("\n")[0])] | join("\n")) + "\n\nOpened automatically after CI passed on `" + env.SHA[0:7] + "`."')
+            url=$(gh pr create --repo "$REPO" --base main --head "$BRANCH" --title "$title" --body "$body")
+            pr=${url##*/}
+          fi
+          echo "number=$pr" >> "$GITHUB_OUTPUT"
+
+      - name: Merge
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          if gh pr view "$PR" --repo "$REPO" --json labels --jq '.labels[].name' | grep -qx no-automerge; then
+            echo "#$PR has the no-automerge label; leaving it open."
+            exit 0
+          fi
+          head=$(gh pr view "$PR" --repo "$REPO" --json headRefOid --jq .headRefOid)
+          if [ "$head" != "$SHA" ]; then
+            echo "#$PR moved on to ${head:0:7}; that push's CI will merge it."
+            exit 0
+          fi
+          gh pr merge "$PR" --repo "$REPO" --merge --delete-branch --match-head-commit "$SHA"
