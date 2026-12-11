@@ -6,9 +6,6 @@
 package org.forescoop.ventus.data.model
 
 import org.forescoop.ventus.core.R
-import org.shredzone.commons.suncalc.MoonIllumination
-import org.shredzone.commons.suncalc.MoonTimes
-import java.time.ZonedDateTime
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
@@ -36,61 +33,28 @@ object ForecastMoonCalendar {
         val key = String.format(Locale.US, "%.3f,%.3f,%d", forecast.latitude, forecast.longitude, day.time)
         cache[key]?.let { return it }
 
-        try {
-            val parameters = MoonIllumination.compute()
-                .on(day)
-                .timezone(tz.toZoneId())
-                .latitude(forecast.latitude)
-                .longitude(forecast.longitude)
-                .execute()
-
-            val illumination = parameters.fraction
-            val phaseAngle = parameters.phase + 180.0
-
-            val times = MoonTimes.compute()
-                .on(day)
-                .timezone(tz.toZoneId())
-                .latitude(forecast.latitude)
-                .longitude(forecast.longitude)
-                .execute()
-
-            val moonrise = times.rise?.let { if (isSameDay(it, day, tz)) Date.from(it.toInstant()) else null }
-            val moonset = times.set?.let { if (isSameDay(it, day, tz)) Date.from(it.toInstant()) else null }
-
-            val info = ForecastMoonInfo(
-                day = day,
-                phaseNameResId = getPhaseResId(phaseAngle),
-                illumination = illumination,
-                symbolName = getPhaseSymbol(phaseAngle),
-                moonrise = moonrise,
-                moonset = moonset
-            )
-            cache[key] = info
-            return info
-        } catch (e: Exception) {
-            return null
-        }
+        val phaseAngle = MoonCalculator.phaseAngle(day)
+        val info = ForecastMoonInfo(
+            day = day,
+            phaseNameResId = getPhaseResId(phaseAngle),
+            illumination = MoonCalculator.illumination(phaseAngle),
+            symbolName = getPhaseSymbol(phaseAngle),
+            moonrise = MoonCalculator.nextEvent(MoonCalculator.Event.RISE, day, forecast.latitude, forecast.longitude, limitDays = 1.0),
+            moonset = MoonCalculator.nextEvent(MoonCalculator.Event.SET, day, forecast.latitude, forecast.longitude, limitDays = 1.0)
+        )
+        cache[key] = info
+        return info
     }
 
-    private fun isSameDay(zdt: ZonedDateTime, date2: Date, tz: TimeZone): Boolean {
-        val cal1 = Calendar.getInstance(tz).apply { time = Date.from(zdt.toInstant()) }
-        val cal2 = Calendar.getInstance(tz).apply { time = date2 }
-        return cal1.get(Calendar.YEAR) == cal2.get(Calendar.YEAR) &&
-                cal1.get(Calendar.DAY_OF_YEAR) == cal2.get(Calendar.DAY_OF_YEAR)
-    }
-
-    private fun getPhaseResId(angle: Double): Int {
-        val normalized = (angle % 360 + 360) % 360
-        return when (normalized) {
-            in 0.0..11.25, in 348.75..360.0 -> R.string.moon_new
-            in 11.25..78.75 -> R.string.moon_waxing_crescent
-            in 78.75..101.25 -> R.string.moon_first_quarter
-            in 101.25..168.75 -> R.string.moon_waxing_gibbous
-            in 168.75..191.25 -> R.string.moon_full
-            in 191.25..258.75 -> R.string.moon_waning_gibbous
-            in 258.75..281.25 -> R.string.moon_last_quarter
-            else -> R.string.moon_waning_crescent
-        }
+    private fun getPhaseResId(angle: Double): Int = when (MoonCalculator.phase(angle)) {
+        MoonCalculator.Phase.NEW_MOON -> R.string.moon_new
+        MoonCalculator.Phase.WAXING_CRESCENT -> R.string.moon_waxing_crescent
+        MoonCalculator.Phase.FIRST_QUARTER -> R.string.moon_first_quarter
+        MoonCalculator.Phase.WAXING_GIBBOUS -> R.string.moon_waxing_gibbous
+        MoonCalculator.Phase.FULL_MOON -> R.string.moon_full
+        MoonCalculator.Phase.WANING_GIBBOUS -> R.string.moon_waning_gibbous
+        MoonCalculator.Phase.THIRD_QUARTER -> R.string.moon_last_quarter
+        MoonCalculator.Phase.WANING_CRESCENT -> R.string.moon_waning_crescent
     }
 
     private fun getPhaseSymbol(angle: Double): String {
