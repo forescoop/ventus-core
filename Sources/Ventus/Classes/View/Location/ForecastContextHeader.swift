@@ -109,13 +109,14 @@ struct ForecastContextHeader: View {
 }
 
 extension SpotForecast {
-    func contextSubtitle(isCoordinateForecast: Bool) -> String {
-        let coordinate = location?.coordinate
-        let coordinateText = coordinate.map {
-            "\($0.latitude.formatted(.number.precision(.fractionLength(4)))), \($0.longitude.formatted(.number.precision(.fractionLength(4))))"
-        }
-        let parts = isCoordinateForecast ? [coordinateText] : [countryName]
-        return parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    func contextSubtitle(spotID: String?, savedLocations: [SavedMapLocation], isCoordinateForecast: Bool) -> String {
+        ForecastLocationSubtitle.text(
+            spotID: spotID,
+            savedLocations: savedLocations,
+            countryName: countryName,
+            coordinate: location?.coordinate,
+            isCoordinateForecast: isCoordinateForecast
+        )
     }
 }
 

@@ -602,7 +602,7 @@ public struct ForecastDashboardView: View {
     private func locationContextHeader(for forecast: SpotForecast) -> some View {
         ForecastContextHeader(
             title: forecast.locationDisplayName(coordinateLocationName: coordinateLocationName),
-            subtitle: forecast.contextSubtitle(isCoordinateForecast: coordinateLocationName != nil),
+            subtitle: forecast.contextSubtitle(spotID: displayedForecastSpotID, savedLocations: savedMapLocations, isCoordinateForecast: coordinateLocationName != nil),
             lastUpdatedAt: lastUpdatedAt,
             timeZone: forecast.timezone,
             isCompact: isCompactHeight,
