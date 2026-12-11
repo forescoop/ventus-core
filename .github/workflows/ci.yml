@@ -99,7 +99,8 @@ jobs:
           pr=$(gh pr list --repo "$REPO" --head "$BRANCH" --base dev --state open --json number --jq '.[0].number // empty')
           if [ -z "$pr" ]; then
             title=$(gh api "repos/$REPO/commits/$SHA" --jq '.commit.message | split("\n")[0]')
-            body=$(gh api "repos/$REPO/compare/dev...$SHA" --jq '"Commits:\n" + ([.commits[] | "- " + (.commit.message | split("\n")[0])] | join("\n")) + "\n\nOpened automatically after CI passed on `" + env.SHA[0:7] + "`."')
+            changes=$(gh api "repos/$REPO/compare/dev...$SHA" --jq '[.commits[] | "- " + (.commit.message | split("\n")[0])] | join("\n")')
+            body=$(printf '## Summary\n%s\n\n## Changes\n%s\n\n## Testing\n- [x] `swift test` passed on `%s`\n- [ ] App still builds with this version (Ventus / Ventus Dev)\n\n## Release\n- [ ] Needs a new tag after merge\n' "$title" "$changes" "${SHA:0:7}")
             url=$(gh pr create --repo "$REPO" --base dev --head "$BRANCH" --title "$title" --body "$body")
             pr=${url##*/}
           fi
