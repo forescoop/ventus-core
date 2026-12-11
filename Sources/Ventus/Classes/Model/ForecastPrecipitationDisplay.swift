@@ -18,7 +18,7 @@ public enum ForecastPrecipitationPreferences {
     public static let didChange = Notification.Name("ForecastPrecipitationPreferencesDidChange")
     public static let agreementKey = "forecastShowsRainModelAgreement"
     public static let mixModeKey = "forecastPrecipitationMixMode"
-    public static var store: UserDefaults { UserDefaults(suiteName: "group.org.forescoop.shared") ?? .standard }
+    public static var store: UserDefaults { VentusAppGroup.defaults }
 
     public static var showsRainAgreement: Bool {
         get { defaults().object(forKey: agreementKey) as? Bool ?? false }

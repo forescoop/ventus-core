@@ -28,5 +28,5 @@ public enum VentusStoreLinks {
         return url
     }
 
-    nonisolated(unsafe) static var store: UserDefaults = UserDefaults(suiteName: "group.org.forescoop.shared") ?? .standard
+    nonisolated(unsafe) static var store: UserDefaults = VentusAppGroup.defaults
 }

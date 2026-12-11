@@ -33,7 +33,7 @@ public struct VentusForecastLink: Equatable, Sendable {
         String(format: "%.4f, %.4f", locale: Locale(identifier: "en_US_POSIX"), latitude, longitude)
     }
 
-    public static var handoffStore: UserDefaults { UserDefaults(suiteName: "group.org.forescoop.shared") ?? .standard }
+    public static var handoffStore: UserDefaults { VentusAppGroup.defaults }
     static let handoffKey = "appClipHandoffSpotId"
 
     public func saveForFullApp(in defaults: UserDefaults = Self.handoffStore) {
