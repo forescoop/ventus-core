@@ -294,25 +294,25 @@ class SpotForecastDeserializer : JsonDeserializer<SpotForecast> {
         
         // Check for Windguru API errors
         if (jsonObject.has("return") && jsonObject.get("return").asString == "error") {
-            val msg = jsonObject.get("error_message")?.asString ?: "Forecast error"
+            val msg = jsonObject.get("error_message")?.takeUnless { it.isJsonNull }?.asString ?: "Forecast error"
             throw RuntimeException(msg)
         }
 
-        val idSpot = jsonObject.get("id_spot")?.asString
-        val spotName = jsonObject.get("spotname")?.asString
-        val country = jsonObject.get("country")?.asString
-        val nickname = jsonObject.get("nickname")?.asString
-        val idCountry = jsonObject.get("id_country")?.asInt ?: 0
-        val latitude = jsonObject.get("lat")?.asDouble ?: 0.0
-        val longitude = jsonObject.get("lon")?.asDouble ?: 0.0
-        val altitude = jsonObject.get("alt")?.asInt ?: 0
-        val gmtHourOffset = jsonObject.get("gmt_hour_offset")?.asInt ?: 0
-        val sunrise = jsonObject.get("sunrise")?.asString
-        val sunset = jsonObject.get("sunset")?.asString
+        val idSpot = jsonObject.get("id_spot")?.takeUnless { it.isJsonNull }?.asString
+        val spotName = jsonObject.get("spotname")?.takeUnless { it.isJsonNull }?.asString
+        val country = jsonObject.get("country")?.takeUnless { it.isJsonNull }?.asString
+        val nickname = jsonObject.get("nickname")?.takeUnless { it.isJsonNull }?.asString
+        val idCountry = jsonObject.get("id_country")?.takeUnless { it.isJsonNull }?.asInt ?: 0
+        val latitude = jsonObject.get("lat")?.takeUnless { it.isJsonNull }?.asDouble ?: 0.0
+        val longitude = jsonObject.get("lon")?.takeUnless { it.isJsonNull }?.asDouble ?: 0.0
+        val altitude = jsonObject.get("alt")?.takeUnless { it.isJsonNull }?.asInt ?: 0
+        val gmtHourOffset = jsonObject.get("gmt_hour_offset")?.takeUnless { it.isJsonNull }?.asInt ?: 0
+        val sunrise = jsonObject.get("sunrise")?.takeUnless { it.isJsonNull }?.asString
+        val sunset = jsonObject.get("sunset")?.takeUnless { it.isJsonNull }?.asString
         val models = mutableListOf<Int>()
-        jsonObject.get("models")?.asJsonArray?.forEach { models.add(it.asInt) }
-        val tides = jsonObject.get("tides")?.asString
-        val tz = jsonObject.get("tz")?.asString
+        jsonObject.get("models")?.takeUnless { it.isJsonNull }?.asJsonArray?.forEach { models.add(it.asInt) }
+        val tides = jsonObject.get("tides")?.takeUnless { it.isJsonNull }?.asString
+        val tz = jsonObject.get("tz")?.takeUnless { it.isJsonNull }?.asString
 
         val forecasts = mutableListOf<ForecastModel>()
         val forecastJsonElement = jsonObject.get("forecast") ?: jsonObject.get("fcst")

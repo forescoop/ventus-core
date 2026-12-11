@@ -35,7 +35,7 @@ class ForecastProviderRegistryTest {
         ForecastProviderRegistry.register(FakeProvider("a", "Second"))
         assertEquals(listOf("b", "a"), ForecastProviderRegistry.providers.map { it.id })
         assertEquals("Second", ForecastProviderRegistry.providers.last().name)
-        assertEquals("b", ForecastProviderRegistry.current.id)
+        assertEquals("b+a", ForecastProviderRegistry.current.id)
     }
 
     @Test

@@ -121,9 +121,9 @@ class ForecastDeserializer : JsonDeserializer<Forecast> {
         context: JsonDeserializationContext
     ): Forecast {
         val jsonObject = json.asJsonObject
-        val initStamp = jsonObject.get("initstamp")?.asLong ?: 0
-        val initDate = jsonObject.get("initdate")?.asString
-        val modelName = jsonObject.get("model_name")?.asString
+        val initStamp = jsonObject.get("initstamp")?.takeUnless { it.isJsonNull }?.asLong ?: 0
+        val initDate = jsonObject.get("initdate")?.takeUnless { it.isJsonNull }?.asString
+        val modelName = jsonObject.get("model_name")?.takeUnless { it.isJsonNull }?.asString
         
         val weathers = mutableMapOf<String, TimeWeather>()
         

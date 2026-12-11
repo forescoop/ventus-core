@@ -20,7 +20,13 @@ object ForecastProviderRegistry {
     }
 
     val current: ForecastProvider
-        get() = providers.firstOrNull() ?: UnavailableForecastProvider
+        get() = providers.let {
+            when (it.size) {
+                0 -> UnavailableForecastProvider
+                1 -> it.first()
+                else -> CombinedForecastProvider(it)
+            }
+        }
 }
 
 object UnavailableForecastProvider : ForecastProvider {
