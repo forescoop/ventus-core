@@ -325,7 +325,7 @@ public protocol SharedForecastSnapshotStoring: Sendable {
 }
 
 public final class SharedForecastSnapshotStore: SharedForecastSnapshotStoring {
-    private static let appGroupIdentifier = "group.org.forescoop.shared"
+    private static var appGroupIdentifier: String { VentusAppGroup.identifier }
     private static let fileName = "CurrentForecastSnapshot.json"
 
     public init() {}

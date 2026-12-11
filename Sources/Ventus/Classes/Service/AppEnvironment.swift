@@ -61,7 +61,7 @@ public final class AppEnvironment: Sendable {
 #if os(watchOS)
         self.watchLocationStore = WatchLocationStore(defaults: .standard)
 #endif
-        let groupDefaults = UserDefaults(suiteName: "group.org.forescoop.shared") ?? .standard
+        let groupDefaults = VentusAppGroup.defaults
         self.appAppearanceModeStore = AppAppearanceModeStore(defaults: .standard)
         self.preferredReadingSizeStore = PreferredReadingSizeStore(container: persistence.mapLocationsContainer)
         self.ventusThemeStore = VentusThemeStore(defaults: groupDefaults)

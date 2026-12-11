@@ -10,7 +10,7 @@ import SwiftData
 /// explicitly to every store that needs them, instead of each store
 /// reaching for a static default.
 public final class VentusPersistenceController: Sendable {
-    public static let appGroupIdentifier = "group.org.forescoop.shared"
+    public static var appGroupIdentifier: String { VentusAppGroup.identifier }
 
     public let mapLocationsContainer: ModelContainer
     public let alertsContainer: ModelContainer

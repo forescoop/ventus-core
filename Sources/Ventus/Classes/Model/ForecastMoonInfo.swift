@@ -20,7 +20,7 @@ enum ForecastMoonPreference {
     }
 
     private static func defaults() -> UserDefaults {
-        UserDefaults(suiteName: "group.org.forescoop.shared") ?? .standard
+        VentusAppGroup.defaults
     }
 }
 

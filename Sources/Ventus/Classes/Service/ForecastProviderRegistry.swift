@@ -17,7 +17,7 @@ public enum ForecastProviderRegistry {
     public static let disabledKey = "forecastProviders.disabled"
     public static let didChange = Notification.Name("ForecastProviderRegistry.didChange")
 
-    public static var store: UserDefaults { UserDefaults(suiteName: "group.org.forescoop.shared") ?? .standard }
+    public static var store: UserDefaults { VentusAppGroup.defaults }
 
     private static let registered = Mutex<[ForecastProviderOption]>([])
 
