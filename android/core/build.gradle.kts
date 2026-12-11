@@ -33,7 +33,6 @@ dependencies {
     api(libs.retrofit.gson)
     api(libs.gson)
     api(libs.okhttp.logging)
-    api(libs.suncalc)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.config)
 
