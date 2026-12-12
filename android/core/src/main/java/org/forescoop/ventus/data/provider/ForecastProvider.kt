@@ -18,7 +18,7 @@ data class ForecastLocation(
     val subtitle: String get() = listOfNotNull(region, country).filter { it.isNotBlank() }.joinToString(", ")
 }
 
-data class ForecastModelInfo(val id: String, val name: String, val provider: String)
+data class ForecastModelInfo(val id: String, val name: String, val provider: String, val summary: String? = null)
 
 class ForecastUnavailableException(message: String) : IOException(message)
 

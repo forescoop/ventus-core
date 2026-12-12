@@ -53,7 +53,7 @@ final class ForecastModelPickerViewModel: ObservableObject {
         errorMessage = nil
         let provider = ForecastProviderRegistry.current
         groups = provider.modelGroups.map { group in
-            ForecastModelOptionGroup(name: group.name, models: group.models.map { ForecastModelOption(identifier: $0.id, name: $0.name) })
+            ForecastModelOptionGroup(name: group.name, models: group.models.map { ForecastModelOption(identifier: $0.id, name: $0.name, summary: $0.summary) })
         }
         models = groups.flatMap(\.models)
         let available = Set(models.map(\.identifier))

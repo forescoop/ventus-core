@@ -34,11 +34,13 @@ public struct ForecastModelInfo: Sendable, Equatable, Identifiable {
     public let id: String
     public let name: String
     public let provider: String
+    public let summary: String?
 
-    public init(id: String, name: String, provider: String) {
+    public init(id: String, name: String, provider: String, summary: String? = nil) {
         self.id = id
         self.name = name
         self.provider = provider
+        self.summary = summary
     }
 }
 
