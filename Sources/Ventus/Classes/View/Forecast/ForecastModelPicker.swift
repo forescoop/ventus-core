@@ -270,6 +270,13 @@ private struct ForecastModelTile: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
                     }
+                    if let summary = model.summary {
+                        Text(verbatim: summary)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(3)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 Spacer(minLength: 0)
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle.fill")

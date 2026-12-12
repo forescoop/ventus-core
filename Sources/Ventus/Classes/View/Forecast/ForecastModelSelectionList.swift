@@ -12,6 +12,7 @@ import SwiftUI
 struct ForecastModelOption: Identifiable {
     let identifier: String
     let name: String
+    var summary: String? = nil
 
     var id: String { identifier }
 }
