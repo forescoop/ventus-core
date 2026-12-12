@@ -170,6 +170,7 @@ public struct ForecastDashboardView: View {
                     tvMenuButton("Grid", symbol: "tablecells") { setContent(.grid) }
                     tvMenuButton("Graph", symbol: "chart.xyaxis.line") { setContent(.graph) }
                     tvMenuButton("Overview", symbol: "square.grid.2x2") { setContent(.overview) }
+                    tvMenuButton("Models", symbol: "cpu") { presentTVMenuSheet(.modelPicker) }
 
                     Divider()
 
@@ -608,6 +609,7 @@ public struct ForecastDashboardView: View {
             isCompact: isCompactHeight,
             onSelectLocation: { activeSheet = .spotPicker },
             onShowMap: { activeSheet = .forecastMap },
+            onShowModels: { activeSheet = .modelPicker },
             guideChapter: VentusGuideChapter(viewMode: content)
         )
         .padding(.horizontal, usesWideLayout ? 20 : 12)

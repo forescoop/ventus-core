@@ -9,6 +9,7 @@ struct ForecastContextHeader: View {
     var isCompact = false
     let onSelectLocation: () -> Void
     let onShowMap: () -> Void
+    var onShowModels: (() -> Void)? = nil
     var guideChapter: VentusGuideChapter? = nil
 
     @Environment(\.ventusTheme) private var theme
@@ -47,6 +48,17 @@ struct ForecastContextHeader: View {
                 .accessibilityLabel(Text("\(title), \(subtitle)"))
                 .accessibilityHint(Text("Choose location"))
 #if !os(tvOS)
+                if let onShowModels {
+                    Button(action: onShowModels) {
+                        Image(systemName: "cpu")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(accent)
+                            .frame(width: 40, height: 40)
+                            .background(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Forecast models"))
+                }
                 Button(action: onShowMap) {
                     Image(systemName: "map")
                         .font(.body.weight(.semibold))
