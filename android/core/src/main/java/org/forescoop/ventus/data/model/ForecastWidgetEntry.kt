@@ -21,7 +21,8 @@ data class ForecastWidgetEntry(
     val daily: List<ForecastWidgetDay> = emptyList(),
     val errorMessage: String? = null,
     val spotId: String? = null,
-    val updated: String? = null
+    val updated: String? = null,
+    val sources: List<String> = listOf("OM")
 ) {
     companion object {
         val placeholder = ForecastWidgetEntry(
@@ -59,5 +60,8 @@ data class ForecastWidgetDay(
     val high: String,
     val lowValue: Double,
     val highValue: Double,
-    val showsWindBadge: Boolean = false
+    val showsWindBadge: Boolean = false,
+    val wind: String? = null,
+    val gust: String? = null,
+    val windDirectionDegrees: Double? = null
 )
