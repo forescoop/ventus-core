@@ -1,0 +1,17 @@
+{
+  "version": "1.2",
+  "next": "1.3",
+  "new": [
+    {"en": "Ventus on Android and Wear OS", "es": "Ventus en Android y Wear OS", "de": "Ventus für Android und Wear OS", "fr": "Ventus sur Android et Wear OS", "pt": "Ventus no Android e no Wear OS"},
+    {"en": "Choose models, each with a short description", "es": "Elige los modelos, cada uno con una breve descripción", "de": "Modelle auswählen, jedes mit kurzer Beschreibung", "fr": "Choisissez les modèles, chacun avec une courte description", "pt": "Escolha os modelos, cada um com uma breve descrição"},
+    {"en": "Models button on Dashboard, Grid, Graph and Overview", "es": "Botón de modelos en Panel, Tabla, Gráfico y Resumen", "de": "Modelle-Taste in Übersicht, Tabelle, Diagramm und Zusammenfassung", "fr": "Bouton Modèles dans Tableau de bord, Grille, Graphique et Aperçu", "pt": "Botão de modelos no Painel, Tabela, Gráfico e Resumo"},
+    {"en": "Country or region under city names", "es": "País o región bajo el nombre de la ciudad", "de": "Land oder Region unter dem Ortsnamen", "fr": "Pays ou région sous le nom de la ville", "pt": "País ou região abaixo do nome da cidade"},
+    {"en": "Moon phase, moonrise and moonset", "es": "Fase lunar, salida y puesta de la luna", "de": "Mondphase, Mondaufgang und Monduntergang", "fr": "Phase de la lune, lever et coucher de lune", "pt": "Fase da lua, nascer e pôr da lua"},
+    {"en": "Faster, more reliable forecasts", "es": "Pronósticos más rápidos y confiables", "de": "Schnellere, zuverlässigere Vorhersagen", "fr": "Prévisions plus rapides et plus fiables", "pt": "Previsões mais rápidas e confiáveis"}
+  ],
+  "soon": [
+    {"en": "Activities: ski, trekking, kayak, fly fishing and more", "es": "Actividades: esquí, trekking, kayak, pesca con mosca y más", "de": "Aktivitäten: Ski, Trekking, Kajak, Fliegenfischen und mehr", "fr": "Activités : ski, trekking, kayak, pêche à la mouche et plus", "pt": "Atividades: esqui, trekking, caiaque, pesca com mosca e mais"},
+    {"en": "New Apple TV design", "es": "Nuevo diseño para Apple TV", "de": "Neues Design für Apple TV", "fr": "Nouveau design pour Apple TV", "pt": "Novo design para Apple TV"},
+    {"en": "New app icons", "es": "Nuevos íconos de la app", "de": "Neue App-Symbole", "fr": "Nouvelles icônes d’app", "pt": "Novos ícones do app"}
+  ]
+}
