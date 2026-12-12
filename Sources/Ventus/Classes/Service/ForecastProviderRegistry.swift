@@ -23,8 +23,11 @@ public enum ForecastProviderRegistry {
 
     public static func register(_ option: ForecastProviderOption) {
         registered.withLock { options in
-            options.removeAll { $0.id == option.id }
-            options.append(option)
+            if let index = options.firstIndex(where: { $0.id == option.id }) {
+                options[index] = option
+            } else {
+                options.append(option)
+            }
         }
     }
 
@@ -33,8 +36,11 @@ public enum ForecastProviderRegistry {
 
     public static func registerDevelopmentProvider(_ option: ForecastProviderOption) {
         developmentOptions.withLock { options in
-            options.removeAll { $0.id == option.id }
-            options.append(option)
+            if let index = options.firstIndex(where: { $0.id == option.id }) {
+                options[index] = option
+            } else {
+                options.append(option)
+            }
         }
     }
 

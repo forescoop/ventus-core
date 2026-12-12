@@ -32,5 +32,11 @@ interface ForecastProvider {
 
     suspend fun searchPlaces(query: String, languageCode: String): List<ForecastLocation>
 
+    val shortName: String get() = name.split(Regex("[^\\p{L}]+")).filter { it.isNotEmpty() }.joinToString("") { it.first().uppercase() }
+
     fun model(id: String): ForecastModelInfo? = models.firstOrNull { it.id == id }
+
+    fun recognizes(modelId: String): Boolean = model(modelId) != null
+
+    fun sourceShortNames(modelIds: Collection<String>): List<String> = listOf(shortName)
 }

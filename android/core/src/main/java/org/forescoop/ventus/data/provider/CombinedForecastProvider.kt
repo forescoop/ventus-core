@@ -22,7 +22,15 @@ class CombinedForecastProvider(val providers: List<ForecastProvider>) : Forecast
             return providers.flatMap { it.defaultModelIds }.filter { it in available }.distinct()
         }
 
-    fun owner(modelId: String): ForecastProvider? = providers.firstOrNull { it.model(modelId) != null }
+    fun owner(modelId: String): ForecastProvider? =
+        providers.firstOrNull { it.model(modelId) != null } ?: providers.firstOrNull { it.recognizes(modelId) }
+
+    override fun recognizes(modelId: String): Boolean = owner(modelId) != null
+
+    override fun sourceShortNames(modelIds: Collection<String>): List<String> {
+        val owners = modelIds.ifEmpty { defaultModelIds }.mapNotNull(::owner).toSet()
+        return providers.filter { it in owners }.map { it.shortName }.ifEmpty { providers.take(1).map { it.shortName } }
+    }
 
     override suspend fun forecast(location: ForecastLocation, modelIds: List<String>): SpotForecast {
         val requests = modelIds.distinct().groupBy { owner(it) }.filterKeys { it != null }

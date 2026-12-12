@@ -69,6 +69,8 @@ public protocol ForecastProviding: Sendable {
     func forecast(at location: ForecastLocation, modelIDs: [String]) async throws -> SpotForecast?
     func modelForecasts(at location: ForecastLocation, modelIDs: [String]) async throws -> [SpotForecast]
     func searchPlaces(_ query: String) async throws -> [ForecastLocation]
+    func recognizes(modelID: String) -> Bool
+    func sourceShortNames(for modelIDs: [String]) -> [String]
 }
 
 public extension ForecastProviding {
@@ -78,14 +80,11 @@ public extension ForecastProviding {
 
     var availableModelIDs: [String] { availableModels.map(\.id) }
 
+    func recognizes(modelID: String) -> Bool { model(id: modelID) != nil }
+
     var providerShortName: String { ForecastModelGroup.initials(of: providerName) }
 
     var modelGroups: [ForecastModelGroup] { [ForecastModelGroup(name: providerName, shortName: providerShortName, models: availableModels)] }
 
-    func sourceShortNames(for modelIDs: [String]) -> [String] {
-        let groups = modelGroups
-        let requested = Set(modelIDs.isEmpty ? defaultModelIDs : modelIDs)
-        let used = groups.filter { group in group.models.contains { requested.contains($0.id) } }.map(\.shortName)
-        return used.isEmpty ? Array(groups.prefix(1).map(\.shortName)) : used
-    }
+    func sourceShortNames(for modelIDs: [String]) -> [String] { [providerShortName] }
 }
