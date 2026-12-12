@@ -394,7 +394,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
                 throw ForecastLocationError.needsReAdding
             }
             let provider = forecastProvider
-            let knownModelIDs = configuredModelIDs.filter { provider.model(id: $0) != nil }
+            let knownModelIDs = orderedUnique(configuredModelIDs.filter(provider.recognizes(modelID:)))
             requestedModelIDs = knownModelIDs.isEmpty ? provider.defaultModelIDs : knownModelIDs
             validForecasts = try await provider.modelForecasts(at: openMeteoLocation, modelIDs: requestedModelIDs)
                 .filter { !$0.availableForecastHours.isEmpty }
@@ -412,12 +412,13 @@ public final class ForecastDashboardViewModel: ObservableObject {
             // Available models and selected models are deliberately separate.
             // A refresh for a smaller selected set must not make deselected
             // models disappear from the grid selector.
-            let availableSpotModelIDs = orderedUnique(currentSpotModelIDs + provider.availableModelIDs)
+            let chosenModelIDs = knownModelIDs.isEmpty ? currentSpotModelIDs : orderedUnique(requestedModelIDs)
+            let availableSpotModelIDs = orderedUnique(chosenModelIDs + currentSpotModelIDs + provider.availableModelIDs)
             modelIDsBySpot[spotID] = availableSpotModelIDs
-            selectedModelIDsBySpot[spotID] = currentSpotModelIDs
+            selectedModelIDsBySpot[spotID] = chosenModelIDs
             if persistSelection {
                 usableModelIDs = availableSpotModelIDs
-                selectedModelIDs = currentSpotModelIDs
+                selectedModelIDs = chosenModelIDs
             }
             selectedHour = closestHour(to: Date(), in: forecast)
             severeWeatherAlert = severeWeatherNotifier.evaluate(forecast)
@@ -428,7 +429,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
                     forecast: forecast,
                     modelForecasts: displayedModelForecasts,
                     availableModelIDs: availableSpotModelIDs,
-                    selectedModelIDs: currentSpotModelIDs,
+                    selectedModelIDs: chosenModelIDs,
                     coordinateLocationName: coordinateLocationName
                 ), for: recentKey)
             }
@@ -468,7 +469,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
 
         do {
             let provider = forecastProvider
-            let knownModelIDs = (modelIDs ?? []).filter { provider.model(id: $0) != nil }
+            let knownModelIDs = orderedUnique((modelIDs ?? []).filter(provider.recognizes(modelID:)))
             let requestedModelIDs = knownModelIDs.isEmpty ? provider.defaultModelIDs : knownModelIDs
             let availableCoordinateModelIDs = orderedUnique(requestedModelIDs + provider.availableModelIDs)
             let location = ForecastLocation(
@@ -484,7 +485,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
                 ? coordinateForecasts[0]
                 : try SpotForecast.blended(coordinateForecasts)
             displayedModelForecasts = coordinateForecasts
-            selectedModelIDs = coordinateForecasts.compactMap(\.model)
+            selectedModelIDs = knownModelIDs.isEmpty ? coordinateForecasts.compactMap(\.model) : requestedModelIDs
             // Keep all models reported for this coordinate available in the
             // picker; only selectedModelIDs controls which boxes are on.
             usableModelIDs = availableCoordinateModelIDs

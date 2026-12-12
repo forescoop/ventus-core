@@ -59,12 +59,17 @@ public enum ForecastPlaceLoader {
         provider: any ForecastProviding = ForecastProviderRegistry.current
     ) async -> [(alertIDs: Set<UUID>, forecast: SpotForecast)] {
         let catalogOrder = provider.availableModelIDs
+        func ordered(_ ids: Set<String>, extra: [String]) -> [String] {
+            var result = catalogOrder.filter(ids.contains)
+            for id in extra where ids.contains(id) && !result.contains(id) { result.append(id) }
+            return result
+        }
         func wanted(_ alert: ForecastAlert) -> [String] {
-            let known = Set(alert.modelIDs.filter { provider.model(id: $0) != nil })
-            return known.isEmpty ? provider.defaultModelIDs : catalogOrder.filter(known.contains)
+            let known = Set(alert.modelIDs.filter(provider.recognizes(modelID:)))
+            return known.isEmpty ? provider.defaultModelIDs : ordered(known, extra: alert.modelIDs)
         }
         let groups = Dictionary(grouping: alerts, by: wanted)
-        let requested = catalogOrder.filter(Set(groups.keys.flatMap { $0 }).contains)
+        let requested = ordered(Set(groups.keys.flatMap { $0 }), extra: alerts.flatMap(wanted))
         guard !requested.isEmpty,
               let forecasts = try? await provider.modelForecasts(at: location, modelIDs: requested) else { return [] }
         var byModel = [String: SpotForecast]()

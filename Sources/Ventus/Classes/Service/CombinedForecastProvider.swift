@@ -27,7 +27,15 @@ public struct CombinedForecastProvider: ForecastProviding {
     }
 
     func owner(of modelID: String) -> Int? {
-        providers.firstIndex { $0.model(id: modelID) != nil }
+        providers.firstIndex { $0.model(id: modelID) != nil } ?? providers.firstIndex { $0.recognizes(modelID: modelID) }
+    }
+
+    public func recognizes(modelID: String) -> Bool { owner(of: modelID) != nil }
+
+    public func sourceShortNames(for modelIDs: [String]) -> [String] {
+        let owners = Set((modelIDs.isEmpty ? defaultModelIDs : modelIDs).compactMap(owner(of:)))
+        let used = providers.indices.filter(owners.contains).map { providers[$0].providerShortName }
+        return used.isEmpty ? Array(providers.prefix(1).map(\.providerShortName)) : used
     }
 
     public func forecast(at location: ForecastLocation, modelIDs: [String]) async throws -> SpotForecast? {
