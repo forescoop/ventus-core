@@ -33,7 +33,7 @@ final class ForecastSevereWeatherNotifier {
         self.isAvailable = isAvailable
     }
 
-    func evaluate(_ spotForecast: SpotForecast) -> ForecastSevereWeatherAlert? {
+    func evaluate(_ spotForecast: SpotForecast, temperatureUnit: TemperatureUnit = .celsius) -> ForecastSevereWeatherAlert? {
         guard isAvailable,
               notificationsStore.load(),
               let forecast = spotForecast.forecast,
@@ -44,27 +44,28 @@ final class ForecastSevereWeatherNotifier {
 
         let precipitation = forecast.precipitation1(hh: hour) ?? forecast.precipitation(hh: hour) ?? 0
         let location = spotForecast.locationDisplayName()
+        let shownTemperature = "\(String(format: "%.0f", Temperature(celsius: temperature).value(in: temperatureUnit)))\(temperatureUnit.label)"
         let alert: ForecastSevereWeatherAlert?
 
         if spotForecast.precipitationPhase(hh: hour) == .snow, precipitation >= 8 {
             alert = ForecastSevereWeatherAlert(
                 kind: "heavy-snow",
                 title: "Heavy snow near \(location)",
-                body: "Snowfall is forecast near \(String(format: "%.0f", temperature))°C. Consider delaying travel and checking local conditions.",
+                body: "Snowfall is forecast near \(shownTemperature). Consider delaying travel and checking local conditions.",
                 hour: hour
             )
         } else if temperature <= -10 {
             alert = ForecastSevereWeatherAlert(
                 kind: "extreme-cold",
                 title: "Extreme cold near \(location)",
-                body: "Temperatures near \(String(format: "%.0f", temperature))°C are forecast. Dress for severe cold and protect exposed equipment.",
+                body: "Temperatures near \(shownTemperature) are forecast. Dress for severe cold and protect exposed equipment.",
                 hour: hour
             )
         } else if temperature >= 35 {
             alert = ForecastSevereWeatherAlert(
                 kind: "extreme-heat",
                 title: "Extreme heat near \(location)",
-                body: "Temperatures near \(String(format: "%.0f", temperature))°C are forecast. Hydrate and avoid prolonged heat exposure.",
+                body: "Temperatures near \(shownTemperature) are forecast. Hydrate and avoid prolonged heat exposure.",
                 hour: hour
             )
         } else {

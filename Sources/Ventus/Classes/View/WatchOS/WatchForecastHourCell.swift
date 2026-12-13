@@ -57,7 +57,7 @@ struct WatchForecastHourCell: View {
     }
 
     private func precipitation(_ value: Double?) -> String {
-        value.map { "\(Precipitation(millimeters: $0).value(in: precipitationUnit).formatted(.number.precision(.fractionLength(0))))\(precipitationUnit.label)" } ?? "—"
+        value.map { "\(Precipitation(millimeters: $0).value(in: precipitationUnit).formatted(.number.precision(.fractionLength(precipitationUnit == .inches ? 2 : 0))))\(precipitationUnit.label)" } ?? "—"
     }
 
     private func compactValue(_ value: String, symbol: String, label: String, celsius: Double? = nil) -> some View {

@@ -18,6 +18,12 @@ public struct ForecastGraphCanvas: View {
     public let temperatureUnitLabel: String
     public let temperatureToCelsius: @Sendable (Double) -> Double
     public let waveUnitLabel: String
+    public let pressureUnitLabel: String
+    public let pressureFromHectopascals: @Sendable (Double) -> Double
+    public let pressureFractionDigits: Int
+    public let precipitationUnitLabel: String
+    public let precipitationFromMillimeters: @Sendable (Double) -> Double
+    public let precipitationFractionDigits: Int
     public let timeZone: TimeZone
     private let samples: [ForecastGraphPoint]
     private let events: [ForecastGraphPoint]
@@ -46,6 +52,12 @@ public struct ForecastGraphCanvas: View {
         temperatureUnitLabel: String = "°C",
         temperatureToCelsius: @escaping @Sendable (Double) -> Double = { $0 },
         waveUnitLabel: String = "m",
+        pressureUnitLabel: String = "hPa",
+        pressureFromHectopascals: @escaping @Sendable (Double) -> Double = { $0 },
+        pressureFractionDigits: Int = 0,
+        precipitationUnitLabel: String = "mm",
+        precipitationFromMillimeters: @escaping @Sendable (Double) -> Double = { $0 },
+        precipitationFractionDigits: Int = 1,
         timeZone: TimeZone = .autoupdatingCurrent
     ) {
         self.points = points
@@ -62,6 +74,12 @@ public struct ForecastGraphCanvas: View {
         self.temperatureUnitLabel = temperatureUnitLabel
         self.temperatureToCelsius = temperatureToCelsius
         self.waveUnitLabel = waveUnitLabel
+        self.pressureUnitLabel = pressureUnitLabel
+        self.pressureFromHectopascals = pressureFromHectopascals
+        self.pressureFractionDigits = pressureFractionDigits
+        self.precipitationUnitLabel = precipitationUnitLabel
+        self.precipitationFromMillimeters = precipitationFromMillimeters
+        self.precipitationFractionDigits = precipitationFractionDigits
         self.timeZone = timeZone
     }
 
@@ -239,7 +257,13 @@ public struct ForecastGraphCanvas: View {
                 swatch: swatch(for:),
                 windUnitLabel: windUnitLabel,
                 waveUnitLabel: waveUnitLabel,
-                temperatureUnitLabel: temperatureUnitLabel
+                temperatureUnitLabel: temperatureUnitLabel,
+                pressureUnitLabel: pressureUnitLabel,
+                pressureFromHectopascals: pressureFromHectopascals,
+                pressureFractionDigits: pressureFractionDigits,
+                precipitationUnitLabel: precipitationUnitLabel,
+                precipitationFromMillimeters: precipitationFromMillimeters,
+                precipitationFractionDigits: precipitationFractionDigits
             )
             .contentShape(Rectangle())
             .onTapGesture {}
@@ -535,7 +559,7 @@ public struct ForecastGraphCanvas: View {
             )
             if sample.precipitation >= 1, labelIndices(every: 2).contains(index) {
                 context.draw(
-                    Text(sample.precipitation, format: .number.precision(.fractionLength(0...1)))
+                    Text(precipitationFromMillimeters(sample.precipitation), format: .number.precision(.fractionLength(0...precipitationFractionDigits)))
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.blue),
                     at: CGPoint(x: xs[index], y: rect.maxY - barHeight - 7)
@@ -569,7 +593,7 @@ public struct ForecastGraphCanvas: View {
             context.stroke(smoothPath(values, xs: xs, y: pressureY), with: .color(.blue), lineWidth: 1.5)
             for index in labelIndices(offset: 2, every: 4) where samples[index].pressure > 0 {
                 context.draw(
-                    Text(samples[index].pressure, format: .number.precision(.fractionLength(0)).grouping(.never))
+                    Text(pressureFromHectopascals(samples[index].pressure), format: .number.precision(.fractionLength(pressureFractionDigits)).grouping(.never))
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.blue),
                     at: CGPoint(x: xs[index], y: pressureY(samples[index].pressure) - 8)

@@ -4,15 +4,20 @@ import CoreSpotlight
 public enum VentusSpotlightIndexer {
     private static let domain = "org.forescoop.forecast"
 
-    public static func index(forecast: SpotForecast, savedLocations: [SavedMapLocation]) {
-        var items = [forecastItem(forecast)]
+    public static func index(
+        forecast: SpotForecast,
+        savedLocations: [SavedMapLocation],
+        temperatureUnit: TemperatureUnit = .celsius,
+        windSpeedUnit: WindSpeedUnit = .knots
+    ) {
+        var items = [forecastItem(forecast, temperatureUnit: temperatureUnit, windSpeedUnit: windSpeedUnit)]
         items.append(contentsOf: savedLocations.map(locationItem))
 
         CSSearchableIndex.default().indexSearchableItems(items) { _ in
         }
     }
 
-    private static func forecastItem(_ forecast: SpotForecast) -> CSSearchableItem {
+    private static func forecastItem(_ forecast: SpotForecast, temperatureUnit: TemperatureUnit, windSpeedUnit: WindSpeedUnit) -> CSSearchableItem {
         let hour = forecast.currentForecastHour
         let weather = forecast.forecast
         let temperature = weather?.temperatureReal(hh: hour) ?? weather?.temperature(hh: hour)
@@ -21,8 +26,8 @@ public enum VentusSpotlightIndexer {
         let location = forecast.locationDisplayName()
         attributes.title = "Forecast · \(location)"
         attributes.contentDescription = [
-            temperature.map { "\(Int($0.rounded()))°C" },
-            wind.map { "\(Int($0.rounded())) kt wind" }
+            temperature.map { "\(Int(Temperature(celsius: $0).value(in: temperatureUnit).rounded()))\(temperatureUnit.label)" },
+            wind.map { "\((Knots($0).value(in: windSpeedUnit) ?? $0).formatted(.number.precision(.fractionLength(0)))) \(windSpeedUnit.label) wind" }
         ]
         .compactMap { $0 }
         .joined(separator: " · ")
@@ -51,6 +56,11 @@ public enum VentusSpotlightIndexer {
 }
 #else
 public enum VentusSpotlightIndexer {
-    public static func index(forecast: SpotForecast, savedLocations: [SavedMapLocation]) {}
+    public static func index(
+        forecast: SpotForecast,
+        savedLocations: [SavedMapLocation],
+        temperatureUnit: TemperatureUnit = .celsius,
+        windSpeedUnit: WindSpeedUnit = .knots
+    ) {}
 }
 #endif

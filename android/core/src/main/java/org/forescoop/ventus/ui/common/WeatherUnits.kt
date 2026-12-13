@@ -42,6 +42,22 @@ fun formatDashboardWindSpeed(knots: Double?, unit: WindSpeedUnit, locale: Locale
     return "${String.format(locale, "%.${precision}f", Knots(knots).value(unit))} ${unit.label}"
 }
 
+fun formatWindSpeed(knots: Double, unit: WindSpeedUnit, locale: Locale = Locale.getDefault()): String =
+    String.format(locale, "%.0f %s", Knots(knots).value(unit), unit.label)
+
+fun formatPressure(hectopascals: Double, unit: PressureUnit, locale: Locale = Locale.getDefault()): String {
+    val precision = if (unit == PressureUnit.INCHES_OF_MERCURY) 2 else 0
+    return String.format(locale, "%.${precision}f %s", AtmosphericPressure(hectopascals).value(unit), unit.label)
+}
+
+fun formatPrecipitation(millimeters: Double, unit: PrecipitationUnit, locale: Locale = Locale.getDefault()): String {
+    val precision = if (unit == PrecipitationUnit.INCHES) 2 else 1
+    return String.format(locale, "%.${precision}f %s", Precipitation(millimeters).value(unit), unit.label)
+}
+
+fun formatWaveHeight(meters: Double, unit: WaveHeightUnit, locale: Locale = Locale.getDefault()): String =
+    String.format(locale, "%.1f %s", WaveHeight(meters).value(unit), unit.label)
+
 fun formatWindDirection(degrees: Double?, showDegrees: Boolean): String {
     if (degrees == null || !degrees.isFinite()) return "—"
     if (showDegrees) return "${degrees.roundToInt()}°"
@@ -78,6 +94,10 @@ enum class WaveHeightUnit(val label: String) {
         val all = entries
         return all[(ordinal + 1) % all.size]
     }
+
+    companion object {
+        fun fromPreference(pref: String?): WaveHeightUnit = if (pref == "ft") FEET else METERS
+    }
 }
 
 enum class PressureUnit(val label: String) {
@@ -90,6 +110,15 @@ enum class PressureUnit(val label: String) {
         val all = entries
         return all[(ordinal + 1) % all.size]
     }
+
+    companion object {
+        fun fromPreference(pref: String?): PressureUnit = when (pref) {
+            "mbar" -> MILLIBARS
+            "inHg" -> INCHES_OF_MERCURY
+            "mmHg" -> MILLIMETERS_OF_MERCURY
+            else -> HECTOPASCALS
+        }
+    }
 }
 
 enum class PrecipitationUnit(val label: String) {
@@ -100,6 +129,10 @@ enum class PrecipitationUnit(val label: String) {
         val all = entries
         return all[(ordinal + 1) % all.size]
     }
+
+    companion object {
+        fun fromPreference(pref: String?): PrecipitationUnit = if (pref == "in") INCHES else MILLIMETERS
+    }
 }
 
 enum class FreezingLevelUnit(val label: String) {
@@ -109,6 +142,10 @@ enum class FreezingLevelUnit(val label: String) {
     fun next(): FreezingLevelUnit {
         val all = entries
         return all[(ordinal + 1) % all.size]
+    }
+
+    companion object {
+        fun fromPreference(pref: String?): FreezingLevelUnit = if (pref == "ft") FEET else METERS
     }
 }
 

@@ -99,7 +99,7 @@ public struct WatchForecastView: View {
         let weather = forecast.forecast
         return ScrollView {
             VStack(spacing: 10) {
-                if let severeWeatherAlert = environment.severeWeatherNotifier.evaluate(forecast) {
+                if let severeWeatherAlert = environment.severeWeatherNotifier.evaluate(forecast, temperatureUnit: temperatureUnit) {
                     Label(severeWeatherAlert.title, systemImage: "exclamationmark.triangle.fill")
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(.red)
@@ -218,7 +218,7 @@ public struct WatchForecastView: View {
                 }
         )
         .forecastAccessibilityContainer(
-            ForecastAccessibility.summary(for: forecast, hour: hour),
+            ForecastAccessibility.summary(for: forecast, hour: hour, temperatureUnit: temperatureUnit, windSpeedUnit: windSpeedUnit, precipitationUnit: precipitationUnit),
             hint: "Use the controls to change location, settings, refresh, choose an hour, or select a forecast model.",
             identifier: "watch.forecast.dashboard"
         )
@@ -270,7 +270,7 @@ public struct WatchForecastView: View {
                     maxAge: ForecastFreshness.storedMaxAge,
                     now: .now
                 )
-                _ = environment.severeWeatherNotifier.evaluate(forecast)
+                _ = environment.severeWeatherNotifier.evaluate(forecast, temperatureUnit: temperatureUnit)
                 environment.severeWeatherNotifier.evaluateCustomAlerts(forecast)
             }
         } catch {
@@ -329,7 +329,7 @@ public struct WatchForecastView: View {
     private func temperature(_ value: Double?) -> String { WatchForecastFormatting.temperature(value, unit: temperatureUnit) }
     private func wind(_ value: Double?) -> String { WatchForecastFormatting.wind(value, unit: windSpeedUnit) }
     private func precipitation(_ value: Double?) -> String {
-        value.map { "\(Precipitation(millimeters: $0).value(in: precipitationUnit).formatted(.number.precision(.fractionLength(0)))) \(precipitationUnit.label)" } ?? "—"
+        value.map { "\(Precipitation(millimeters: $0).value(in: precipitationUnit).formatted(.number.precision(.fractionLength(precipitationUnit == .inches ? 2 : 0)))) \(precipitationUnit.label)" } ?? "—"
     }
     private func percentage(_ value: Int?) -> String { value.map { "\($0)%" } ?? "—" }
     private func pressure(_ value: Double?) -> String {
