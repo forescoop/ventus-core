@@ -323,7 +323,10 @@ public struct ForecastGraphCanvas: View {
         didScrollToSelection = true
         let target = x(for: selected.date) - viewportWidth / 3
         let maximum = max(width - viewportWidth, 0)
-        scrollPosition.scrollTo(x: min(max(target, 0), maximum))
+        let offset = min(max(target, 0), maximum)
+        scrollPosition.scrollTo(x: offset)
+        scrollOffset = offset
+        showsInspector = true
     }
 
     private struct Layout {
