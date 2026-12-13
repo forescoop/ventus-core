@@ -432,9 +432,12 @@ public struct WindguruForecastGridView: View {
                 scrollToSelectedHour(animated: false)
             }
         }
-        .onAppear { scrollToSelectedHour(animated: false) }
+        .onAppear {
+            scrollState.hour = nil
+            scrollToSelectedHour(animated: false)
+        }
         .onChange(of: viewModel.selectedHour) { _, _ in
-            scrollToSelectedHour(animated: true)
+            scrollToSelectedHour(animated: true, onlyIfHidden: true)
         }
         .onChange(of: showsCloudLayers) { _, _ in realignGridContent() }
         .onChange(of: expandedComparisonRows) { _, _ in realignGridContent() }
@@ -442,20 +445,32 @@ public struct WindguruForecastGridView: View {
         .padding(.bottom)
     }
 
-    private func scrollToSelectedHour(animated: Bool) {
+    private func scrollToSelectedHour(animated: Bool, onlyIfHidden: Bool = false) {
         guard let hour = viewModel.selectedHour ?? forecast.currentForecastHour,
               let index = displayedHours.firstIndex(of: hour),
               scrollState.hour != hour,
               scrollState.viewportWidth > 0 else { return }
         let viewportWidth = scrollState.viewportWidth
+        let columnStart = CGFloat(index) * columnWidth
+        if onlyIfHidden,
+           columnStart >= scrollState.offset,
+           columnStart + columnWidth <= scrollState.offset + viewportWidth {
+            scrollState.hour = hour
+            return
+        }
         let contentWidth = CGFloat(displayedHours.count) * columnWidth
-        let centered = CGFloat(index) * columnWidth + columnWidth / 2 - viewportWidth / 2
-        let x = min(max(centered, 0), max(contentWidth - viewportWidth, 0))
+        let leading = CGFloat(max(index - 1, 0)) * columnWidth
+        let x = min(max(leading, 0), max(contentWidth - viewportWidth, 0))
         scrollState.hour = hour
         DispatchQueue.main.async {
             withAnimation(animated ? .easeInOut(duration: 0.2) : nil) {
                 scrollState.position.scrollTo(point: CGPoint(x: x, y: 0))
             }
+        }
+        guard !animated else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            guard scrollState.hour == hour, abs(scrollState.offset - x) > 1 else { return }
+            scrollState.position.scrollTo(point: CGPoint(x: x, y: 0))
         }
     }
 
