@@ -74,6 +74,18 @@ public struct AboutView: View {
                         Image(systemName: "wind")
                     }
                 }
+                CreditLink(destination: URL(string: "https://www.met.no/en")!) {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Data from MET Norway")
+                            Text("Forecasts from the Norwegian Meteorological Institute")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "cloud.sun")
+                    }
+                }
                 CreditLink(destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!) {
                     Label("Data license: CC BY 4.0", systemImage: "doc.text")
                 }
@@ -81,6 +93,9 @@ public struct AboutView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 Text("Ventus is an independently developed application and is not affiliated with or endorsed by Open-Meteo or its forecast model providers.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Text("Ventus is not affiliated with or endorsed by MET Norway.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 Text("The MIT License covers the Ventus software only, not third-party weather data or trademarks.")
