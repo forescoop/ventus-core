@@ -132,7 +132,7 @@ struct ForecastContextHeader: View {
         }
         .overlay(alignment: .bottomTrailing) {
             if showsChangeHint {
-                Text("Tap Change to pick another place")
+                Text(isCompact || Self.isPhone ? "Tap the magnifier to pick another place" : "Tap Change to pick another place")
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)

@@ -15742,6 +15742,34 @@
         }
       }
     },
+    "Tap the magnifier to pick another place" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf die Lupe, um einen anderen Ort zu wählen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocá la lupa para elegir otro lugar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez la loupe pour choisir un autre lieu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque na lupa para escolher outro lugar"
+          }
+        }
+      }
+    },
     "Tap Done to update the forecast." : {
       "localizations" : {
         "de" : {
