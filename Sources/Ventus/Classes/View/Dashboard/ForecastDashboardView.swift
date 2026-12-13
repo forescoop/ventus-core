@@ -17,7 +17,6 @@ public struct ForecastDashboardView: View {
         case guide
         case help
         case about
-        case whatsNew
 
         var id: String { rawValue }
     }
@@ -41,7 +40,6 @@ public struct ForecastDashboardView: View {
     @State private var activeSheet: DashboardSheet?
     @AppStorage("ventus.tutorial.automaticallyShows") private var automaticallyShowsTutorial = true
     @State private var showsInitialTutorial = false
-    @AppStorage("ventus.whatsNew.seenVersion") private var whatsNewSeenVersion = ""
     @State private var content: ForecastViewMode
     @State private var weatherBackgroundStyle: WeatherBackgroundStyle
     @State private var theme: VentusTheme
@@ -159,8 +157,7 @@ public struct ForecastDashboardView: View {
             onShowTutorial: { activeSheet = .tutorial },
             onShowGuide: { activeSheet = .guide },
             onShowHelp: { activeSheet = .help },
-            onShowAbout: { activeSheet = .about },
-            onShowWhatsNew: WhatsNew.current == nil ? nil : { activeSheet = .whatsNew }
+            onShowAbout: { activeSheet = .about }
         )
     }
 
@@ -181,7 +178,6 @@ public struct ForecastDashboardView: View {
                     tvMenuButton("Tutorial", symbol: "graduationcap") { presentTVMenuSheet(.tutorial) }
                     tvMenuButton("Ventus Guide", symbol: "book") { presentTVMenuSheet(.guide) }
                     tvMenuButton("Help", symbol: "questionmark.circle") { presentTVMenuSheet(.help) }
-                    tvMenuButton("What's new", symbol: "sparkles") { presentTVMenuSheet(.whatsNew) }
                     tvMenuButton("About", symbol: "info.circle") { presentTVMenuSheet(.about) }
                 }
                 .frame(maxWidth: 700, alignment: .leading)
@@ -489,15 +485,6 @@ public struct ForecastDashboardView: View {
                 aboutSheet
                     .preferredReadingSize(preferredReadingSize)
             }
-            .sheet(isPresented: sheetBinding(.whatsNew)) {
-                if let whatsNew = WhatsNew.current {
-                    WhatsNewView(whatsNew: whatsNew)
-                        .preferredReadingSize(preferredReadingSize)
-#if os(tvOS)
-                        .presentationSizing(.page)
-#endif
-                }
-            }
 #if os(watchOS)
             .onAppear(perform: presentInitialTutorialIfNeeded)
 #endif
@@ -542,15 +529,8 @@ public struct ForecastDashboardView: View {
     }
 
     private func presentInitialTutorialIfNeeded() {
-        guard !usesPreviewForecast else { return }
-        let version = WhatsNew.current?.version ?? ""
-        let showsWhatsNew = !version.isEmpty && whatsNewSeenVersion != version
-        whatsNewSeenVersion = version
-        if automaticallyShowsTutorial {
-            showsInitialTutorial = true
-        } else if showsWhatsNew {
-            activeSheet = .whatsNew
-        }
+        guard automaticallyShowsTutorial, !usesPreviewForecast else { return }
+        showsInitialTutorial = true
     }
 
     @ViewBuilder
