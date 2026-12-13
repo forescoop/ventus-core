@@ -50,6 +50,7 @@ private extension DateTime {
     
     var dateTimeFormater: DateFormatter {
         let df = DateFormatter()
+        df.locale = Locale(identifier: "en_US_POSIX")
         df.timeZone = timeZone
         df.dateFormat = format
         return df

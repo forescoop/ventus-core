@@ -552,10 +552,7 @@ struct ForecastIntelligenceSnapshot: Hashable, Sendable {
         let day = calendar.isDateInToday(date)
             ? "today".localized(locale: locale)
             : date.forecastShortWeekdayAndDay(locale: locale)
-        let formatter = DateFormatter()
-        formatter.locale = locale
-        formatter.setLocalizedDateFormatFromTemplate("jm")
-        return "\(day), \(formatter.string(from: date))"
+        return "\(day), \(date.forecastTime(locale: locale))"
     }
 
     private static func temperature(_ celsius: Double, unit: TemperatureUnit, locale: Locale) -> String {

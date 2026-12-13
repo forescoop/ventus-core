@@ -22,6 +22,7 @@ public enum ForecastPreviewData {
 
     private static let previewInitDate: String = {
         let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
         formatter.timeZone = TimeZone(secondsFromGMT: -3 * 3_600)
         return formatter.string(from: Date(timeIntervalSince1970: TimeInterval(previewInitStamp)))

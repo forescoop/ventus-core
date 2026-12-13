@@ -116,7 +116,7 @@ public enum ForecastWidgetEntryBuilder {
             low: snapshot.low,
             lowCelsius: snapshot.lowCelsius,
             insight: snapshot.insight,
-            hourly: snapshot.hourly.map { ForecastWidgetHour(label: $0.label, symbolName: $0.symbolName, temperature: $0.temperature) },
+            hourly: snapshot.hourly.map { ForecastWidgetHour(label: $0.displayLabel, symbolName: $0.symbolName, temperature: $0.temperature) },
             daily: snapshot.daily.map {
                 ForecastWidgetDay(
                     label: $0.label,
@@ -207,7 +207,7 @@ public enum ForecastWidgetEntryBuilder {
 
             var item = ForecastOverviewHour(
                 dayLabel: calendar.isDateInToday(date) ? "" : date.forecastShortWeekdayAndDay(timeZone: calendar.timeZone),
-                timeLabel: hour == currentHour ? "now".localized : "\(calendar.component(.hour, from: date))h",
+                timeLabel: hour == currentHour ? "now".localized : date.forecastTime(.compactHour, timeZone: calendar.timeZone),
                 symbolName: forecast.widgetWeatherSymbolName(hour: hour),
                 temperature: temperatureText(temperature, unit: units.temperatureUnit),
                 wind: windText(wind, unit: units.windSpeedUnit),
@@ -251,12 +251,8 @@ public enum ForecastWidgetEntryBuilder {
         return calendar
     }
 
-    private static func clockText(_ date: Date, timeZone: TimeZone, showsMinutes: Bool = true) -> String {
-        var style = showsMinutes
-            ? Date.FormatStyle.dateTime.hour(.defaultDigits(amPM: .abbreviated)).minute()
-            : Date.FormatStyle.dateTime.hour(.defaultDigits(amPM: .abbreviated))
-        style.timeZone = timeZone
-        return date.formatted(style)
+    private static func clockText(_ date: Date, timeZone: TimeZone) -> String {
+        date.forecastTime(timeZone: timeZone)
     }
 
     private static func nearestIndex(to target: Date?, in dates: [Date]) -> Int? {
@@ -287,7 +283,7 @@ public enum ForecastWidgetEntryBuilder {
             .prefix(limit)
             .map { item -> (date: Date, celsius: Double, hour: ForecastWidgetHour) in
                 let date = forecast.forecastDate(hour: item.hour) ?? .now
-                let label = item.hour == currentHour ? "now".localized : clockText(date, timeZone: timeZone, showsMinutes: false)
+                let label = item.hour == currentHour ? "now".localized : date.forecastTime(.compactHour, timeZone: timeZone)
                 let celsius = forecast.forecast?.temperatureReal(hh: item.hour) ?? forecast.forecast?.temperature(hh: item.hour) ?? 0
                 return (
                     date: date,
@@ -304,7 +300,7 @@ public enum ForecastWidgetEntryBuilder {
             date: { $0.date },
             make: { previous, next, eventDate, symbolName in
                 let celsius = (previous.celsius + next.celsius) / 2
-                let label = clockText(eventDate, timeZone: timeZone)
+                let label = eventDate.forecastTime(.compactTime, timeZone: timeZone)
                 return (date: eventDate, celsius: celsius, hour: ForecastWidgetHour(label: label, symbolName: symbolName, temperature: temperatureText(celsius, unit: unit)))
             }
         ).map(\.hour)

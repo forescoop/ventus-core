@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import VentusGraph
 
 public extension Date {
     /// A localized, compact weekday label suitable for forecast timelines.
@@ -19,7 +20,17 @@ public extension Date {
         style.timeZone = timeZone
         return formatted(style).lowercased(with: locale)
     }
+
+    func forecastTime(
+        _ style: ForecastTimeFormat.Style = .time,
+        locale: Locale = AppLanguageStore.currentLocale,
+        timeZone: TimeZone = .current
+    ) -> String {
+        ForecastTimeFormat.string(from: self, style: style, timeZone: timeZone, locale: locale)
+    }
 }
+
+public typealias ForecastTimeStyle = ForecastTimeFormat.Style
 
 public extension WForecast {
     /// Windguru weekday indexes are Sunday-first. Convert them to the user's

@@ -40,6 +40,7 @@ public struct WindguruForecastGridView: View {
     @AppStorage("grid.showsRowTitles") private var showsRowTitles = false
     @Environment(\.displayScale) private var displayScale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.locale) private var locale
     @Environment(\.ventusTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
     @State private var scrollState = ForecastGridScrollState()
@@ -142,26 +143,31 @@ public struct WindguruForecastGridView: View {
                 locationHeader
             }
 
-            ForecastGridModelSelector(
-                modelSummaryTitle: forecast.forecast?.modelName ?? "Forecast model",
-                modelIDs: availableModelIDs,
-                selectedModelIDs: selectedModelIDs,
-                modelNamesByID: viewModel.modelNamesByID,
-                showsSelection: isModelComparisonEnabled || selectedModelIDs.count < 2,
-                alwaysShowsOptions: isModelComparisonEnabled,
-                onToggleComparison: comparisonToggleAction,
-                isUpdating: viewModel.isLoading,
-                updateFailed: viewModel.errorMessage != nil,
-                locationKey: forecast.identifier ?? forecast.locationDisplayName(coordinateLocationName: coordinateLocationName),
-                modelForecasts: viewModel.displayedModelForecasts,
-                onReset: onResetModels,
-                showsChipBar: true,
-                onToggle: onToggleModel
-            )
+            if !isPhoneLandscape {
+                ForecastGridModelSelector(
+                    modelSummaryTitle: forecast.forecast?.modelName ?? "Forecast model",
+                    modelIDs: availableModelIDs,
+                    selectedModelIDs: selectedModelIDs,
+                    modelNamesByID: viewModel.modelNamesByID,
+                    showsSelection: isModelComparisonEnabled || selectedModelIDs.count < 2,
+                    alwaysShowsOptions: isModelComparisonEnabled,
+                    onToggleComparison: comparisonToggleAction,
+                    isUpdating: viewModel.isLoading,
+                    updateFailed: viewModel.errorMessage != nil,
+                    locationKey: forecast.identifier ?? forecast.locationDisplayName(coordinateLocationName: coordinateLocationName),
+                    modelForecasts: viewModel.displayedModelForecasts,
+                    onReset: onResetModels,
+                    showsChipBar: true,
+                    onToggle: onToggleModel
+                )
+                .transition(.move(edge: .top).combined(with: .opacity))
+            }
 
             frozenGrid(scrollsVertically: true)
         }
+        .animation(.snappy, value: isPhoneLandscape)
         .padding(.horizontal, 2)
+        .ignoresSafeArea(.container, edges: isPhoneLandscape ? .trailing : [])
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onChange(of: viewModel.displayedModelForecasts.count) { _, count in
             guard count < 2 else { return }
@@ -571,17 +577,6 @@ public struct WindguruForecastGridView: View {
                       ? "arrow.right.and.line.vertical.and.arrow.left"
                       : "arrow.left.and.line.vertical.and.arrow.right")
                     .font(.caption.bold())
-                if displaysRowTitles, let lastUpdatedAt = viewModel.lastUpdatedAt {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("Updated")
-                        Text(updatedTimestamp(lastUpdatedAt))
-                            .bold()
-                    }
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                }
             }
             .padding(.horizontal, 4)
             .frame(width: rowLabelWidth, height: gridHeaderHeight, alignment: displaysRowTitles ? .leading : .center)
@@ -595,13 +590,6 @@ public struct WindguruForecastGridView: View {
         .highPriorityGesture(
             TapGesture().onEnded { toggleRowTitles() }
         )
-    }
-
-    private func updatedTimestamp(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = AppLanguageStore.currentLocale
-        formatter.setLocalizedDateFormatFromTemplate("ddMMHHmm")
-        return formatter.string(from: date)
     }
 
     private func toggleRowTitles() {
@@ -1265,15 +1253,8 @@ public struct WindguruForecastGridView: View {
 
     private func time(for hour: String) -> String {
         guard let date = displayDate(for: hour) else { return hour }
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = forecastCalendar.timeZone
-        if ForecastEventKey.decode(hour) != nil {
-            formatter.dateFormat = "HH:mm"
-            return formatter.string(from: date)
-        }
-        formatter.dateFormat = "HH"
-        return "\(formatter.string(from: date))h"
+        let style: ForecastTimeStyle = ForecastEventKey.decode(hour) == nil ? .compactHour : .compactTime
+        return date.forecastTime(style, locale: locale, timeZone: forecastCalendar.timeZone)
     }
 
     private func daylightColumnOverlay(for hour: String) -> Color {

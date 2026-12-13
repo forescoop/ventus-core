@@ -224,6 +224,18 @@ public extension SpotInfo {
         gmt_hour_offset
     }
 
+    var daylightTimeZone: TimeZone {
+        timezone ?? TimeZone(secondsFromGMT: gmtHourOffset * 3_600) ?? .current
+    }
+
+    func sunriseText(on date: Date, locale: Locale = AppLanguageStore.currentLocale) -> String? {
+        sunriseDate(on: date).map { $0.forecastTime(locale: locale, timeZone: daylightTimeZone) } ?? sunrise
+    }
+
+    func sunsetText(on date: Date, locale: Locale = AppLanguageStore.currentLocale) -> String? {
+        sunsetDate(on: date).map { $0.forecastTime(locale: locale, timeZone: daylightTimeZone) } ?? sunset
+    }
+
     var currentModels: [Int] {
         models
     }
@@ -238,9 +250,7 @@ public extension SpotInfo {
         guard hourMinute.count == 2 else { return nil }
 
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = timezone
-            ?? TimeZone(secondsFromGMT: gmtHourOffset * 3_600)
-            ?? .current
+        calendar.timeZone = daylightTimeZone
         var components = calendar.dateComponents([.year, .month, .day], from: date)
         components.hour = hourMinute[0]
         components.minute = hourMinute[1]

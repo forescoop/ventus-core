@@ -11,6 +11,7 @@ import SwiftUI
 /// The spot's local daylight bounds, shown prominently in the dashboard.
 public struct ForecastDaylightSummary: View {
     @Environment(\.ventusTheme) private var theme
+    @Environment(\.locale) private var locale
     public let forecast: SpotForecast
     public let selectedHour: String?
 
@@ -22,21 +23,22 @@ public struct ForecastDaylightSummary: View {
     public var body: some View {
         if let sunrise = forecast.sunrise,
            let sunset = forecast.sunset {
-            let moon = ForecastMoonCalendar.info(for: forecast, on: forecast.forecastDate(hour: selectedHour) ?? .now)
+            let day = forecast.forecastDate(hour: selectedHour) ?? .now
+            let moon = ForecastMoonCalendar.info(for: forecast, on: day)
             HStack(alignment: .top, spacing: 0) {
-                item(symbol: "sunrise.fill", value: sunrise, caption: "Sunrise")
+                item(symbol: "sunrise.fill", value: forecast.sunriseText(on: day, locale: locale) ?? sunrise, caption: "Sunrise")
                 separator
-                item(symbol: "sunset.fill", value: sunset, caption: "Sunset")
+                item(symbol: "sunset.fill", value: forecast.sunsetText(on: day, locale: locale) ?? sunset, caption: "Sunset")
                 if let moon {
                     separator
                     phaseItem(moon)
                     if let moonrise = moon.moonrise {
                         separator
-                        item(symbol: "moonrise.fill", value: moonrise.formatted(date: .omitted, time: .shortened), caption: "Moonrise")
+                        item(symbol: "moonrise.fill", value: moonrise.forecastTime(locale: locale), caption: "Moonrise")
                     }
                     if let moonset = moon.moonset {
                         separator
-                        item(symbol: "moonset.fill", value: moonset.formatted(date: .omitted, time: .shortened), caption: "Moonset")
+                        item(symbol: "moonset.fill", value: moonset.forecastTime(locale: locale), caption: "Moonset")
                     }
                 }
             }

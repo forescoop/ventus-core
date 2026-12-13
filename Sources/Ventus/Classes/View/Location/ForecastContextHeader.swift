@@ -17,6 +17,31 @@ struct ForecastContextHeader: View {
     @AppStorage("header.changeHintShown") private var changeHintShown = false
     @State private var showsChangeHint = false
 
+    @ViewBuilder
+    private var titleText: some View {
+        let compactTitle = ForecastPlaceName.compact(title)
+        if !isCompact, Self.isPhone, compactTitle != title {
+            ViewThatFits(in: .horizontal) {
+                styledTitle(title).fixedSize(horizontal: true, vertical: false)
+                styledTitle(compactTitle)
+            }
+        } else {
+            styledTitle(title)
+        }
+    }
+
+    private func styledTitle(_ text: String) -> some View {
+        Text(text)
+            .font(isCompact ? .headline : .title3.weight(.semibold))
+            .foregroundStyle(.primary)
+            .lineLimit(1)
+            .truncationMode(.tail)
+    }
+
+    private var hidesChangeTitle: Bool {
+        Self.isPhone && !isCompact
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: isCompact ? 0 : 8) {
             HStack(alignment: .center, spacing: 12) {
@@ -26,11 +51,7 @@ struct ForecastContextHeader: View {
                     .accessibilityHidden(true)
                 Button(action: onSelectLocation) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(title)
-                            .font(isCompact ? .headline : .title3.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
+                        titleText
                         if !isCompact, !subtitle.isEmpty {
                             Text(subtitle)
                                 .font(.subheadline)
@@ -46,7 +67,7 @@ struct ForecastContextHeader: View {
                 .accessibilityHint(Text("Choose location"))
                 Button(action: onSelectLocation) {
                     Label("Change", systemImage: "magnifyingglass")
-                        .labelStyle(ForecastContextChangeLabelStyle(isCompact: isCompact))
+                        .labelStyle(ForecastContextChangeLabelStyle(isCompact: hidesChangeTitle))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(accent)
                         .padding(.horizontal, isCompact ? 10 : 12)
@@ -115,7 +136,7 @@ struct ForecastContextHeader: View {
         }
         .overlay(alignment: .bottomTrailing) {
             if showsChangeHint {
-                Text("Tap Change to pick another place")
+                Text(hidesChangeTitle ? "Tap the magnifier to pick another place" : "Tap Change to pick another place")
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
@@ -153,13 +174,27 @@ struct ForecastContextHeader: View {
     }
 }
 
+extension ForecastContextHeader {
+    static var isPhone: Bool {
+#if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .phone
+#else
+        false
+#endif
+    }
+}
+
 private struct ForecastContextChangeLabelStyle: LabelStyle {
     let isCompact: Bool
 
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 5) {
             configuration.icon
-            if !isCompact { configuration.title }
+            if !isCompact {
+                configuration.title
+                    .lineLimit(1)
+                    .fixedSize()
+            }
         }
     }
 }
