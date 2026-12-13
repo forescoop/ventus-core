@@ -41,6 +41,8 @@ public struct LocationPicker: View {
     @State private var placesQuery = ""
     @State private var isSearchingPlaces = false
     @State private var savesNewLocation = false
+    @AppStorage("locations.mapTapHintShown") private var mapTapHintShown = false
+    @State private var showsMapTapHint = false
 
     public init(
         environment: AppEnvironment,
@@ -487,8 +489,10 @@ public struct LocationPicker: View {
                 Task { await searchCurrentLocation() }
             }
             .disabled(isLoading)
-            quickActionTile(title: "Pick on map", subtitle: "Any coordinate", symbol: "map") {
-                showsMap = true
+            if !usesSplitLayout {
+                quickActionTile(title: "Pick on map", subtitle: "Any coordinate", symbol: "map") {
+                    showsMap = true
+                }
             }
         }
     }
@@ -724,10 +728,40 @@ public struct LocationPicker: View {
 
     private var mapPreview: some View {
         let shown = previewLocation ?? pending ?? currentLocation
-        return Map(position: $mapPosition) {
-            if let shown, let coordinate = shown.coordinate {
-                Marker(shown.title, coordinate: coordinate)
+        return MapReader { proxy in
+            Map(position: $mapPosition) {
+                if let shown, let coordinate = shown.coordinate {
+                    Marker(shown.title, coordinate: coordinate)
+                }
             }
+#if !os(tvOS)
+            .onTapGesture { point in
+                guard let coordinate = proxy.convert(point, from: .local) else { return }
+                withAnimation { showsMapTapHint = false }
+                Task { await pickOnPreviewMap(coordinate) }
+            }
+#endif
+        }
+        .overlay(alignment: .top) {
+            if showsMapTapHint {
+                Text("Tap the map to pick any point")
+                    .font(.footnote.weight(.semibold))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(.regularMaterial, in: Capsule())
+                    .padding(.top, 12)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .task {
+                        try? await Task.sleep(for: .seconds(4))
+                        withAnimation { showsMapTapHint = false }
+                    }
+            }
+        }
+        .task {
+            guard !mapTapHintShown else { return }
+            mapTapHintShown = true
+            try? await Task.sleep(for: .seconds(1))
+            withAnimation(.snappy) { showsMapTapHint = true }
         }
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(alignment: .bottom) {
@@ -741,6 +775,12 @@ public struct LocationPicker: View {
                         Label("Selected location", systemImage: "checkmark")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.accentColor)
+                    }
+                    if shown.key == pending?.key, previewLocation == nil, canApply {
+                        Button("Use this location") { applyPending() }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
+                            .padding(.top, 4)
                     }
                 }
                 .padding(14)
@@ -872,6 +912,16 @@ public struct LocationPicker: View {
     @MainActor
     private func coordinate(for location: PendingLocation) async -> CLLocationCoordinate2D? {
         location.coordinate
+    }
+
+    private func pickOnPreviewMap(_ coordinate: CLLocationCoordinate2D) async {
+        let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        let name = (try? await placeDescription(for: location)) ?? "Selected map location".localized
+        let place = PendingLocation(place: coordinate, name: name, subtitle: String(format: "%.2f, %.2f", coordinate.latitude, coordinate.longitude))
+        withAnimation(.easeInOut(duration: 0.15)) {
+            previewLocation = nil
+            pending = place
+        }
     }
 
     private func applyPending() {
