@@ -1557,7 +1557,7 @@ private struct ForecastGridDayBand: View {
                     .offset(x: visibleStart - offset)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: height, maxHeight: height, alignment: .topLeading)
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: height, maxHeight: height, alignment: .topLeading)
         .clipped()
         .accessibilityHidden(true)
     }
