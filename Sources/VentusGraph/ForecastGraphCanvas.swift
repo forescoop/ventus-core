@@ -18,6 +18,12 @@ public struct ForecastGraphCanvas: View {
     public let temperatureUnitLabel: String
     public let temperatureToCelsius: @Sendable (Double) -> Double
     public let waveUnitLabel: String
+    public let pressureUnitLabel: String
+    public let pressureFromHectopascals: @Sendable (Double) -> Double
+    public let pressureFractionDigits: Int
+    public let precipitationUnitLabel: String
+    public let precipitationFromMillimeters: @Sendable (Double) -> Double
+    public let precipitationFractionDigits: Int
     public let timeZone: TimeZone
     private let samples: [ForecastGraphPoint]
     private let events: [ForecastGraphPoint]
@@ -46,6 +52,12 @@ public struct ForecastGraphCanvas: View {
         temperatureUnitLabel: String = "°C",
         temperatureToCelsius: @escaping @Sendable (Double) -> Double = { $0 },
         waveUnitLabel: String = "m",
+        pressureUnitLabel: String = "hPa",
+        pressureFromHectopascals: @escaping @Sendable (Double) -> Double = { $0 },
+        pressureFractionDigits: Int = 0,
+        precipitationUnitLabel: String = "mm",
+        precipitationFromMillimeters: @escaping @Sendable (Double) -> Double = { $0 },
+        precipitationFractionDigits: Int = 1,
         timeZone: TimeZone = .autoupdatingCurrent
     ) {
         self.points = points
@@ -62,6 +74,12 @@ public struct ForecastGraphCanvas: View {
         self.temperatureUnitLabel = temperatureUnitLabel
         self.temperatureToCelsius = temperatureToCelsius
         self.waveUnitLabel = waveUnitLabel
+        self.pressureUnitLabel = pressureUnitLabel
+        self.pressureFromHectopascals = pressureFromHectopascals
+        self.pressureFractionDigits = pressureFractionDigits
+        self.precipitationUnitLabel = precipitationUnitLabel
+        self.precipitationFromMillimeters = precipitationFromMillimeters
+        self.precipitationFractionDigits = precipitationFractionDigits
         self.timeZone = timeZone
     }
 
@@ -229,6 +247,9 @@ public struct ForecastGraphCanvas: View {
             let fitsRight = selectedX + gap + cardWidth <= visibleRight
             let proposed = fitsRight ? selectedX + gap : selectedX - gap - cardWidth
             let cardX = min(max(proposed, scrollOffset + 4), max(visibleRight - cardWidth - 4, scrollOffset + 4))
+            if selectedX < scrollOffset || selectedX > visibleRight {
+                offscreenChip(for: sample, isLeading: selectedX < scrollOffset, visibleRight: visibleRight)
+            } else {
             ForecastGraphInspector(
                 point: sample,
                 title: "\(sample.date.formatted(Date.FormatStyle(timeZone: timeZone).weekday(.wide).month(.wide).day())) · \(hourLabel(for: sample.date))",
@@ -236,14 +257,47 @@ public struct ForecastGraphCanvas: View {
                 swatch: swatch(for:),
                 windUnitLabel: windUnitLabel,
                 waveUnitLabel: waveUnitLabel,
-                temperatureUnitLabel: temperatureUnitLabel
+                temperatureUnitLabel: temperatureUnitLabel,
+                pressureUnitLabel: pressureUnitLabel,
+                pressureFromHectopascals: pressureFromHectopascals,
+                pressureFractionDigits: pressureFractionDigits,
+                precipitationUnitLabel: precipitationUnitLabel,
+                precipitationFromMillimeters: precipitationFromMillimeters,
+                precipitationFractionDigits: precipitationFractionDigits
             )
             .contentShape(Rectangle())
             .onTapGesture {}
             .offset(x: cardX, y: 44)
             .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: fitsRight ? .leading : .trailing)))
             .id(sample.id)
+            }
         }
+    }
+
+    private func offscreenChip(for sample: ForecastGraphPoint, isLeading: Bool, visibleRight: CGFloat) -> some View {
+        let wind = "\(Int(sample.wind.rounded())) \(windUnitLabel)"
+        let label = "\(sample.date.formatted(Date.FormatStyle(timeZone: timeZone).weekday(.abbreviated))) \(hourLabel(for: sample.date)) · \(wind)"
+        let leadingEdge = scrollOffset + 4
+        let trailingEdge = visibleRight - 4
+        return Button {
+            let target = x(for: sample.date) - (viewportWidth > 0 ? viewportWidth : width) / 3
+            withAnimation(.snappy) { scrollPosition.scrollTo(x: min(max(target, 0), max(width - viewportWidth, 0))) }
+        } label: {
+            Label(label, systemImage: isLeading ? "chevron.left" : "chevron.right")
+                .labelStyle(ForecastGraphChipLabelStyle(isLeading: isLeading))
+                .font(.footnote.weight(.semibold).monospacedDigit())
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(.regularMaterial, in: Capsule())
+                .overlay { Capsule().stroke(Color.primary.opacity(0.12)) }
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.tint)
+        .fixedSize()
+        .alignmentGuide(.leading) { isLeading ? -leadingEdge : -trailingEdge + $0.width }
+        .offset(y: 44)
+        .transition(.opacity)
+        .accessibilityHint("Scrolls back to the selected hour")
     }
 
     private func handleTap(at locationX: CGFloat) {
@@ -269,7 +323,10 @@ public struct ForecastGraphCanvas: View {
         didScrollToSelection = true
         let target = x(for: selected.date) - viewportWidth / 3
         let maximum = max(width - viewportWidth, 0)
-        scrollPosition.scrollTo(x: min(max(target, 0), maximum))
+        let offset = min(max(target, 0), maximum)
+        scrollPosition.scrollTo(x: offset)
+        scrollOffset = offset
+        showsInspector = true
     }
 
     private struct Layout {
@@ -507,7 +564,7 @@ public struct ForecastGraphCanvas: View {
             )
             if sample.precipitation >= 1, labelIndices(every: 2).contains(index) {
                 context.draw(
-                    Text(sample.precipitation, format: .number.precision(.fractionLength(0...1)))
+                    Text(precipitationFromMillimeters(sample.precipitation), format: .number.precision(.fractionLength(0...precipitationFractionDigits)))
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.blue),
                     at: CGPoint(x: xs[index], y: rect.maxY - barHeight - 7)
@@ -541,7 +598,7 @@ public struct ForecastGraphCanvas: View {
             context.stroke(smoothPath(values, xs: xs, y: pressureY), with: .color(.blue), lineWidth: 1.5)
             for index in labelIndices(offset: 2, every: 4) where samples[index].pressure > 0 {
                 context.draw(
-                    Text(samples[index].pressure, format: .number.precision(.fractionLength(0)).grouping(.never))
+                    Text(pressureFromHectopascals(samples[index].pressure), format: .number.precision(.fractionLength(pressureFractionDigits)).grouping(.never))
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.blue),
                     at: CGPoint(x: xs[index], y: pressureY(samples[index].pressure) - 8)
@@ -703,4 +760,16 @@ public struct ForecastGraphCanvas: View {
 
 final class ForecastGraphScrollTracker {
     var offset: CGFloat = 0
+}
+
+private struct ForecastGraphChipLabelStyle: LabelStyle {
+    let isLeading: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 4) {
+            if isLeading { configuration.icon }
+            configuration.title
+            if !isLeading { configuration.icon }
+        }
+    }
 }

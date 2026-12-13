@@ -50,7 +50,9 @@ data class ForecastWidgetHour(
     val label: String,
     val symbolName: String,
     val temperature: String,
-    val temperatureCelsius: Double = 0.0
+    val temperatureCelsius: Double = 0.0,
+    val wind: String? = null,
+    val windDirectionDegrees: Double? = null
 )
 
 data class ForecastWidgetDay(
@@ -63,5 +65,7 @@ data class ForecastWidgetDay(
     val showsWindBadge: Boolean = false,
     val wind: String? = null,
     val gust: String? = null,
-    val windDirectionDegrees: Double? = null
+    val windDirectionDegrees: Double? = null,
+    val rain: String? = null,
+    val rainMillimeters: Double? = null
 )

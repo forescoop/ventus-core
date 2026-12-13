@@ -323,7 +323,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
         usableModelIDs = recent.availableModelIDs
         selectedModelIDs = recent.selectedModelIDs
         selectedHour = closestHour(to: Date(), in: restored)
-        severeWeatherAlert = severeWeatherNotifier.evaluate(restored)
+        severeWeatherAlert = severeWeatherNotifier.evaluate(restored, temperatureUnit: temperatureUnit)
         errorMessage = nil
         lastUpdatedAt = entry.fetchedAt
         persistWidgetSnapshot()
@@ -421,7 +421,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
                 selectedModelIDs = chosenModelIDs
             }
             selectedHour = closestHour(to: Date(), in: forecast)
-            severeWeatherAlert = severeWeatherNotifier.evaluate(forecast)
+            severeWeatherAlert = severeWeatherNotifier.evaluate(forecast, temperatureUnit: temperatureUnit)
             severeWeatherNotifier.evaluateCustomAlerts(forecast)
             persistWidgetSnapshot(savingForecastCache: true)
             if persistSelection {
@@ -499,7 +499,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
                 ), for: recentKey)
             }
             selectedHour = forecast.flatMap { closestHour(to: Date(), in: $0) }
-            severeWeatherAlert = forecast.flatMap(severeWeatherNotifier.evaluate)
+            severeWeatherAlert = forecast.flatMap { severeWeatherNotifier.evaluate($0, temperatureUnit: temperatureUnit) }
             if let forecast {
                 severeWeatherNotifier.evaluateCustomAlerts(forecast)
             }

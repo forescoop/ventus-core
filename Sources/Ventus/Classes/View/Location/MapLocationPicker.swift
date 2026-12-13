@@ -94,8 +94,12 @@ public struct MapLocationPicker: View {
             .navigationTitle(isSelectionEnabled ? "Pick location".localized : "")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
+#if os(macOS)
+                    Button("Cancel") { dismiss() }
+#else
                     Button("Close", systemImage: "xmark") { dismiss() }
                         .labelStyle(.iconOnly)
+#endif
                 }
                 if isSelectionEnabled {
                     ToolbarItem(placement: .confirmationAction) {

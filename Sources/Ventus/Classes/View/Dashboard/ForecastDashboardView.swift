@@ -243,6 +243,8 @@ public struct ForecastDashboardView: View {
                                 windSpeedUnit: $viewModel.windSpeedUnit,
                                 waveHeightUnit: $viewModel.waveHeightUnit,
                                 temperatureUnit: $viewModel.temperatureUnit,
+                                pressureUnit: $viewModel.pressureUnit,
+                                precipitationUnit: $viewModel.precipitationUnit,
                                 windColors: [],
                                 temperatureColors: [],
                                 hourStep: gridHourStep,
@@ -885,7 +887,7 @@ public struct ForecastDashboardView: View {
             }
         }
         if didLoad, let forecast {
-            VentusSpotlightIndexer.index(forecast: forecast, savedLocations: savedMapLocations)
+            VentusSpotlightIndexer.index(forecast: forecast, savedLocations: savedMapLocations, temperatureUnit: viewModel.temperatureUnit, windSpeedUnit: viewModel.windSpeedUnit)
         }
     }
 
@@ -1059,7 +1061,7 @@ public struct ForecastDashboardView: View {
             forceRefresh: forceRefresh
         )
         if let forecast {
-            VentusSpotlightIndexer.index(forecast: forecast, savedLocations: savedMapLocations)
+            VentusSpotlightIndexer.index(forecast: forecast, savedLocations: savedMapLocations, temperatureUnit: viewModel.temperatureUnit, windSpeedUnit: viewModel.windSpeedUnit)
         }
     }
 

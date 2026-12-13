@@ -14,6 +14,8 @@ struct ForecastContextHeader: View {
 
     @Environment(\.ventusTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
+    @AppStorage("header.changeHintShown") private var changeHintShown = false
+    @State private var showsChangeHint = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: isCompact ? 0 : 8) {
@@ -24,16 +26,11 @@ struct ForecastContextHeader: View {
                     .accessibilityHidden(true)
                 Button(action: onSelectLocation) {
                     VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
-                            Text(title)
-                                .font(isCompact ? .headline : .title3.weight(.semibold))
-                                .foregroundStyle(.primary)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                            Image(systemName: "chevron.down")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(accent)
-                        }
+                        Text(title)
+                            .font(isCompact ? .headline : .title3.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
                         if !isCompact, !subtitle.isEmpty {
                             Text(subtitle)
                                 .font(.subheadline)
@@ -47,6 +44,17 @@ struct ForecastContextHeader: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("\(title), \(subtitle)"))
                 .accessibilityHint(Text("Choose location"))
+                Button(action: onSelectLocation) {
+                    Label("Change", systemImage: "magnifyingglass")
+                        .labelStyle(ForecastContextChangeLabelStyle(isCompact: isCompact))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(accent)
+                        .padding(.horizontal, isCompact ? 10 : 12)
+                        .frame(height: isCompact ? 32 : 36)
+                        .background(accent.opacity(0.12), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Change location"))
 #if !os(tvOS)
                 Button(action: onShowMap) {
                     Image(systemName: "map")
@@ -105,6 +113,32 @@ struct ForecastContextHeader: View {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .stroke(Color.primary.opacity(0.08))
         }
+        .overlay(alignment: .bottomTrailing) {
+            if showsChangeHint {
+                Text("Tap Change to pick another place")
+                    .font(.footnote.weight(.semibold))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(.regularMaterial, in: Capsule())
+                    .overlay { Capsule().stroke(accent.opacity(0.4)) }
+                    .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
+                    .alignmentGuide(.bottom) { $0[.top] - 8 }
+                    .padding(.trailing, 8)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .task {
+                        try? await Task.sleep(for: .seconds(4))
+                        withAnimation { showsChangeHint = false }
+                    }
+                    .onTapGesture { withAnimation { showsChangeHint = false } }
+            }
+        }
+        .zIndex(1)
+        .task {
+            guard !changeHintShown else { return }
+            changeHintShown = true
+            try? await Task.sleep(for: .seconds(1))
+            withAnimation(.snappy) { showsChangeHint = true }
+        }
     }
 
     private var accent: Color { theme.accentColor(for: colorScheme) }
@@ -116,6 +150,17 @@ struct ForecastContextHeader: View {
         formatter.locale = AppLanguageStore.currentLocale
         formatter.unitsStyle = .full
         return formatter.localizedString(fromTimeInterval: -elapsed)
+    }
+}
+
+private struct ForecastContextChangeLabelStyle: LabelStyle {
+    let isCompact: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 5) {
+            configuration.icon
+            if !isCompact { configuration.title }
+        }
     }
 }
 

@@ -40,7 +40,12 @@ public struct LocationPicker: View {
     @FocusState private var isSearchFocused: Bool
     @State private var placesQuery = ""
     @State private var isSearchingPlaces = false
-    @State private var savesNewLocation = false
+    @State private var savesNewLocation = true
+#if os(iOS)
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+#endif
+    @AppStorage("locations.mapTapHintShown") private var mapTapHintShown = false
+    @State private var showsMapTapHint = false
 
     public init(
         environment: AppEnvironment,
@@ -88,6 +93,10 @@ public struct LocationPicker: View {
 #endif
             .onSubmit(of: .search) { Task { await submitSearchField() } }
             .task(id: query) { await searchAsYouType() }
+            .onChange(of: query) { _, value in
+                let cleaned = value.withoutEmoji
+                if cleaned != value { query = cleaned }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -287,7 +296,15 @@ public struct LocationPicker: View {
 
     private func status(of location: PendingLocation) -> SavedStatus {
         if savedKeys.contains(location.key) { return .mapLocation }
+        if case .currentLocation(let coordinate, _) = location.kind, hasSavedLocation(near: coordinate) { return .mapLocation }
         return .new
+    }
+
+    private func hasSavedLocation(near coordinate: CLLocationCoordinate2D) -> Bool {
+        let here = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        return savedLocations.contains {
+            here.distance(from: CLLocation(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude)) <= 5_000
+        }
     }
 
     private var savedMatches: [SavedMapLocation] {
@@ -359,7 +376,90 @@ public struct LocationPicker: View {
         }
     }
 
+    private var usesCompactBar: Bool {
+#if os(iOS)
+        verticalSizeClass == .compact
+#else
+        false
+#endif
+    }
+
+    @ViewBuilder
     private func confirmationBar(for location: PendingLocation) -> some View {
+        if usesCompactBar {
+            compactConfirmationBar(for: location)
+        } else {
+            fullConfirmationBar(for: location)
+        }
+    }
+
+    private func compactConfirmationBar(for location: PendingLocation) -> some View {
+        let status = status(of: location)
+        let saveOption = saveOption(for: location, status: status)
+        return HStack(spacing: 10) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.title3)
+                .foregroundStyle(Color.accentColor)
+            Text(location.title)
+                .font(.headline)
+                .lineLimit(1)
+                .layoutPriority(1)
+            if !location.subtitle.isEmpty {
+                Text(location.subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            if saveOption != nil {
+                Button {
+                    savesNewLocation.toggle()
+                } label: {
+                    Label("Save", systemImage: savesNewLocation ? "bookmark.fill" : "bookmark")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(savesNewLocation ? Color.white : Color.accentColor)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(savesNewLocation ? Color.accentColor : Color.accentColor.opacity(0.12), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue(Text(savesNewLocation ? "On" : "Off"))
+                .accessibilityHint(Text("Also save to Map locations"))
+            } else if status == .mapLocation {
+                Label("Saved", systemImage: "bookmark.fill")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Button(action: commit) {
+                Group {
+                    if isApplying {
+                        ProgressView().tint(.white)
+                    } else {
+                        Text("Done")
+                    }
+                }
+                .font(.headline)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 7)
+                .background(Color.accentColor, in: Capsule())
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .disabled(isApplying)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(Color.primary.opacity(0.08))
+        }
+        .padding(.horizontal, 12)
+        .padding(.bottom, 4)
+    }
+
+    private func fullConfirmationBar(for location: PendingLocation) -> some View {
         let status = status(of: location)
         let saveOption = saveOption(for: location, status: status)
         return VStack(alignment: .leading, spacing: 10) {
@@ -430,6 +530,7 @@ public struct LocationPicker: View {
     }
 
     private func barCaption(for location: PendingLocation, status: SavedStatus) -> LocalizedStringKey {
+        if case .currentLocation = location.kind { return "Current location" }
         if status != .new { return "Selected location" }
         switch location.kind {
         case .place: return "Geographic place"
@@ -461,11 +562,11 @@ public struct LocationPicker: View {
     private func saveOption(for location: PendingLocation, status: SavedStatus) -> SaveOption? {
         guard status == .new, location.key == pending?.key else { return nil }
         switch location.kind {
-        case .place:
+        case .place, .currentLocation:
             return SaveOption(
                 title: "Also save to Map locations",
                 symbol: "bookmark",
-                footnote: "View this forecast without saving the location, or keep it in your map locations."
+                footnote: "On by default. Turn it off to view this forecast without saving the place."
             )
         default:
             return nil
@@ -487,8 +588,10 @@ public struct LocationPicker: View {
                 Task { await searchCurrentLocation() }
             }
             .disabled(isLoading)
-            quickActionTile(title: "Pick on map", subtitle: "Any coordinate", symbol: "map") {
-                showsMap = true
+            if !usesSplitLayout {
+                quickActionTile(title: "Pick on map", subtitle: "Any coordinate", symbol: "map") {
+                    showsMap = true
+                }
             }
         }
     }
@@ -724,10 +827,40 @@ public struct LocationPicker: View {
 
     private var mapPreview: some View {
         let shown = previewLocation ?? pending ?? currentLocation
-        return Map(position: $mapPosition) {
-            if let shown, let coordinate = shown.coordinate {
-                Marker(shown.title, coordinate: coordinate)
+        return MapReader { proxy in
+            Map(position: $mapPosition) {
+                if let shown, let coordinate = shown.coordinate {
+                    Marker(shown.title, coordinate: coordinate)
+                }
             }
+#if !os(tvOS)
+            .onTapGesture { point in
+                guard let coordinate = proxy.convert(point, from: .local) else { return }
+                withAnimation { showsMapTapHint = false }
+                Task { await pickOnPreviewMap(coordinate) }
+            }
+#endif
+        }
+        .overlay(alignment: .top) {
+            if showsMapTapHint {
+                Text("Tap the map to pick any point")
+                    .font(.footnote.weight(.semibold))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(.regularMaterial, in: Capsule())
+                    .padding(.top, 12)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .task {
+                        try? await Task.sleep(for: .seconds(4))
+                        withAnimation { showsMapTapHint = false }
+                    }
+            }
+        }
+        .task {
+            guard !mapTapHintShown else { return }
+            mapTapHintShown = true
+            try? await Task.sleep(for: .seconds(1))
+            withAnimation(.snappy) { showsMapTapHint = true }
         }
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(alignment: .bottom) {
@@ -741,6 +874,12 @@ public struct LocationPicker: View {
                         Label("Selected location", systemImage: "checkmark")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.accentColor)
+                    }
+                    if shown.key == pending?.key, previewLocation == nil, canApply {
+                        Button("Use this location") { applyPending() }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
+                            .padding(.top, 4)
                     }
                 }
                 .padding(14)
@@ -807,7 +946,7 @@ public struct LocationPicker: View {
     private func choose(_ location: PendingLocation) {
         isSearchFocused = false
         if location.key != pending?.key {
-            savesNewLocation = false
+            savesNewLocation = true
         }
         errorMessage = nil
         withAnimation(.easeInOut(duration: 0.2)) {
@@ -874,6 +1013,16 @@ public struct LocationPicker: View {
         location.coordinate
     }
 
+    private func pickOnPreviewMap(_ coordinate: CLLocationCoordinate2D) async {
+        let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        let name = (try? await placeDescription(for: location)) ?? "Selected map location".localized
+        let place = PendingLocation(place: coordinate, name: name, subtitle: String(format: "%.2f, %.2f", coordinate.latitude, coordinate.longitude))
+        withAnimation(.easeInOut(duration: 0.15)) {
+            previewLocation = nil
+            pending = place
+        }
+    }
+
     private func applyPending() {
         guard let pending, canApply else { return }
         isApplying = true
@@ -881,6 +1030,12 @@ public struct LocationPicker: View {
         case .saved(let location):
             selectSavedLocation(location)
         case .currentLocation(let coordinate, let name):
+            if savesNewLocation && status(of: pending) == .new {
+                appendSavedLocation(SavedMapLocation(
+                    name: name ?? String(localized: "Selected map location"),
+                    coordinate: coordinate
+                ))
+            }
             environment.selectedSpotStore.saveUsesCurrentLocation(true)
             onCoordinateSelected(coordinate, name)
         case .place(let coordinate, _):
@@ -1268,3 +1423,16 @@ enum DeviceLocationError: LocalizedError {
 #endif
 #endif
 
+extension String {
+    var withoutEmoji: String {
+        String(String.UnicodeScalarView(unicodeScalars.filter { scalar in
+            let properties = scalar.properties
+            if scalar.isASCII { return true }
+            if scalar.value == 0x200D || scalar.value == 0x20E3 { return false }
+            if (0xFE00...0xFE0F).contains(scalar.value) || (0xE0020...0xE007F).contains(scalar.value) { return false }
+            if properties.isEmojiModifier || properties.isEmojiPresentation { return false }
+            if properties.isEmoji, properties.generalCategory == .otherSymbol { return false }
+            return properties.generalCategory != .privateUse
+        }))
+    }
+}

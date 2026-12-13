@@ -14,6 +14,8 @@ public struct ForecastGraphView: View {
     @Binding private var windSpeedUnit: WindSpeedUnit
     @Binding private var waveHeightUnit: WaveHeightUnit
     @Binding private var temperatureUnit: TemperatureUnit
+    @Binding private var pressureUnit: PressureUnit
+    @Binding private var precipitationUnit: PrecipitationUnit
     @State private var shownPoints: [ForecastGraphPoint] = []
     @State private var previousPoints: [ForecastGraphPoint] = []
     @State private var transitionProgress = 1.0
@@ -31,6 +33,8 @@ public struct ForecastGraphView: View {
         windSpeedUnit: Binding<WindSpeedUnit>,
         waveHeightUnit: Binding<WaveHeightUnit> = .constant(.meters),
         temperatureUnit: Binding<TemperatureUnit> = .constant(.celsius),
+        pressureUnit: Binding<PressureUnit> = .constant(.hectopascals),
+        precipitationUnit: Binding<PrecipitationUnit> = .constant(.millimeters),
         windColors: [CustomColor] = [],
         temperatureColors: [CustomColor] = [],
         hourStep: Int = 1,
@@ -44,6 +48,8 @@ public struct ForecastGraphView: View {
         _windSpeedUnit = windSpeedUnit
         _waveHeightUnit = waveHeightUnit
         _temperatureUnit = temperatureUnit
+        _pressureUnit = pressureUnit
+        _precipitationUnit = precipitationUnit
         self.windColors = windColors
         self.temperatureColors = temperatureColors
         self.hourStep = hourStep
@@ -193,6 +199,12 @@ public struct ForecastGraphView: View {
                         temperatureUnitLabel: temperatureUnit.label,
                         temperatureToCelsius: temperatureToCelsius,
                         waveUnitLabel: waveHeightUnit.label,
+                        pressureUnitLabel: pressureUnit.label,
+                        pressureFromHectopascals: { [pressureUnit] in AtmosphericPressure(hectopascals: $0).value(in: pressureUnit) },
+                        pressureFractionDigits: pressureUnit == .inchesOfMercury ? 2 : 0,
+                        precipitationUnitLabel: precipitationUnit.label,
+                        precipitationFromMillimeters: { [precipitationUnit] in Precipitation(millimeters: $0).value(in: precipitationUnit) },
+                        precipitationFractionDigits: precipitationUnit == .inches ? 2 : 1,
                         timeZone: forecast.timezone ?? .autoupdatingCurrent
                     )
                     }

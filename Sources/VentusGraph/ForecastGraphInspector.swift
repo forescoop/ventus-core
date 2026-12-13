@@ -8,6 +8,12 @@ struct ForecastGraphInspector: View {
     let windUnitLabel: String
     let waveUnitLabel: String
     let temperatureUnitLabel: String
+    var pressureUnitLabel = "hPa"
+    var pressureFromHectopascals: @Sendable (Double) -> Double = { $0 }
+    var pressureFractionDigits = 0
+    var precipitationUnitLabel = "mm"
+    var precipitationFromMillimeters: @Sendable (Double) -> Double = { $0 }
+    var precipitationFractionDigits = 1
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -74,9 +80,11 @@ struct ForecastGraphInspector: View {
         case .gusts: Text(verbatim: "\(number(point.gust, digits: 0)) \(windUnitLabel)")
         case .cloud: Text(verbatim: "\(number(point.cloudCover, digits: 0))%")
         case .humidity: Text(verbatim: "\(number(point.humidity, digits: 0))%")
-        case .pressure: Text(verbatim: point.pressure > 0 ? "\(number(point.pressure, digits: 0)) hPa" : "—")
+        case .pressure: Text(verbatim: point.pressure > 0 ? "\(number(pressureFromHectopascals(point.pressure), digits: pressureFractionDigits)) \(pressureUnitLabel)" : "—")
         case .temperature: Text(verbatim: number(point.temperature, digits: 0) + temperatureUnitLabel)
-        case .rain: Text(verbatim: "\(number(point.precipitation, digits: point.precipitation > 0 && point.precipitation < 10 ? 1 : 0)) mm")
+        case .rain:
+            let rain = precipitationFromMillimeters(point.precipitation)
+            Text(verbatim: "\(number(rain, digits: rain > 0 && rain < 10 ? precipitationFractionDigits : 0)) \(precipitationUnitLabel)")
         case .direction:
             if let direction = point.direction {
                 HStack(spacing: 4) {

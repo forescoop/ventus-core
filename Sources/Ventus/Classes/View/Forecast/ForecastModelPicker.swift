@@ -158,12 +158,14 @@ public struct ForecastModelPicker: View {
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button(viewModel.allSelected(in: group) ? "Deselect all" : "Select all") {
-                    withAnimation(.easeInOut(duration: 0.15)) { viewModel.toggleAll(in: group) }
+                if group.models.count > 1 {
+                    Button(viewModel.allSelected(in: group) ? "Deselect all" : "Select all") {
+                        withAnimation(.easeInOut(duration: 0.15)) { viewModel.toggleAll(in: group) }
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(theme.accentColor)
+                    .buttonStyle(.borderless)
                 }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(theme.accentColor)
-                .buttonStyle(.borderless)
             }
             modelSections(for: group.models)
         }
