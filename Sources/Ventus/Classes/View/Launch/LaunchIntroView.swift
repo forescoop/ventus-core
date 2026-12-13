@@ -13,15 +13,14 @@ private enum LaunchIntroSession {
 }
 
 enum LaunchIntroPolicy {
-    static func shouldPlay(playedInProcess: Bool, playedInScene: Bool, reduceMotion: Bool, hasVideo: Bool) -> Bool {
-        !playedInProcess && !playedInScene && !reduceMotion && hasVideo
+    static func shouldPlay(playedInProcess: Bool, reduceMotion: Bool, hasVideo: Bool) -> Bool {
+        !playedInProcess && !reduceMotion && hasVideo
     }
 }
 
 #if canImport(UIKit)
 struct LaunchIntroModifier: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @SceneStorage("launchIntroPlayed") private var playedInScene = false
     @State private var presenter = LaunchIntroWindowPresenter()
     @State private var hasNotifiedFinish = false
     let onFinish: () -> Void
@@ -32,12 +31,10 @@ struct LaunchIntroModifier: ViewModifier {
             .onAppear {
                 let shouldPlay = LaunchIntroPolicy.shouldPlay(
                     playedInProcess: LaunchIntroSession.hasPlayed,
-                    playedInScene: playedInScene,
                     reduceMotion: reduceMotion,
                     hasVideo: LaunchIntroView.videoURL != nil
                 )
                 LaunchIntroSession.hasPlayed = true
-                playedInScene = true
                 if shouldPlay {
                     presenter.present(onFinish: notifyFinish)
                 } else {
