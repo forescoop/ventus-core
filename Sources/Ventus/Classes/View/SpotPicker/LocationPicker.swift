@@ -296,7 +296,15 @@ public struct LocationPicker: View {
 
     private func status(of location: PendingLocation) -> SavedStatus {
         if savedKeys.contains(location.key) { return .mapLocation }
+        if case .currentLocation(let coordinate, _) = location.kind, hasSavedLocation(near: coordinate) { return .mapLocation }
         return .new
+    }
+
+    private func hasSavedLocation(near coordinate: CLLocationCoordinate2D) -> Bool {
+        let here = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        return savedLocations.contains {
+            here.distance(from: CLLocation(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude)) <= 5_000
+        }
     }
 
     private var savedMatches: [SavedMapLocation] {
@@ -522,6 +530,7 @@ public struct LocationPicker: View {
     }
 
     private func barCaption(for location: PendingLocation, status: SavedStatus) -> LocalizedStringKey {
+        if case .currentLocation = location.kind { return "Current location" }
         if status != .new { return "Selected location" }
         switch location.kind {
         case .place: return "Geographic place"
@@ -553,7 +562,7 @@ public struct LocationPicker: View {
     private func saveOption(for location: PendingLocation, status: SavedStatus) -> SaveOption? {
         guard status == .new, location.key == pending?.key else { return nil }
         switch location.kind {
-        case .place:
+        case .place, .currentLocation:
             return SaveOption(
                 title: "Also save to Map locations",
                 symbol: "bookmark",
@@ -1021,6 +1030,12 @@ public struct LocationPicker: View {
         case .saved(let location):
             selectSavedLocation(location)
         case .currentLocation(let coordinate, let name):
+            if savesNewLocation && status(of: pending) == .new {
+                appendSavedLocation(SavedMapLocation(
+                    name: name ?? String(localized: "Selected map location"),
+                    coordinate: coordinate
+                ))
+            }
             environment.selectedSpotStore.saveUsesCurrentLocation(true)
             onCoordinateSelected(coordinate, name)
         case .place(let coordinate, _):
