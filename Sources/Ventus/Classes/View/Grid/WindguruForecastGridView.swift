@@ -143,26 +143,31 @@ public struct WindguruForecastGridView: View {
                 locationHeader
             }
 
-            ForecastGridModelSelector(
-                modelSummaryTitle: forecast.forecast?.modelName ?? "Forecast model",
-                modelIDs: availableModelIDs,
-                selectedModelIDs: selectedModelIDs,
-                modelNamesByID: viewModel.modelNamesByID,
-                showsSelection: isModelComparisonEnabled || selectedModelIDs.count < 2,
-                alwaysShowsOptions: isModelComparisonEnabled,
-                onToggleComparison: comparisonToggleAction,
-                isUpdating: viewModel.isLoading,
-                updateFailed: viewModel.errorMessage != nil,
-                locationKey: forecast.identifier ?? forecast.locationDisplayName(coordinateLocationName: coordinateLocationName),
-                modelForecasts: viewModel.displayedModelForecasts,
-                onReset: onResetModels,
-                showsChipBar: true,
-                onToggle: onToggleModel
-            )
+            if !isPhoneLandscape {
+                ForecastGridModelSelector(
+                    modelSummaryTitle: forecast.forecast?.modelName ?? "Forecast model",
+                    modelIDs: availableModelIDs,
+                    selectedModelIDs: selectedModelIDs,
+                    modelNamesByID: viewModel.modelNamesByID,
+                    showsSelection: isModelComparisonEnabled || selectedModelIDs.count < 2,
+                    alwaysShowsOptions: isModelComparisonEnabled,
+                    onToggleComparison: comparisonToggleAction,
+                    isUpdating: viewModel.isLoading,
+                    updateFailed: viewModel.errorMessage != nil,
+                    locationKey: forecast.identifier ?? forecast.locationDisplayName(coordinateLocationName: coordinateLocationName),
+                    modelForecasts: viewModel.displayedModelForecasts,
+                    onReset: onResetModels,
+                    showsChipBar: true,
+                    onToggle: onToggleModel
+                )
+                .transition(.move(edge: .top).combined(with: .opacity))
+            }
 
             frozenGrid(scrollsVertically: true)
         }
+        .animation(.snappy, value: isPhoneLandscape)
         .padding(.horizontal, 2)
+        .ignoresSafeArea(.container, edges: isPhoneLandscape ? .trailing : [])
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onChange(of: viewModel.displayedModelForecasts.count) { _, count in
             guard count < 2 else { return }
