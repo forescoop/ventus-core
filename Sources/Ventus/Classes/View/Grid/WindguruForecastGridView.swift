@@ -577,17 +577,6 @@ public struct WindguruForecastGridView: View {
                       ? "arrow.right.and.line.vertical.and.arrow.left"
                       : "arrow.left.and.line.vertical.and.arrow.right")
                     .font(.caption.bold())
-                if displaysRowTitles, let lastUpdatedAt = viewModel.lastUpdatedAt {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("Updated")
-                        Text(updatedTimestamp(lastUpdatedAt))
-                            .bold()
-                    }
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                }
             }
             .padding(.horizontal, 4)
             .frame(width: rowLabelWidth, height: gridHeaderHeight, alignment: displaysRowTitles ? .leading : .center)
@@ -601,10 +590,6 @@ public struct WindguruForecastGridView: View {
         .highPriorityGesture(
             TapGesture().onEnded { toggleRowTitles() }
         )
-    }
-
-    private func updatedTimestamp(_ date: Date) -> String {
-        date.forecastTime(.dayMonthTime, locale: locale)
     }
 
     private func toggleRowTitles() {
