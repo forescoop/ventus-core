@@ -17,6 +17,27 @@ struct ForecastContextHeader: View {
     @AppStorage("header.changeHintShown") private var changeHintShown = false
     @State private var showsChangeHint = false
 
+    @ViewBuilder
+    private var titleText: some View {
+        let compactTitle = ForecastPlaceName.compact(title)
+        if !isCompact, Self.isPhone, compactTitle != title {
+            ViewThatFits(in: .horizontal) {
+                styledTitle(title).fixedSize(horizontal: true, vertical: false)
+                styledTitle(compactTitle)
+            }
+        } else {
+            styledTitle(title)
+        }
+    }
+
+    private func styledTitle(_ text: String) -> some View {
+        Text(text)
+            .font(isCompact ? .headline : .title3.weight(.semibold))
+            .foregroundStyle(.primary)
+            .lineLimit(1)
+            .truncationMode(.tail)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: isCompact ? 0 : 8) {
             HStack(alignment: .center, spacing: 12) {
@@ -26,11 +47,7 @@ struct ForecastContextHeader: View {
                     .accessibilityHidden(true)
                 Button(action: onSelectLocation) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(title)
-                            .font(isCompact ? .headline : .title3.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
+                        titleText
                         if !isCompact, !subtitle.isEmpty {
                             Text(subtitle)
                                 .font(.subheadline)
