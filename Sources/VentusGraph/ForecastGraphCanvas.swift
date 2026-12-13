@@ -277,6 +277,8 @@ public struct ForecastGraphCanvas: View {
     private func offscreenChip(for sample: ForecastGraphPoint, isLeading: Bool, visibleRight: CGFloat) -> some View {
         let wind = "\(Int(sample.wind.rounded())) \(windUnitLabel)"
         let label = "\(sample.date.formatted(Date.FormatStyle(timeZone: timeZone).weekday(.abbreviated))) \(hourLabel(for: sample.date)) · \(wind)"
+        let leadingEdge = scrollOffset + 4
+        let trailingEdge = visibleRight - 4
         return Button {
             let target = x(for: sample.date) - (viewportWidth > 0 ? viewportWidth : width) / 3
             withAnimation(.snappy) { scrollPosition.scrollTo(x: min(max(target, 0), max(width - viewportWidth, 0))) }
@@ -292,7 +294,7 @@ public struct ForecastGraphCanvas: View {
         .buttonStyle(.plain)
         .foregroundStyle(.tint)
         .fixedSize()
-        .alignmentGuide(.leading) { isLeading ? -(scrollOffset + 4) : -(visibleRight - 4) + $0.width }
+        .alignmentGuide(.leading) { isLeading ? -leadingEdge : -trailingEdge + $0.width }
         .offset(y: 44)
         .transition(.opacity)
         .accessibilityHint("Scrolls back to the selected hour")
