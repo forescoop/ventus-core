@@ -229,6 +229,9 @@ public struct ForecastGraphCanvas: View {
             let fitsRight = selectedX + gap + cardWidth <= visibleRight
             let proposed = fitsRight ? selectedX + gap : selectedX - gap - cardWidth
             let cardX = min(max(proposed, scrollOffset + 4), max(visibleRight - cardWidth - 4, scrollOffset + 4))
+            if selectedX < scrollOffset || selectedX > visibleRight {
+                offscreenChip(for: sample, isLeading: selectedX < scrollOffset, visibleRight: visibleRight)
+            } else {
             ForecastGraphInspector(
                 point: sample,
                 title: "\(sample.date.formatted(Date.FormatStyle(timeZone: timeZone).weekday(.wide).month(.wide).day())) · \(hourLabel(for: sample.date))",
@@ -243,7 +246,32 @@ public struct ForecastGraphCanvas: View {
             .offset(x: cardX, y: 44)
             .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: fitsRight ? .leading : .trailing)))
             .id(sample.id)
+            }
         }
+    }
+
+    private func offscreenChip(for sample: ForecastGraphPoint, isLeading: Bool, visibleRight: CGFloat) -> some View {
+        let wind = "\(Int(sample.wind.rounded())) \(windUnitLabel)"
+        let label = "\(sample.date.formatted(Date.FormatStyle(timeZone: timeZone).weekday(.abbreviated))) \(hourLabel(for: sample.date)) · \(wind)"
+        return Button {
+            let target = x(for: sample.date) - (viewportWidth > 0 ? viewportWidth : width) / 3
+            withAnimation(.snappy) { scrollPosition.scrollTo(x: min(max(target, 0), max(width - viewportWidth, 0))) }
+        } label: {
+            Label(label, systemImage: isLeading ? "chevron.left" : "chevron.right")
+                .labelStyle(ForecastGraphChipLabelStyle(isLeading: isLeading))
+                .font(.footnote.weight(.semibold).monospacedDigit())
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(.regularMaterial, in: Capsule())
+                .overlay { Capsule().stroke(Color.primary.opacity(0.12)) }
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.tint)
+        .fixedSize()
+        .alignmentGuide(.leading) { isLeading ? -(scrollOffset + 4) : -(visibleRight - 4) + $0.width }
+        .offset(y: 44)
+        .transition(.opacity)
+        .accessibilityHint("Scrolls back to the selected hour")
     }
 
     private func handleTap(at locationX: CGFloat) {
@@ -703,4 +731,16 @@ public struct ForecastGraphCanvas: View {
 
 final class ForecastGraphScrollTracker {
     var offset: CGFloat = 0
+}
+
+private struct ForecastGraphChipLabelStyle: LabelStyle {
+    let isLeading: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 4) {
+            if isLeading { configuration.icon }
+            configuration.title
+            if !isLeading { configuration.icon }
+        }
+    }
 }
