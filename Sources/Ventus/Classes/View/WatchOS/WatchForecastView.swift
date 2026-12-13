@@ -4,6 +4,7 @@ import SwiftUI
 public struct WatchForecastView: View {
     private let environment: AppEnvironment
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.locale) private var locale
     @AppStorage("watchSelectedWindguruSpotID") private var selectedSpotID = SavedMapLocationStore.primarySpotID
     @AppStorage("watchTemperatureUnit") private var temperatureUnitRaw = DeviceForecastPreferences.temperatureUnit.rawValue
     @AppStorage("watchWindSpeedUnit") private var windSpeedUnitRaw = DeviceForecastPreferences.windSpeedUnit.rawValue
@@ -130,7 +131,8 @@ public struct WatchForecastView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
-                if let sunrise = forecast.sunrise, let sunset = forecast.sunset {
+                if let sunrise = forecast.sunriseText(on: forecast.forecastDate(hour: hour) ?? .now, locale: language),
+                   let sunset = forecast.sunsetText(on: forecast.forecastDate(hour: hour) ?? .now, locale: language) {
                     HStack(spacing: 14) {
                         Label(sunrise, systemImage: "sunrise.fill")
                         Label(sunset, systemImage: "sunset.fill")
@@ -373,9 +375,13 @@ public struct WatchForecastView: View {
         .frame(maxWidth: .infinity)
     }
 
+    private var language: Locale {
+        appLanguage.locale ?? locale
+    }
+
     private func hourTitle(_ forecast: SpotForecast, hour: String?) -> String {
         guard let hour, let date = forecast.forecastDate(hour: hour) else { return "Select hour" }
-        return WatchForecastFormatting.hour(date, timeZone: forecast.timezone ?? .current)
+        return WatchForecastFormatting.hour(date, timeZone: forecast.timezone ?? .current, locale: language)
     }
 
     private func conditionText(for forecast: SpotForecast, hour: String?) -> String {
@@ -455,16 +461,8 @@ enum WatchDestination: Hashable { case locations, hours, days, settings, models 
 
 enum WatchForecastFormatting {
     /// Uses the system's 12/24-hour preference while keeping the watch label concise.
-    static func hour(_ date: Date, timeZone: TimeZone = .current) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = .autoupdatingCurrent
-        formatter.timeZone = timeZone
-        let hourTemplate = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .autoupdatingCurrent) ?? "H"
-        formatter.dateFormat = hourTemplate.contains("H") || hourTemplate.contains("k") ? "HH'h'" : "h a"
-        let hour = formatter.string(from: date)
-            .replacingOccurrences(of: " AM", with: "am")
-            .replacingOccurrences(of: " PM", with: "pm")
-        return "\(date.forecastShortWeekday(timeZone: timeZone)), \(hour)"
+    static func hour(_ date: Date, timeZone: TimeZone = .current, locale: Locale = AppLanguageStore.currentLocale) -> String {
+        "\(date.forecastShortWeekday(locale: locale, timeZone: timeZone)), \(date.forecastTime(.compactHour, locale: locale, timeZone: timeZone))"
     }
 
     static func temperature(_ value: Double?, unit: TemperatureUnit) -> String {

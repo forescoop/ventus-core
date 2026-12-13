@@ -14,6 +14,7 @@ struct WatchForecastHourCell: View {
     let windSpeedUnit: WindSpeedUnit
     let precipitationUnit: PrecipitationUnit
     let isSelected: Bool
+    @Environment(\.locale) private var locale
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -45,7 +46,7 @@ struct WatchForecastHourCell: View {
 
     private var hourTitle: String {
         guard let date = forecast.forecastDate(hour: hour) else { return "\(hour) hs" }
-        return WatchForecastFormatting.hour(date, timeZone: forecast.timezone ?? .current)
+        return WatchForecastFormatting.hour(date, timeZone: forecast.timezone ?? .current, locale: locale)
     }
 
     private func wind(_ value: Double?) -> String {

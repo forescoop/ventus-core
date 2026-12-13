@@ -208,7 +208,7 @@ public extension SharedForecastSnapshot {
             .prefix(10)
             .map { item -> (date: Date, celsius: Double, hour: Hour) in
                 let date = forecast.forecastDate(hour: item.hour) ?? .now
-                let label = item.hour == currentHour ? "now".localized : date.formatted(.dateTime.hour(.defaultDigits(amPM: .abbreviated)))
+                let label = item.hour == currentHour ? "now".localized : date.forecastTime(.compactHour)
                 let celsius = forecast.forecast?.temperatureReal(hh: item.hour) ?? forecast.forecast?.temperature(hh: item.hour) ?? 0
                 return (
                     date: date,
@@ -225,7 +225,7 @@ public extension SharedForecastSnapshot {
             date: { $0.date },
             make: { previous, next, eventDate, symbolName in
                 let celsius = (previous.celsius + next.celsius) / 2
-                let label = eventDate.formatted(.dateTime.hour(.defaultDigits(amPM: .abbreviated)).minute())
+                let label = eventDate.forecastTime(.compactTime)
                 return (date: eventDate, celsius: celsius, hour: Hour(label: label, symbolName: symbolName, temperature: temperatureText(celsius, unit: unit)))
             }
         ).map(\.hour)

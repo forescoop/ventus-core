@@ -1036,7 +1036,7 @@ public struct ForecastDashboardView: View {
             formatter.locale = AppLanguageStore.currentLocale
             return formatter.localizedString(fromTimeInterval: -elapsed)
         }
-        let time = date.formatted(.dateTime.hour().minute().locale(AppLanguageStore.currentLocale))
+        let time = date.forecastTime()
         return "\("Today".localized), \(time)"
     }
 

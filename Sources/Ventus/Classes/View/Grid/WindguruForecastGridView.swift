@@ -40,6 +40,7 @@ public struct WindguruForecastGridView: View {
     @AppStorage("grid.showsRowTitles") private var showsRowTitles = false
     @Environment(\.displayScale) private var displayScale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.locale) private var locale
     @Environment(\.ventusTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
     @State private var scrollState = ForecastGridScrollState()
@@ -598,10 +599,7 @@ public struct WindguruForecastGridView: View {
     }
 
     private func updatedTimestamp(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = AppLanguageStore.currentLocale
-        formatter.setLocalizedDateFormatFromTemplate("ddMMHHmm")
-        return formatter.string(from: date)
+        date.forecastTime(.dayMonthTime, locale: locale)
     }
 
     private func toggleRowTitles() {
@@ -1265,15 +1263,8 @@ public struct WindguruForecastGridView: View {
 
     private func time(for hour: String) -> String {
         guard let date = displayDate(for: hour) else { return hour }
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = forecastCalendar.timeZone
-        if ForecastEventKey.decode(hour) != nil {
-            formatter.dateFormat = "HH:mm"
-            return formatter.string(from: date)
-        }
-        formatter.dateFormat = "HH"
-        return "\(formatter.string(from: date))h"
+        let style: ForecastTimeStyle = ForecastEventKey.decode(hour) == nil ? .compactHour : .compactTime
+        return date.forecastTime(style, locale: locale, timeZone: forecastCalendar.timeZone)
     }
 
     private func daylightColumnOverlay(for hour: String) -> Color {

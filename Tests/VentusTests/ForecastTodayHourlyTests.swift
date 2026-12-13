@@ -26,7 +26,7 @@ final class ForecastTodayHourlyTests: XCTestCase {
         let hours = ForecastWidgetEntryBuilder.detailedHourlyForecast(for: forecast, environment: .preview, hourStep: 1)
         XCTAssertFalse(hours.isEmpty)
         for hour in hours where !hour.isNow {
-            XCTAssertEqual(hour.timeLabel, "\(calendar.component(.hour, from: hour.date))h")
+            XCTAssertEqual(hour.timeLabel, hour.date.forecastTime(.compactHour, timeZone: calendar.timeZone))
             XCTAssertEqual(hour.dayLabel.isEmpty, calendar.isDateInToday(hour.date))
         }
     }

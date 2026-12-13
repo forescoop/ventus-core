@@ -45,9 +45,6 @@ enum ForecastAlertNotificationNarrator {
         locale: Locale = AppLanguageStore.currentLocale
     ) -> Facts {
         let languageCode = locale.language.languageCode?.identifier ?? "en"
-        let formatter = DateFormatter()
-        formatter.locale = locale
-        formatter.setLocalizedDateFormatFromTemplate("jm")
 
         // A default precipitation ≥ 0 rule is useful for configuring an alert,
         // but says nothing useful in the notification itself.
@@ -66,7 +63,7 @@ enum ForecastAlertNotificationNarrator {
             : details
         return Facts(
             location: location,
-            time: formatter.string(from: date),
+            time: date.forecastTime(locale: locale),
             languageCode: languageCode,
             conditions: fallbackDetails
         )

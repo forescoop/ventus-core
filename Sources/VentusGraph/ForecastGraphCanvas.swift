@@ -31,6 +31,7 @@ public struct ForecastGraphCanvas: View {
     private let endDate: Date
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.locale) private var locale
 #if os(iOS) || os(visionOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 #endif
@@ -743,12 +744,7 @@ public struct ForecastGraphCanvas: View {
     }
 
     private func hourLabel(for date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = .autoupdatingCurrent
-        formatter.timeZone = timeZone
-        formatter.setLocalizedDateFormatFromTemplate("j")
-        let text = formatter.string(from: date)
-        return formatter.dateFormat.contains("a") ? text : "\(text)h"
+        ForecastTimeFormat.string(from: date, style: .compactHour, timeZone: timeZone, locale: locale)
     }
 
     private func astronomySymbolName(for id: String) -> String? {
