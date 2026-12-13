@@ -33,6 +33,8 @@ struct WatchAboutView: View {
             Section {
                 Text("Weather data by Open-Meteo.com")
                     .font(.footnote)
+                Text("Data from MET Norway")
+                    .font(.footnote)
                 Text("Ventus is an independently developed application and is not affiliated with or endorsed by Open-Meteo or its forecast model providers.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
