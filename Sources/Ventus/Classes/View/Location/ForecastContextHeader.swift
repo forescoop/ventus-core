@@ -46,7 +46,7 @@ struct ForecastContextHeader: View {
                 .accessibilityHint(Text("Choose location"))
                 Button(action: onSelectLocation) {
                     Label("Change", systemImage: "magnifyingglass")
-                        .labelStyle(ForecastContextChangeLabelStyle(isCompact: isCompact))
+                        .labelStyle(ForecastContextChangeLabelStyle(isCompact: isCompact || Self.isPhone))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(accent)
                         .padding(.horizontal, isCompact ? 10 : 12)
@@ -150,6 +150,16 @@ struct ForecastContextHeader: View {
         formatter.locale = AppLanguageStore.currentLocale
         formatter.unitsStyle = .full
         return formatter.localizedString(fromTimeInterval: -elapsed)
+    }
+}
+
+extension ForecastContextHeader {
+    static var isPhone: Bool {
+#if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .phone
+#else
+        false
+#endif
     }
 }
 
