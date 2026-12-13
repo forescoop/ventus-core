@@ -90,6 +90,10 @@ public struct LocationPicker: View {
 #endif
             .onSubmit(of: .search) { Task { await submitSearchField() } }
             .task(id: query) { await searchAsYouType() }
+            .onChange(of: query) { _, value in
+                let cleaned = value.withoutEmoji
+                if cleaned != value { query = cleaned }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -1318,3 +1322,16 @@ enum DeviceLocationError: LocalizedError {
 #endif
 #endif
 
+extension String {
+    var withoutEmoji: String {
+        String(String.UnicodeScalarView(unicodeScalars.filter { scalar in
+            let properties = scalar.properties
+            if scalar.isASCII { return true }
+            if scalar.value == 0x200D || scalar.value == 0x20E3 { return false }
+            if (0xFE00...0xFE0F).contains(scalar.value) || (0xE0020...0xE007F).contains(scalar.value) { return false }
+            if properties.isEmojiModifier || properties.isEmojiPresentation { return false }
+            if properties.isEmoji, properties.generalCategory == .otherSymbol { return false }
+            return properties.generalCategory != .privateUse
+        }))
+    }
+}
