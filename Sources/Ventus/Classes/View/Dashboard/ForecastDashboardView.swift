@@ -17,7 +17,6 @@ public struct ForecastDashboardView: View {
         case guide
         case help
         case about
-        case whatsNew
 
         var id: String { rawValue }
     }
@@ -41,7 +40,6 @@ public struct ForecastDashboardView: View {
     @State private var activeSheet: DashboardSheet?
     @AppStorage("ventus.tutorial.automaticallyShows") private var automaticallyShowsTutorial = true
     @State private var showsInitialTutorial = false
-    @AppStorage("ventus.whatsNew.seenVersion") private var whatsNewSeenVersion = ""
     @State private var content: ForecastViewMode
     @State private var weatherBackgroundStyle: WeatherBackgroundStyle
     @State private var theme: VentusTheme
@@ -159,8 +157,7 @@ public struct ForecastDashboardView: View {
             onShowTutorial: { activeSheet = .tutorial },
             onShowGuide: { activeSheet = .guide },
             onShowHelp: { activeSheet = .help },
-            onShowAbout: { activeSheet = .about },
-            onShowWhatsNew: WhatsNew.current == nil ? nil : { activeSheet = .whatsNew }
+            onShowAbout: { activeSheet = .about }
         )
     }
 
@@ -179,9 +176,8 @@ public struct ForecastDashboardView: View {
 
                     tvMenuButton("Settings", symbol: "gearshape") { presentTVMenuSheet(.weatherBackgroundSettings) }
                     tvMenuButton("Tutorial", symbol: "graduationcap") { presentTVMenuSheet(.tutorial) }
-                    tvMenuButton("Ventus Guide", symbol: "book") { presentTVMenuSheet(.guide) }
+                    tvMenuButton("Guide", symbol: "book") { presentTVMenuSheet(.guide) }
                     tvMenuButton("Help", symbol: "questionmark.circle") { presentTVMenuSheet(.help) }
-                    tvMenuButton("What's new", symbol: "sparkles") { presentTVMenuSheet(.whatsNew) }
                     tvMenuButton("About", symbol: "info.circle") { presentTVMenuSheet(.about) }
                 }
                 .frame(maxWidth: 700, alignment: .leading)
@@ -370,6 +366,11 @@ public struct ForecastDashboardView: View {
                             .tint(showsDashboardModelComparison ? .accentColor : .secondary)
 #endif
                         }
+#if !os(tvOS)
+                        Button("Forecast models", systemImage: "cpu") { activeSheet = .modelPicker }
+                        VentusGuideButton(VentusGuideChapter(viewMode: content))
+                            .labelStyle(.iconOnly)
+#endif
                     }
                 }
             }
@@ -489,15 +490,6 @@ public struct ForecastDashboardView: View {
                 aboutSheet
                     .preferredReadingSize(preferredReadingSize)
             }
-            .sheet(isPresented: sheetBinding(.whatsNew)) {
-                if let whatsNew = WhatsNew.current {
-                    WhatsNewView(whatsNew: whatsNew)
-                        .preferredReadingSize(preferredReadingSize)
-#if os(tvOS)
-                        .presentationSizing(.page)
-#endif
-                }
-            }
 #if os(watchOS)
             .onAppear(perform: presentInitialTutorialIfNeeded)
 #endif
@@ -542,15 +534,8 @@ public struct ForecastDashboardView: View {
     }
 
     private func presentInitialTutorialIfNeeded() {
-        guard !usesPreviewForecast else { return }
-        let version = WhatsNew.current?.version ?? ""
-        let showsWhatsNew = !version.isEmpty && whatsNewSeenVersion != version
-        whatsNewSeenVersion = version
-        if automaticallyShowsTutorial {
-            showsInitialTutorial = true
-        } else if showsWhatsNew {
-            activeSheet = .whatsNew
-        }
+        guard automaticallyShowsTutorial, !usesPreviewForecast else { return }
+        showsInitialTutorial = true
     }
 
     @ViewBuilder
@@ -627,10 +612,10 @@ public struct ForecastDashboardView: View {
             lastUpdatedAt: lastUpdatedAt,
             timeZone: forecast.timezone,
             isCompact: isCompactHeight,
+            isUpdating: isLoading,
+            onStopUpdating: { cancelForecastLoad() },
             onSelectLocation: { activeSheet = .spotPicker },
-            onShowMap: { activeSheet = .forecastMap },
-            onShowModels: { activeSheet = .modelPicker },
-            guideChapter: VentusGuideChapter(viewMode: content)
+            onShowMap: { activeSheet = .forecastMap }
         )
         .padding(.horizontal, usesWideLayout ? 20 : 12)
         .padding(.top, 4)
@@ -974,7 +959,7 @@ public struct ForecastDashboardView: View {
 
     @ViewBuilder
     private var forecastLoadStatusBanner: some View {
-        if isLoading {
+        if isLoading, !(usesGlobalLocationHeader && forecast != nil && !isCompactHeight) {
             HStack(spacing: 10) {
                 ProgressView()
                     .controlSize(.small)

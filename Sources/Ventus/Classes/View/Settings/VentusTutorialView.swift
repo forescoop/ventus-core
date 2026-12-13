@@ -65,7 +65,7 @@ public struct VentusTutorialView: View {
                     Button {
                         showsGuide = true
                     } label: {
-                        Label("Open the Ventus Guide".localized, systemImage: "book")
+                        Label("Open the Guide".localized, systemImage: "book")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)

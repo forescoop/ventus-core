@@ -11,7 +11,7 @@ public struct VentusGuideView: View {
     public var body: some View {
         NavigationStack(path: $path) {
             VentusGuideIndex()
-                .navigationTitle("Ventus Guide".localized)
+                .navigationTitle("Guide".localized)
                 .navigationDestination(for: VentusGuideChapter.self) { chapter in
                     VentusGuideChapterView(chapter: chapter, path: $path)
                 }

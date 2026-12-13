@@ -24,13 +24,6 @@ android {
     buildFeatures {
         buildConfig = true
     }
-
-}
-
-androidComponents {
-    onVariants { variant ->
-        variant.sources.assets?.addStaticSourceDirectory("../../Sources/Ventus/Resources/WhatsNew")
-    }
 }
 
 dependencies {

@@ -23,7 +23,6 @@ struct DashboardAccountMenu: View {
     let onShowGuide: () -> Void
     let onShowHelp: () -> Void
     let onShowAbout: () -> Void
-    var onShowWhatsNew: (() -> Void)? = nil
 
     var body: some View {
         Menu {
@@ -44,11 +43,8 @@ struct DashboardAccountMenu: View {
 
             Button("Settings", systemImage: "gearshape", action: onShowSettings)
             Button("Tutorial", systemImage: "graduationcap", action: onShowTutorial)
-            Button("Ventus Guide", systemImage: "book", action: onShowGuide)
+            Button("Guide", systemImage: "book", action: onShowGuide)
             Button("Help", systemImage: "questionmark.circle", action: onShowHelp)
-            if let onShowWhatsNew {
-                Button("What's new", systemImage: "sparkles", action: onShowWhatsNew)
-            }
             Button("About", systemImage: "info.circle", action: onShowAbout)
         } label: {
             Label("Menu", systemImage: "line.3.horizontal")

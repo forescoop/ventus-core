@@ -91,20 +91,23 @@ public struct MapLocationPicker: View {
                     selectedCoordinate = proxy.convert(point, from: .local)
                 }
             }
-            .navigationTitle(isSelectionEnabled ? "Pick location" : "Location")
+            .navigationTitle(isSelectionEnabled ? "Pick location".localized : "")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(isSelectionEnabled ? "Use Location" : "Done") {
-                        if isSelectionEnabled, let selectedCoordinate {
-                            onSelection(selectedCoordinate)
-                        } else {
-                            dismiss()
-                        }
-                    }
-                    .disabled(isSelectionEnabled && selectedCoordinate == nil)
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close", systemImage: "xmark") { dismiss() }
+                        .labelStyle(.iconOnly)
                 }
-                ToolbarItem(placement: .secondaryAction) {
+                if isSelectionEnabled {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Use Location") {
+                            if let selectedCoordinate {
+                                onSelection(selectedCoordinate)
+                            }
+                        }
+                        .disabled(selectedCoordinate == nil)
+                    }
+                }
+                ToolbarItem(placement: .primaryAction) {
                     Menu {
                         Picker("Map style", selection: $displayStyle) {
                             ForEach(MapDisplayStyle.allCases) { style in
@@ -113,6 +116,7 @@ public struct MapLocationPicker: View {
                         }
                     } label: {
                         Label("Map style", systemImage: displayStyle.symbolName)
+                            .labelStyle(.iconOnly)
                     }
                 }
             }
