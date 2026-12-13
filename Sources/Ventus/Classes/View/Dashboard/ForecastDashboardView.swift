@@ -520,6 +520,9 @@ public struct ForecastDashboardView: View {
 #endif
         }
         .modifier(VentusThemeModifier(theme: theme))
+        .onReceive(NotificationCenter.default.publisher(for: NSLocale.currentLocaleDidChangeNotification)) { _ in
+            SharedForecastSnapshotStore.reloadWidgets()
+        }
         .preferredReadingSize(preferredReadingSize)
         .appLanguage(appLanguage)
         .appAppearance(appAppearanceMode)

@@ -16,11 +16,20 @@ public struct SharedForecastSnapshot: Codable, Sendable {
         public let label: String
         public let symbolName: String
         public let temperature: String
+        public let date: Date?
+        public let timeStyle: String?
 
-        public init(label: String, symbolName: String, temperature: String) {
+        public init(label: String, symbolName: String, temperature: String, date: Date? = nil, timeStyle: ForecastTimeStyle? = nil) {
             self.label = label
             self.symbolName = symbolName
             self.temperature = temperature
+            self.date = date
+            self.timeStyle = timeStyle?.rawValue
+        }
+
+        public var displayLabel: String {
+            guard let date, let style = timeStyle.flatMap(ForecastTimeStyle.init(rawValue:)) else { return label }
+            return date.forecastTime(style)
         }
     }
 
@@ -208,7 +217,8 @@ public extension SharedForecastSnapshot {
             .prefix(10)
             .map { item -> (date: Date, celsius: Double, hour: Hour) in
                 let date = forecast.forecastDate(hour: item.hour) ?? .now
-                let label = item.hour == currentHour ? "now".localized : date.forecastTime(.compactHour)
+                let isNow = item.hour == currentHour
+                let label = isNow ? "now".localized : date.forecastTime(.compactHour)
                 let celsius = forecast.forecast?.temperatureReal(hh: item.hour) ?? forecast.forecast?.temperature(hh: item.hour) ?? 0
                 return (
                     date: date,
@@ -216,7 +226,9 @@ public extension SharedForecastSnapshot {
                     hour: Hour(
                         label: label,
                         symbolName: forecast.widgetWeatherSymbolName(hour: item.hour),
-                        temperature: temperatureText(celsius, unit: unit)
+                        temperature: temperatureText(celsius, unit: unit),
+                        date: isNow ? nil : date,
+                        timeStyle: isNow ? nil : .compactHour
                     )
                 )
             }
@@ -226,7 +238,7 @@ public extension SharedForecastSnapshot {
             make: { previous, next, eventDate, symbolName in
                 let celsius = (previous.celsius + next.celsius) / 2
                 let label = eventDate.forecastTime(.compactTime)
-                return (date: eventDate, celsius: celsius, hour: Hour(label: label, symbolName: symbolName, temperature: temperatureText(celsius, unit: unit)))
+                return (date: eventDate, celsius: celsius, hour: Hour(label: label, symbolName: symbolName, temperature: temperatureText(celsius, unit: unit), date: eventDate, timeStyle: .compactTime))
             }
         ).map(\.hour)
     }
@@ -346,6 +358,12 @@ public final class SharedForecastSnapshotStore: SharedForecastSnapshotStoring {
     public func load() -> SharedForecastSnapshot? {
         guard let fileURL, let data = try? Data(contentsOf: fileURL) else { return nil }
         return try? JSONDecoder().decode(SharedForecastSnapshot.self, from: data)
+    }
+
+    public static func reloadWidgets() {
+#if canImport(WidgetKit)
+        WidgetCenter.shared.reloadAllTimelines()
+#endif
     }
 
     public func clear() {

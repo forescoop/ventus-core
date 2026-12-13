@@ -116,7 +116,7 @@ public enum ForecastWidgetEntryBuilder {
             low: snapshot.low,
             lowCelsius: snapshot.lowCelsius,
             insight: snapshot.insight,
-            hourly: snapshot.hourly.map { ForecastWidgetHour(label: $0.label, symbolName: $0.symbolName, temperature: $0.temperature) },
+            hourly: snapshot.hourly.map { ForecastWidgetHour(label: $0.displayLabel, symbolName: $0.symbolName, temperature: $0.temperature) },
             daily: snapshot.daily.map {
                 ForecastWidgetDay(
                     label: $0.label,
