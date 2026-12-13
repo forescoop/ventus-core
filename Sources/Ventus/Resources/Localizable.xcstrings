@@ -121,6 +121,34 @@
         }
       }
     },
+    "On by default. Turn it off to view this forecast without saving the place." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standardmäßig an. Schalte es aus, um diese Vorhersage anzusehen, ohne den Ort zu speichern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activado por defecto. Desactivalo para ver este pronóstico sin guardar el lugar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activé par défaut. Désactivez-le pour voir cette prévision sans enregistrer le lieu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ativado por padrão. Desative para ver esta previsão sem salvar o local."
+          }
+        }
+      }
+    },
     "Open the Guide" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -146,6 +174,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abrir o guia"
+          }
+        }
+      }
+    },
+    "Saved" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gespeichert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistré"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvo"
           }
         }
       }

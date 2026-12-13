@@ -40,7 +40,10 @@ public struct LocationPicker: View {
     @FocusState private var isSearchFocused: Bool
     @State private var placesQuery = ""
     @State private var isSearchingPlaces = false
-    @State private var savesNewLocation = false
+    @State private var savesNewLocation = true
+#if os(iOS)
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+#endif
     @AppStorage("locations.mapTapHintShown") private var mapTapHintShown = false
     @State private var showsMapTapHint = false
 
@@ -365,7 +368,90 @@ public struct LocationPicker: View {
         }
     }
 
+    private var usesCompactBar: Bool {
+#if os(iOS)
+        verticalSizeClass == .compact
+#else
+        false
+#endif
+    }
+
+    @ViewBuilder
     private func confirmationBar(for location: PendingLocation) -> some View {
+        if usesCompactBar {
+            compactConfirmationBar(for: location)
+        } else {
+            fullConfirmationBar(for: location)
+        }
+    }
+
+    private func compactConfirmationBar(for location: PendingLocation) -> some View {
+        let status = status(of: location)
+        let saveOption = saveOption(for: location, status: status)
+        return HStack(spacing: 10) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.title3)
+                .foregroundStyle(Color.accentColor)
+            Text(location.title)
+                .font(.headline)
+                .lineLimit(1)
+                .layoutPriority(1)
+            if !location.subtitle.isEmpty {
+                Text(location.subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            if saveOption != nil {
+                Button {
+                    savesNewLocation.toggle()
+                } label: {
+                    Label("Save", systemImage: savesNewLocation ? "bookmark.fill" : "bookmark")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(savesNewLocation ? Color.white : Color.accentColor)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(savesNewLocation ? Color.accentColor : Color.accentColor.opacity(0.12), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue(Text(savesNewLocation ? "On" : "Off"))
+                .accessibilityHint(Text("Also save to Map locations"))
+            } else if status == .mapLocation {
+                Label("Saved", systemImage: "bookmark.fill")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Button(action: commit) {
+                Group {
+                    if isApplying {
+                        ProgressView().tint(.white)
+                    } else {
+                        Text("Done")
+                    }
+                }
+                .font(.headline)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 7)
+                .background(Color.accentColor, in: Capsule())
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .disabled(isApplying)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(Color.primary.opacity(0.08))
+        }
+        .padding(.horizontal, 12)
+        .padding(.bottom, 4)
+    }
+
+    private func fullConfirmationBar(for location: PendingLocation) -> some View {
         let status = status(of: location)
         let saveOption = saveOption(for: location, status: status)
         return VStack(alignment: .leading, spacing: 10) {
@@ -471,7 +557,7 @@ public struct LocationPicker: View {
             return SaveOption(
                 title: "Also save to Map locations",
                 symbol: "bookmark",
-                footnote: "View this forecast without saving the location, or keep it in your map locations."
+                footnote: "On by default. Turn it off to view this forecast without saving the place."
             )
         default:
             return nil
@@ -851,7 +937,7 @@ public struct LocationPicker: View {
     private func choose(_ location: PendingLocation) {
         isSearchFocused = false
         if location.key != pending?.key {
-            savesNewLocation = false
+            savesNewLocation = true
         }
         errorMessage = nil
         withAnimation(.easeInOut(duration: 0.2)) {
