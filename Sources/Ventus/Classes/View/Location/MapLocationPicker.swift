@@ -124,22 +124,18 @@ public struct MapLocationPicker: View {
         .trackScreenView("Map Location Picker")
     }
 
-    @ViewBuilder private var map: some View {
+    private var map: some View {
+        mapContent.mapStyle(mapStyle)
+    }
+
+    private var mapStyle: MapStyle {
         switch displayStyle {
         case .outdoors:
-            mapContent
-                .mapStyle(.standard(
-                    elevation: .realistic,
-                    pointsOfInterest: .including(outdoorPlaces)
-                ))
+            .standard(elevation: .realistic, pointsOfInterest: .including(outdoorPlaces))
         case .satellite:
-            mapContent.mapStyle(.imagery(elevation: .realistic))
+            .imagery(elevation: .realistic)
         case .hybrid:
-            mapContent
-                .mapStyle(.hybrid(
-                    elevation: .realistic,
-                    pointsOfInterest: .including(outdoorPlaces)
-                ))
+            .hybrid(elevation: .realistic, pointsOfInterest: .including(outdoorPlaces))
         }
     }
 
