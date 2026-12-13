@@ -14,6 +14,9 @@ public struct ForecastGraphView: View {
     @Binding private var windSpeedUnit: WindSpeedUnit
     @Binding private var waveHeightUnit: WaveHeightUnit
     @Binding private var temperatureUnit: TemperatureUnit
+    @State private var shownPoints: [ForecastGraphPoint] = []
+    @State private var previousPoints: [ForecastGraphPoint] = []
+    @State private var transitionProgress = 1.0
     private let windColors: [CustomColor]
     private let hourStep: Int
     private let temperatureColors: [CustomColor]
@@ -174,10 +177,12 @@ public struct ForecastGraphView: View {
                         onSelectLocation: onSelectLocation,
                         onShowMap: onShowMap
                     )
+                    .padding(.horizontal)
                 }
                 if points.isEmpty {
                     ContentUnavailableView("Graph unavailable", systemImage: "chart.xyaxis.line")
                 } else {
+                    AnimatedGraphPoints(from: previousPoints, to: points, progress: transitionProgress) { points in
                     ForecastGraphCanvas(
                         points: points,
                         selectedID: $selectedHour,
@@ -190,22 +195,83 @@ public struct ForecastGraphView: View {
                         waveUnitLabel: waveHeightUnit.label,
                         timeZone: forecast.timezone ?? .autoupdatingCurrent
                     )
+                    }
                     .frame(maxHeight: .infinity)
                 }
             }
-            .frame(maxWidth: 1_300, maxHeight: .infinity, alignment: .topLeading)
-            .padding(.horizontal)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(.vertical, 8)
             .containerRelativeFrame(.vertical, alignment: .top) { length, _ in
                 max(length, 360)
             }
         }
         .scrollBounceBehavior(.basedOnSize)
+        .onAppear { shownPoints = points }
+        .onChange(of: GraphPointsSignature(points)) { _, _ in
+            previousPoints = shownPoints
+            shownPoints = points
+            transitionProgress = 0
+            withAnimation(.easeInOut(duration: 0.6)) { transitionProgress = 1 }
+        }
         .forecastAccessibilityContainer(
             "Forecast graph for \(locationName)",
             hint: "Explore forecast metrics and select a point to change the active forecast hour.",
             identifier: "forecast.graph"
         )
+    }
+}
+
+private struct GraphPointsSignature: Equatable {
+    let values: [Double]
+
+    init(_ points: [ForecastGraphPoint]) {
+        values = points.flatMap { [$0.date.timeIntervalSince1970, $0.wind, $0.gust, $0.temperature, $0.precipitation, $0.cloudCover, $0.humidity, $0.pressure, $0.wave ?? -1] }
+    }
+}
+
+private struct AnimatedGraphPoints<Content: View>: View, Animatable {
+    let from: [ForecastGraphPoint]
+    let to: [ForecastGraphPoint]
+    var progress: Double
+    let content: ([ForecastGraphPoint]) -> Content
+
+    nonisolated var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    var body: some View {
+        content(progress >= 1 || from.isEmpty ? to : blended)
+    }
+
+    private var blended: [ForecastGraphPoint] {
+        let old = Dictionary(from.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let t = progress
+        func mix(_ a: Double, _ b: Double) -> Double { a + (b - a) * t }
+        func mix(_ a: Double?, _ b: Double?) -> Double? {
+            guard let a, let b else { return b }
+            return mix(a, b)
+        }
+        return to.map { point in
+            guard let start = old[point.id] else { return point }
+            return ForecastGraphPoint(
+                id: point.id,
+                date: point.date,
+                wind: mix(start.wind, point.wind),
+                gust: mix(start.gust, point.gust),
+                direction: point.direction,
+                cloudCover: mix(start.cloudCover, point.cloudCover),
+                humidity: mix(start.humidity, point.humidity),
+                pressure: mix(start.pressure, point.pressure),
+                temperature: mix(start.temperature, point.temperature),
+                precipitation: mix(start.precipitation, point.precipitation),
+                wave: mix(start.wave, point.wave),
+                cloudCoverLow: mix(start.cloudCoverLow, point.cloudCoverLow),
+                cloudCoverMid: mix(start.cloudCoverMid, point.cloudCoverMid),
+                cloudCoverHigh: mix(start.cloudCoverHigh, point.cloudCoverHigh),
+                isNight: point.isNight
+            )
+        }
     }
 }
 

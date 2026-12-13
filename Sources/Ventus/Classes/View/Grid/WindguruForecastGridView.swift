@@ -34,6 +34,8 @@ public struct WindguruForecastGridView: View {
     @AppStorage(ForecastPrecipitationPreferences.agreementKey, store: ForecastPrecipitationPreferences.store)
     private var showsRainAgreement = false
     @State private var modelComparisonMode: ModelComparisonMode = .off
+    @AppStorage("grid.compareHintShown") private var compareHintShown = false
+    @State private var showsCompareHint = false
     @AppStorage("grid.showsCloudLayers") private var showsCloudLayers = false
     @AppStorage("grid.showsRowTitles") private var showsRowTitles = false
     @Environment(\.displayScale) private var displayScale
@@ -140,7 +142,6 @@ public struct WindguruForecastGridView: View {
                 locationHeader
             }
 
-            frozenGrid(scrollsVertically: true)
             ForecastGridModelSelector(
                 modelSummaryTitle: forecast.forecast?.modelName ?? "Forecast model",
                 modelIDs: availableModelIDs,
@@ -154,8 +155,11 @@ public struct WindguruForecastGridView: View {
                 locationKey: forecast.identifier ?? forecast.locationDisplayName(coordinateLocationName: coordinateLocationName),
                 modelForecasts: viewModel.displayedModelForecasts,
                 onReset: onResetModels,
+                showsChipBar: true,
                 onToggle: onToggleModel
             )
+
+            frozenGrid(scrollsVertically: true)
         }
         .padding(.horizontal, 2)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -177,7 +181,38 @@ public struct WindguruForecastGridView: View {
             hint: "Select an hour to inspect it. The forecast columns can scroll horizontally.",
             identifier: "forecast.grid"
         )
+        .overlay(alignment: .top) {
+            if showsCompareHint {
+                Text("Tap a row's expand button to compare its models")
+                    .font(.footnote.weight(.semibold))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(.regularMaterial, in: Capsule())
+                    .padding(.top, 4)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .task {
+                        try? await Task.sleep(for: .seconds(4))
+                        withAnimation { showsCompareHint = false }
+                    }
+            }
+        }
         .toolbar {
+#if !os(tvOS)
+            ToolbarItem(placement: .primaryAction) {
+                if showsComparisonButton {
+                    Menu {
+                        Button("Compare models", systemImage: ModelComparisonMode.selective.symbolName) { setModelComparisonMode(.selective) }
+                        Button("Compare all", systemImage: ModelComparisonMode.all.symbolName) { setModelComparisonMode(.all) }
+                        Button("Stop comparing", systemImage: ModelComparisonMode.off.symbolName) { setModelComparisonMode(.off) }
+                    } label: {
+                        Label(modelComparisonMode.title.localized, systemImage: modelComparisonMode.symbolName)
+                    } primaryAction: {
+                        advanceModelComparisonMode()
+                    }
+                    .tint(isModelComparisonEnabled ? .accentColor : nil)
+                }
+            }
+#endif
             if showsLocationHeader, isPhoneLandscape {
                 ToolbarItem(placement: .principal) {
                     locationHeader
@@ -454,20 +489,6 @@ public struct WindguruForecastGridView: View {
         viewModel.displayedModelForecasts.count > 1
     }
 
-    private var comparisonButton: some View {
-        Button {
-            advanceModelComparisonMode()
-        } label: {
-            Image(systemName: modelComparisonMode.symbolName)
-                .font(.caption.bold())
-                .padding(6)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(isModelComparisonEnabled ? gridAccentColor : .secondary)
-        .accessibilityLabel(modelComparisonMode.title.localized)
-    }
-
     private var rowLabelAlignment: Alignment {
         displaysRowTitles ? .leading : .center
     }
@@ -506,15 +527,22 @@ public struct WindguruForecastGridView: View {
 
     private func advanceModelComparisonMode() {
         switch modelComparisonMode {
-        case .off:
-            modelComparisonMode = .selective
-            expandedComparisonRows = []
-        case .selective:
-            modelComparisonMode = .all
-            expandedComparisonRows = comparisonRowIDs
-        case .all:
-            modelComparisonMode = .off
-            expandedComparisonRows = []
+        case .off: setModelComparisonMode(.selective)
+        case .selective: setModelComparisonMode(.all)
+        case .all: setModelComparisonMode(.off)
+        }
+    }
+
+    private func setModelComparisonMode(_ mode: ModelComparisonMode) {
+        withAnimation(.easeInOut(duration: 0.2)) {
+            modelComparisonMode = mode
+            expandedComparisonRows = mode == .all ? comparisonRowIDs : []
+            if mode == .selective, !compareHintShown {
+                compareHintShown = true
+                showsCompareHint = true
+            } else if mode != .selective {
+                showsCompareHint = false
+            }
         }
         onModelComparisonChanged(isModelComparisonEnabled)
     }
@@ -552,13 +580,6 @@ public struct WindguruForecastGridView: View {
         .highPriorityGesture(
             TapGesture().onEnded { toggleRowTitles() }
         )
-#if !os(tvOS)
-        .overlay(alignment: displaysRowTitles ? .topTrailing : .bottom) {
-            if showsComparisonButton {
-                comparisonButton
-            }
-        }
-#endif
     }
 
     private func updatedTimestamp(_ date: Date) -> String {
@@ -684,9 +705,9 @@ public struct WindguruForecastGridView: View {
 
         var symbolName: String {
             switch self {
-            case .off: "square.stack.3d.up"
-            case .selective: "rectangle.expand.vertical"
-            case .all: "rectangle.compress.vertical"
+            case .off: "square.2.layers.3d"
+            case .selective: "square.2.layers.3d.top.filled"
+            case .all: "square.2.layers.3d.fill"
             }
         }
     }

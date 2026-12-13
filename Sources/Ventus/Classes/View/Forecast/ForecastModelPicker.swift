@@ -183,7 +183,7 @@ public struct ForecastModelPicker: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: tileMinimumWidth), spacing: 10)], spacing: 10) {
+                LazyVStack(spacing: 10) {
                     ForEach(section.models) { model in
                         ForecastModelTile(
                             model: model,
@@ -200,14 +200,6 @@ public struct ForecastModelPicker: View {
     private var statusText: LocalizedStringKey {
         if viewModel.selectedIDs.isEmpty { return "Select at least one model." }
         return viewModel.hasChanges ? "Tap Done to update the forecast." : "Your selection is up to date."
-    }
-
-    private var tileMinimumWidth: CGFloat {
-#if os(tvOS)
-        300
-#else
-        150
-#endif
     }
 
     private var tileBackground: AnyShapeStyle {

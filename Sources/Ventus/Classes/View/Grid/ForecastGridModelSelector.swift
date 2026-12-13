@@ -27,6 +27,7 @@ struct ForecastGridModelSelector: View {
     var locationKey = ""
     var modelForecasts: [SpotForecast] = []
     var onReset: (() -> Void)? = nil
+    var showsChipBar = false
     let onToggle: (String) -> Void
     @AppStorage("grid.showsModelOptions") private var showsModelOptions = false
     @State private var pendingSelection: [String]?
@@ -37,19 +38,17 @@ struct ForecastGridModelSelector: View {
     var body: some View {
         if !modelIDs.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                ForecastModelSummary(title: modelSummaryTitle, isActive: onToggleComparison != nil && alwaysShowsOptions, models: modelForecasts, modelNamesByID: modelNamesByID) {
-                    if let onToggleComparison {
-                        onToggleComparison()
-                        return
+#if !os(tvOS)
+                if showsChipBar {
+                    if modelIDs.count > 1 {
+                        chipBar
                     }
-                    guard showsSelectionCard, !alwaysShowsOptions else { return }
-                    toggleExpanded()
+                } else {
+                    summaryAndSelection
                 }
-
-                if showsSelectionCard {
-                    selectionCard
-                        .transition(.opacity.combined(with: .move(edge: .bottom)))
-                }
+#else
+                summaryAndSelection
+#endif
             }
             .animation(.easeInOut(duration: 0.2), value: showsSelection)
             .onChange(of: selectedModelIDs) { _, _ in
@@ -71,6 +70,40 @@ struct ForecastGridModelSelector: View {
                 guard noDataMessage != nil else { return }
                 try? await Task.sleep(for: .seconds(4))
                 withAnimation { noDataMessage = nil }
+            }
+        }
+    }
+
+    @ViewBuilder private var summaryAndSelection: some View {
+                ForecastModelSummary(title: modelSummaryTitle, isActive: onToggleComparison != nil && alwaysShowsOptions, models: modelForecasts, modelNamesByID: modelNamesByID) {
+                    if let onToggleComparison {
+                        onToggleComparison()
+                        return
+                    }
+                    guard showsSelectionCard, !alwaysShowsOptions else { return }
+                    toggleExpanded()
+                }
+
+                if showsSelectionCard {
+                    selectionCard
+                        .transition(.opacity.combined(with: .move(edge: .bottom)))
+                }
+    }
+
+    private var chipBar: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    modelChips
+                }
+                .padding(.horizontal, 2)
+                .padding(.vertical, 2)
+            }
+            if let noDataMessage {
+                Label(noDataMessage, systemImage: "exclamationmark.triangle")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .transition(.opacity)
             }
         }
     }
@@ -253,6 +286,14 @@ struct ForecastGridModelSelector: View {
     private var modelCapsules: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
+                modelChips
+            }
+            .padding(.horizontal, 2)
+            .padding(.vertical, 2)
+        }
+    }
+
+    private var modelChips: some View {
                 ForEach(options) { option in
                     ForecastModelChip(
                         title: option.shortName,
@@ -270,10 +311,6 @@ struct ForecastGridModelSelector: View {
                     }
                     .accessibilityLabel(option.fullName)
                 }
-            }
-            .padding(.horizontal, 2)
-            .padding(.vertical, 2)
-        }
     }
 
     private var modelTiles: some View {

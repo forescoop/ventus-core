@@ -43,7 +43,7 @@ struct DashboardAccountMenu: View {
 
             Button("Settings", systemImage: "gearshape", action: onShowSettings)
             Button("Tutorial", systemImage: "graduationcap", action: onShowTutorial)
-            Button("Ventus Guide", systemImage: "book", action: onShowGuide)
+            Button("Guide", systemImage: "book", action: onShowGuide)
             Button("Help", systemImage: "questionmark.circle", action: onShowHelp)
             Button("About", systemImage: "info.circle", action: onShowAbout)
         } label: {

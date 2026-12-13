@@ -176,7 +176,7 @@ public struct ForecastDashboardView: View {
 
                     tvMenuButton("Settings", symbol: "gearshape") { presentTVMenuSheet(.weatherBackgroundSettings) }
                     tvMenuButton("Tutorial", symbol: "graduationcap") { presentTVMenuSheet(.tutorial) }
-                    tvMenuButton("Ventus Guide", symbol: "book") { presentTVMenuSheet(.guide) }
+                    tvMenuButton("Guide", symbol: "book") { presentTVMenuSheet(.guide) }
                     tvMenuButton("Help", symbol: "questionmark.circle") { presentTVMenuSheet(.help) }
                     tvMenuButton("About", symbol: "info.circle") { presentTVMenuSheet(.about) }
                 }
@@ -366,6 +366,11 @@ public struct ForecastDashboardView: View {
                             .tint(showsDashboardModelComparison ? .accentColor : .secondary)
 #endif
                         }
+#if !os(tvOS)
+                        Button("Forecast models", systemImage: "cpu") { activeSheet = .modelPicker }
+                        VentusGuideButton(VentusGuideChapter(viewMode: content))
+                            .labelStyle(.iconOnly)
+#endif
                     }
                 }
             }
@@ -607,10 +612,10 @@ public struct ForecastDashboardView: View {
             lastUpdatedAt: lastUpdatedAt,
             timeZone: forecast.timezone,
             isCompact: isCompactHeight,
+            isUpdating: isLoading,
+            onStopUpdating: { cancelForecastLoad() },
             onSelectLocation: { activeSheet = .spotPicker },
-            onShowMap: { activeSheet = .forecastMap },
-            onShowModels: { activeSheet = .modelPicker },
-            guideChapter: VentusGuideChapter(viewMode: content)
+            onShowMap: { activeSheet = .forecastMap }
         )
         .padding(.horizontal, usesWideLayout ? 20 : 12)
         .padding(.top, 4)
@@ -954,7 +959,7 @@ public struct ForecastDashboardView: View {
 
     @ViewBuilder
     private var forecastLoadStatusBanner: some View {
-        if isLoading {
+        if isLoading, !(usesGlobalLocationHeader && forecast != nil && !isCompactHeight) {
             HStack(spacing: 10) {
                 ProgressView()
                     .controlSize(.small)

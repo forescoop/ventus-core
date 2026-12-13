@@ -30,7 +30,7 @@ public struct VentusHelpView: View {
                     Button {
                         showsGuide = true
                     } label: {
-                        Label("Open the Ventus Guide".localized, systemImage: "book")
+                        Label("Open the Guide".localized, systemImage: "book")
                     }
                     .buttonStyle(.borderedProminent)
                     .padding(.top, 4)

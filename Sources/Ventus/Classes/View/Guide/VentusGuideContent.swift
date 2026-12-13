@@ -159,7 +159,7 @@ public enum VentusGuideChapter: String, CaseIterable, Identifiable, Hashable, Se
                 .init(symbol: "tablecells", title: "Read the grid", detail: "Hours run across and forecast fields down. The labels stay in place while you scroll through the hours."),
                 .init(symbol: "hand.tap", title: "Select an hour", detail: "Tap a column to select that hour. It is highlighted and shown in Dashboard and Graph."),
                 .init(symbol: "paintpalette", title: "Colors and units", detail: "Stronger colors mean stronger wind, more rain or warmer temperatures. Tap a row label to change its unit."),
-                .init(symbol: "square.stack.3d.up", title: "Compare models", detail: "Use Compare models to show each model's values under Ventus Mix, row by row, or Compare all to expand every field at once."),
+                .init(symbol: "square.2.layers.3d", title: "Compare models", detail: "Tap the layers button in the toolbar once to show an expand button on every row, then tap a row's button to see each model's values under Ventus Mix. Tap again to expand every row, and once more to stop comparing. Touch and hold it to pick a mode."),
             ]
         case .graph:
             [

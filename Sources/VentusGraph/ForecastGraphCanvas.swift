@@ -101,6 +101,7 @@ public struct ForecastGraphCanvas: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             legend
+                .padding(.horizontal)
             ScrollView(.horizontal) {
                 Canvas(opaque: false, colorMode: .linear, rendersAsynchronously: true) { context, size in
                     draw(in: &context, size: size)

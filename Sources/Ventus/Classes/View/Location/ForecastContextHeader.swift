@@ -7,10 +7,10 @@ struct ForecastContextHeader: View {
     var lastUpdatedAt: Date?
     var timeZone: TimeZone?
     var isCompact = false
+    var isUpdating = false
+    var onStopUpdating: (() -> Void)? = nil
     let onSelectLocation: () -> Void
     let onShowMap: () -> Void
-    var onShowModels: (() -> Void)? = nil
-    var guideChapter: VentusGuideChapter? = nil
 
     @Environment(\.ventusTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
@@ -48,17 +48,6 @@ struct ForecastContextHeader: View {
                 .accessibilityLabel(Text("\(title), \(subtitle)"))
                 .accessibilityHint(Text("Choose location"))
 #if !os(tvOS)
-                if let onShowModels {
-                    Button(action: onShowModels) {
-                        Image(systemName: "cpu")
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(accent)
-                            .frame(width: 40, height: 40)
-                            .background(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Forecast models"))
-                }
                 Button(action: onShowMap) {
                     Image(systemName: "map")
                         .font(.body.weight(.semibold))
@@ -68,26 +57,36 @@ struct ForecastContextHeader: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Show \(title) on the map"))
-                if let guideChapter {
-                    VentusGuideButton(guideChapter)
-                        .labelStyle(.iconOnly)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(accent)
-                        .frame(width: 40, height: 40)
-                        .background(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .buttonStyle(.plain)
-                }
 #endif
             }
-            if !isCompact, lastUpdatedAt != nil || timeZone != nil {
+            if !isCompact, isUpdating || lastUpdatedAt != nil || timeZone != nil {
                 HStack(spacing: 6) {
-                    if let lastUpdatedAt {
-                        TimelineView(.periodic(from: .now, by: 30)) { context in
-                            Label {
+                    Label {
+                        if let lastUpdatedAt {
+                            TimelineView(.periodic(from: .now, by: 30)) { context in
                                 Text("Updated \(Self.relative(lastUpdatedAt, now: context.date))")
-                            } icon: {
-                                Image(systemName: "clock")
                             }
+                        } else {
+                            Text("Updating forecast…")
+                        }
+                    } icon: {
+                        Image(systemName: "clock")
+                    }
+                    .opacity(isUpdating ? 0 : 1)
+                    .overlay(alignment: .leading) {
+                        if isUpdating {
+                            HStack(spacing: 6) {
+                                ProgressView()
+                                    .controlSize(.mini)
+                                Text("Updating forecast…")
+                                if let onStopUpdating {
+                                    Button("Stop", systemImage: "xmark", action: onStopUpdating)
+                                        .labelStyle(.iconOnly)
+                                        .buttonStyle(.borderless)
+                                        .controlSize(.mini)
+                                }
+                            }
+                            .fixedSize()
                         }
                     }
                     Spacer(minLength: 8)
