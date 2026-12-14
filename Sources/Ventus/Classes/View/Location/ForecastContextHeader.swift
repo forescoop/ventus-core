@@ -7,6 +7,7 @@ struct ForecastContextHeader: View {
     var lastUpdatedAt: Date?
     var timeZone: TimeZone?
     var isCompact = false
+    var isInline = false
     var isUpdating = false
     var onStopUpdating: (() -> Void)? = nil
     let onSelectLocation: () -> Void
@@ -81,7 +82,7 @@ struct ForecastContextHeader: View {
                     Image(systemName: "map")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(accent)
-                        .frame(width: 40, height: 40)
+                        .frame(width: isInline ? 32 : 40, height: isInline ? 32 : 40)
                         .background(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
                 .buttonStyle(.plain)
@@ -128,7 +129,7 @@ struct ForecastContextHeader: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, isCompact ? 8 : 12)
+        .padding(.vertical, isInline ? 3 : (isCompact ? 8 : 12))
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 16, style: .continuous)

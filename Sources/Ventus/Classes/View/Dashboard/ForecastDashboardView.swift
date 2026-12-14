@@ -281,11 +281,13 @@ public struct ForecastDashboardView: View {
                             .background(.red.gradient)
                             .accessibilityLabel(severeWeatherAlert.title + ". " + severeWeatherAlert.body)
                     }
-                    if usesGlobalLocationHeader, let forecast {
+                    if usesGlobalLocationHeader, !isCompactHeight, let forecast {
                         locationContextHeader(for: forecast)
+                            .transition(.move(edge: .top).combined(with: .opacity))
                     }
                     forecastLoadStatusBanner
                 }
+                .animation(.snappy, value: isCompactHeight)
             }
             .background {
                 if let forecast {
@@ -328,6 +330,14 @@ public struct ForecastDashboardView: View {
 #else
                 ToolbarItem(placement: .topBarLeading) {
                     accountMenu
+                }
+#endif
+#if os(iOS)
+                if isCompactHeight, let forecast {
+                    ToolbarItem(placement: .principal) {
+                        inlineLocationHeader(for: forecast)
+                    }
+                    .sharedBackgroundVisibility(.hidden)
                 }
 #endif
                 ToolbarItem(placement: .primaryAction) {
@@ -626,6 +636,24 @@ public struct ForecastDashboardView: View {
         .padding(.top, 4)
         .padding(.bottom, 6)
     }
+
+#if os(iOS)
+    private func inlineLocationHeader(for forecast: SpotForecast) -> some View {
+        ForecastContextHeader(
+            title: forecast.locationDisplayName(coordinateLocationName: coordinateLocationName),
+            subtitle: forecast.contextSubtitle(spotID: displayedForecastSpotID, savedLocations: savedMapLocations, isCoordinateForecast: coordinateLocationName != nil),
+            lastUpdatedAt: lastUpdatedAt,
+            timeZone: forecast.timezone,
+            isCompact: true,
+            isInline: true,
+            isUpdating: isLoading,
+            onStopUpdating: { cancelForecastLoad() },
+            onSelectLocation: { activeSheet = .spotPicker },
+            onShowMap: { activeSheet = .forecastMap }
+        )
+        .frame(minWidth: 280, maxWidth: 520)
+    }
+#endif
 
     private var navigationTitleText: String {
 #if os(iOS)
