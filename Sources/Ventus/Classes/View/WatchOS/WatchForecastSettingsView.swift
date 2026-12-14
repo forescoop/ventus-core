@@ -11,6 +11,9 @@ struct WatchForecastSettingsView: View {
     @Binding var freezingLevelUnitRaw: String
     @Binding var appLanguage: AppLanguage
     @Binding var preferredReadingSize: PreferredReadingSize
+    @Binding var theme: VentusTheme
+    var onProvidersChange: () -> Void = {}
+    @State private var enabledProviderIDs = Set(ForecastProviderRegistry.enabledOptions().map(\.id))
     @Environment(\.locale) private var locale
     @Environment(\.appEnvironment) private var environment
 
@@ -45,6 +48,32 @@ struct WatchForecastSettingsView: View {
                 ForEach(FreezingLevelUnit.allCases) { unit in Text(unit.label).tag(unit.rawValue) }
             }
 
+            Section("Appearance".localized(locale: locale)) {
+                Picker("Theme".localized(locale: locale), selection: $theme) {
+                    ForEach(VentusTheme.allCases) { theme in
+                        Text(theme.title.localized(locale: locale)).tag(theme)
+                    }
+                }
+            }
+
+            if ForecastProviderRegistry.allowsChoosingProviders {
+                Section {
+                    ForEach(ForecastProviderRegistry.options) { option in
+                        Toggle(isOn: Binding(
+                            get: { enabledProviderIDs.contains(option.id) },
+                            set: { _ in toggleProvider(option.id) }
+                        )) {
+                            Text(verbatim: option.name)
+                        }
+                        .disabled(enabledProviderIDs == [option.id])
+                    }
+                } header: {
+                    Text("Forecast providers".localized(locale: locale))
+                } footer: {
+                    Text("At least one stays on.".localized(locale: locale))
+                }
+            }
+
             Section("System") {
                 NavigationLink {
                     WatchPreferredReadingSizeView(size: $preferredReadingSize)
@@ -69,11 +98,22 @@ struct WatchForecastSettingsView: View {
             }
         }
         .navigationTitle("Settings")
+        .onChange(of: theme) { _, theme in
+            environment.ventusThemeStore.save(theme)
+        }
         .forecastAccessibilityContainer(
             "Watch settings",
             hint: "Choose the units used in the forecast dashboard.",
             identifier: "watch.settings"
         )
+    }
+}
+
+extension WatchForecastSettingsView {
+    fileprivate func toggleProvider(_ id: String) {
+        ForecastProviderRegistry.setEnabled(id, !enabledProviderIDs.contains(id))
+        enabledProviderIDs = Set(ForecastProviderRegistry.enabledOptions().map(\.id))
+        onProvidersChange()
     }
 }
 

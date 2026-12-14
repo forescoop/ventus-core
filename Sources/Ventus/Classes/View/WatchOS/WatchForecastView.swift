@@ -63,10 +63,18 @@ public struct WatchForecastView: View {
                         navigationPath = NavigationPath()
                     }
                 case .settings:
-                    WatchForecastSettingsView(temperatureUnitRaw: $temperatureUnitRaw, windSpeedUnitRaw: $windSpeedUnitRaw, waveHeightUnitRaw: $waveHeightUnitRaw, pressureUnitRaw: $pressureUnitRaw, precipitationUnitRaw: $precipitationUnitRaw, freezingLevelUnitRaw: $freezingLevelUnitRaw, appLanguage: $appLanguage, preferredReadingSize: $preferredReadingSize)
+                    WatchForecastSettingsView(temperatureUnitRaw: $temperatureUnitRaw, windSpeedUnitRaw: $windSpeedUnitRaw, waveHeightUnitRaw: $waveHeightUnitRaw, pressureUnitRaw: $pressureUnitRaw, precipitationUnitRaw: $precipitationUnitRaw, freezingLevelUnitRaw: $freezingLevelUnitRaw, appLanguage: $appLanguage, preferredReadingSize: $preferredReadingSize, theme: $theme) {
+                        Task { await loadForecast(forceRefresh: true) }
+                    }
                 case .models:
                     if let forecast {
-                        WatchForecastModelPicker(forecast: forecast, selectedModelID: selectedModelID, select: selectModel)
+                        WatchForecastModelPicker(
+                            forecast: forecast,
+                            selectedModelID: selectedModelID,
+                            chosenModelIDs: WatchForecastSettings.selectedModelIDs(forSpot: selectedSpotID),
+                            select: selectModel,
+                            choose: chooseModels
+                        )
                     }
                 }
             }
@@ -343,6 +351,11 @@ public struct WatchForecastView: View {
     private func waveHeight(_ value: Double?) -> String {
         value.map { "\(WaveHeight(meters: $0).value(in: waveHeightUnit).formatted(.number.precision(.fractionLength(1)))) \(waveHeightUnit.label)" } ?? "—"
     }
+    private func chooseModels(_ modelIDs: [String]) {
+        WatchForecastSettings.remember(modelIDs, forSpot: selectedSpotID)
+        Task { await loadForecast(forceRefresh: true) }
+    }
+
     private func selectModel(_ modelID: String) {
         forecast?.currentModel = modelID
         selectedModelID = modelID
