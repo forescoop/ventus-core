@@ -651,7 +651,7 @@ public struct ForecastDashboardView: View {
             onSelectLocation: { activeSheet = .spotPicker },
             onShowMap: { activeSheet = .forecastMap }
         )
-        .frame(minWidth: 280, maxWidth: 520)
+        .frame(minWidth: 280, maxWidth: .infinity)
     }
 #endif
 

@@ -36,7 +36,12 @@ struct ForecastContextHeader: View {
             .font(isCompact ? .headline : .title3.weight(.semibold))
             .foregroundStyle(.primary)
             .lineLimit(1)
+            .minimumScaleFactor(isInline ? 0.6 : 1)
             .truncationMode(.tail)
+    }
+
+    private var isPortraitPhone: Bool {
+        Self.isPhone && !isCompact
     }
 
     private var hidesChangeTitle: Bool {
@@ -66,59 +71,23 @@ struct ForecastContextHeader: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("\(title), \(subtitle)"))
                 .accessibilityHint(Text("Choose location"))
-                Button(action: onSelectLocation) {
-                    Label("Change", systemImage: "magnifyingglass")
-                        .labelStyle(ForecastContextChangeLabelStyle(isCompact: hidesChangeTitle))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(accent)
-                        .padding(.horizontal, isCompact ? 10 : 12)
-                        .frame(height: isCompact ? 32 : 36)
-                        .background(accent.opacity(0.12), in: Capsule())
+                if !isPortraitPhone {
+                    changeButton
+                    mapButton
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Change location"))
-#if !os(tvOS)
-                Button(action: onShowMap) {
-                    Image(systemName: "map")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(accent)
-                        .frame(width: isInline ? 32 : 40, height: isInline ? 32 : 40)
-                        .background(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Show \(title) on the map"))
-#endif
             }
-            if !isCompact, isUpdating || lastUpdatedAt != nil || timeZone != nil {
+            if isPortraitPhone {
+                HStack(spacing: 8) {
+                    updateStatus(short: true)
+                    Spacer(minLength: 4)
+                    changeButton
+                    mapButton
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            } else if !isCompact, isUpdating || lastUpdatedAt != nil || timeZone != nil {
                 HStack(spacing: 6) {
-                    Label {
-                        if let lastUpdatedAt {
-                            TimelineView(.periodic(from: .now, by: 30)) { context in
-                                Text("Updated \(Self.relative(lastUpdatedAt, now: context.date))")
-                            }
-                        } else {
-                            Text("Updating forecast…")
-                        }
-                    } icon: {
-                        Image(systemName: "clock")
-                    }
-                    .opacity(isUpdating ? 0 : 1)
-                    .overlay(alignment: .leading) {
-                        if isUpdating {
-                            HStack(spacing: 6) {
-                                ProgressView()
-                                    .controlSize(.mini)
-                                Text("Updating forecast…")
-                                if let onStopUpdating {
-                                    Button("Stop", systemImage: "xmark", action: onStopUpdating)
-                                        .labelStyle(.iconOnly)
-                                        .buttonStyle(.borderless)
-                                        .controlSize(.mini)
-                                }
-                            }
-                            .fixedSize()
-                        }
-                    }
+                    updateStatus(short: false)
                     Spacer(minLength: 8)
                     if let zone = timeZone?.abbreviation() {
                         Text("Local time · \(zone)")
@@ -164,6 +133,82 @@ struct ForecastContextHeader: View {
     }
 
     private var accent: Color { theme.accentColor(for: colorScheme) }
+
+    private var changeButton: some View {
+        Button(action: onSelectLocation) {
+            Label("Change", systemImage: "magnifyingglass")
+                .labelStyle(ForecastContextChangeLabelStyle(isCompact: hidesChangeTitle))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(accent)
+                .padding(.horizontal, isCompact ? 10 : 12)
+                .frame(height: isCompact ? 32 : 36)
+                .background(accent.opacity(0.12), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Change location"))
+    }
+
+    @ViewBuilder
+    private var mapButton: some View {
+#if !os(tvOS)
+        Button(action: onShowMap) {
+            Image(systemName: "map")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(accent)
+                .frame(width: isInline ? 32 : (isPortraitPhone ? 36 : 40), height: isInline ? 32 : (isPortraitPhone ? 36 : 40))
+                .background(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Show \(title) on the map"))
+#endif
+    }
+
+    private func updateStatus(short: Bool) -> some View {
+        Label {
+            if let lastUpdatedAt {
+                TimelineView(.periodic(from: .now, by: 30)) { context in
+                    Text(updatedText(lastUpdatedAt, now: context.date, short: short))
+                }
+            } else {
+                Text("Updating forecast…")
+            }
+        } icon: {
+            Image(systemName: "clock")
+        }
+        .opacity(isUpdating ? 0 : 1)
+        .overlay(alignment: .leading) {
+            if isUpdating {
+                HStack(spacing: 6) {
+                    ProgressView()
+                        .controlSize(.mini)
+                    Text("Updating forecast…")
+                    if let onStopUpdating {
+                        Button("Stop", systemImage: "xmark", action: onStopUpdating)
+                            .labelStyle(.iconOnly)
+                            .buttonStyle(.borderless)
+                            .controlSize(.mini)
+                    }
+                }
+                .fixedSize()
+            }
+        }
+    }
+
+    private func updatedText(_ date: Date, now: Date, short: Bool) -> String {
+        guard short else { return String(localized: "Updated \(Self.relative(date, now: now))") }
+        let elapsed = Self.shortElapsed(max(0, now.timeIntervalSince(date)))
+        guard let zone = timeZone?.abbreviation() else { return String(localized: "Updated \(elapsed) ago") }
+        return String(localized: "Updated \(elapsed) ago (\(zone))")
+    }
+
+    static func shortElapsed(_ seconds: TimeInterval) -> String {
+        switch seconds {
+        case ..<60: "\(Int(seconds))s"
+        case ..<3_600: "\(Int(seconds / 60))m"
+        case ..<86_400: "\(Int(seconds / 3_600))h"
+        default: "\(Int(seconds / 86_400))d"
+        }
+    }
 
     private static func relative(_ date: Date, now: Date) -> String {
         let elapsed = max(0, now.timeIntervalSince(date))
