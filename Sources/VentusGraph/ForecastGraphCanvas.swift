@@ -267,7 +267,11 @@ public struct ForecastGraphCanvas: View {
                 precipitationFractionDigits: precipitationFractionDigits
             )
             .contentShape(Rectangle())
-            .onTapGesture {}
+            .onTapGesture {
+                withAnimation(.easeOut(duration: 0.15)) { showsInspector = false }
+            }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint(Text("Closes the details"))
             .offset(x: cardX, y: 44)
             .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: fitsRight ? .leading : .trailing)))
             .id(sample.id)

@@ -22,7 +22,6 @@ public struct WatchForecastView: View {
     @State private var navigationPath = NavigationPath()
     @State private var theme: VentusTheme
     @State private var appLanguage: AppLanguage
-    @State private var preferredReadingSize: PreferredReadingSize
 
     public init(environment: AppEnvironment) {
         self.environment = environment
@@ -30,7 +29,6 @@ public struct WatchForecastView: View {
         _locations = State(initialValue: environment.watchLocationStore.load())
         _theme = State(initialValue: environment.ventusThemeStore.load())
         _appLanguage = State(initialValue: environment.appLanguageStore.load())
-        _preferredReadingSize = State(initialValue: environment.preferredReadingSizeStore.load())
     }
 
     public var body: some View {
@@ -63,17 +61,24 @@ public struct WatchForecastView: View {
                         navigationPath = NavigationPath()
                     }
                 case .settings:
-                    WatchForecastSettingsView(temperatureUnitRaw: $temperatureUnitRaw, windSpeedUnitRaw: $windSpeedUnitRaw, waveHeightUnitRaw: $waveHeightUnitRaw, pressureUnitRaw: $pressureUnitRaw, precipitationUnitRaw: $precipitationUnitRaw, freezingLevelUnitRaw: $freezingLevelUnitRaw, appLanguage: $appLanguage, preferredReadingSize: $preferredReadingSize)
+                    WatchForecastSettingsView(temperatureUnitRaw: $temperatureUnitRaw, windSpeedUnitRaw: $windSpeedUnitRaw, waveHeightUnitRaw: $waveHeightUnitRaw, pressureUnitRaw: $pressureUnitRaw, precipitationUnitRaw: $precipitationUnitRaw, freezingLevelUnitRaw: $freezingLevelUnitRaw, appLanguage: $appLanguage, theme: $theme) {
+                        Task { await loadForecast(forceRefresh: true) }
+                    }
                 case .models:
                     if let forecast {
-                        WatchForecastModelPicker(forecast: forecast, selectedModelID: selectedModelID, select: selectModel)
+                        WatchForecastModelPicker(
+                            forecast: forecast,
+                            selectedModelID: selectedModelID,
+                            chosenModelIDs: WatchForecastSettings.selectedModelIDs(forSpot: selectedSpotID),
+                            select: selectModel,
+                            choose: chooseModels
+                        )
                     }
                 }
             }
         }
         .environment(\.appEnvironment, environment)
         .modifier(VentusThemeModifier(theme: theme))
-        .preferredReadingSize(preferredReadingSize)
         .appLanguage(appLanguage)
         .task { await loadForecast() }
         .onChange(of: selectedSpotID) { _, _ in Task { await loadForecast() } }
@@ -88,9 +93,6 @@ public struct WatchForecastView: View {
         }
         .onChange(of: appLanguage) { _, appLanguage in
             environment.appLanguageStore.save(appLanguage)
-        }
-        .onChange(of: preferredReadingSize) { _, size in
-            environment.preferredReadingSizeStore.save(size)
         }
         .id(appLanguage)
     }
@@ -343,6 +345,11 @@ public struct WatchForecastView: View {
     private func waveHeight(_ value: Double?) -> String {
         value.map { "\(WaveHeight(meters: $0).value(in: waveHeightUnit).formatted(.number.precision(.fractionLength(1)))) \(waveHeightUnit.label)" } ?? "—"
     }
+    private func chooseModels(_ modelIDs: [String]) {
+        WatchForecastSettings.remember(modelIDs, forSpot: selectedSpotID)
+        Task { await loadForecast(forceRefresh: true) }
+    }
+
     private func selectModel(_ modelID: String) {
         forecast?.currentModel = modelID
         selectedModelID = modelID

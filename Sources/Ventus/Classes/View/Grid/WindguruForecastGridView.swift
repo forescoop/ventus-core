@@ -640,6 +640,7 @@ public struct WindguruForecastGridView: View {
                     .frame(height: gridHeaderHeight - dayBandHeight)
                     .overlay(alignment: .leading) {
                         timeHeader
+                            .fixedSize(horizontal: true, vertical: false)
                             .modifier(ForecastGridScrollOffset(state: scrollState))
                     }
                     .clipped()

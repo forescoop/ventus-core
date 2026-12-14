@@ -283,6 +283,14 @@ struct ForecastGridModelSelector: View {
         onToggle(identifier)
     }
 
+    private var noDataModelIDs: Set<String> {
+        var ids = modelsWithoutData
+        guard !isUpdating, !updateFailed, !modelForecasts.isEmpty else { return ids }
+        let shown = Set(modelForecasts.compactMap(\.model))
+        ids.formUnion(selectedModelIDs.filter { !shown.contains($0) })
+        return ids
+    }
+
     private var modelCapsules: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
@@ -297,7 +305,7 @@ struct ForecastGridModelSelector: View {
                 ForEach(options) { option in
                     ForecastModelChip(
                         title: option.shortName,
-                        systemImage: modelsWithoutData.contains(option.identifier) ? "icloud.slash" : nil,
+                        systemImage: noDataModelIDs.contains(option.identifier) ? "icloud.slash" : nil,
                         isSelected: isSelected(option.identifier),
                         isLocked: isLocked(option.identifier),
                         accentColor: theme.accentColor
@@ -309,7 +317,7 @@ struct ForecastGridModelSelector: View {
                     .contextMenu {
                         Text(option.fullName)
                     }
-                    .accessibilityLabel(option.fullName)
+                    .accessibilityLabel(noDataModelIDs.contains(option.identifier) ? String(localized: "\(option.fullName), no data") : option.fullName)
                 }
     }
 
@@ -318,7 +326,7 @@ struct ForecastGridModelSelector: View {
             ForEach(options) { option in
                 ForecastModelTile(
                     title: option.shortName,
-                    subtitle: modelsWithoutData.contains(option.identifier) ? String(localized: "No data") : option.resolution ?? "",
+                    subtitle: noDataModelIDs.contains(option.identifier) ? String(localized: "No data") : option.resolution ?? "",
                     isSelected: isSelected(option.identifier),
                     isLocked: isLocked(option.identifier),
                     accentColor: theme.accentColor
@@ -383,12 +391,12 @@ private struct ForecastModelChip: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 5) {
-                if isSelected {
+                if let systemImage {
+                    Image(systemName: systemImage)
+                        .font(.caption.bold())
+                } else if isSelected {
                     Image(systemName: "checkmark")
                         .font(.caption.bold())
-                } else if let systemImage {
-                    Image(systemName: systemImage)
-                        .font(.caption)
                 }
                 Text(title)
                     .lineLimit(1)

@@ -130,6 +130,29 @@ public struct ForecastDashboardView: View {
 #endif
     }
 
+    private var unitPreferencesBinding: Binding<ForecastUnitPreferences> {
+        Binding(
+            get: {
+                ForecastUnitPreferences(
+                    temperatureUnit: viewModel.temperatureUnit,
+                    windSpeedUnit: viewModel.windSpeedUnit,
+                    waveHeightUnit: viewModel.waveHeightUnit,
+                    pressureUnit: viewModel.pressureUnit,
+                    precipitationUnit: viewModel.precipitationUnit,
+                    freezingLevelUnit: viewModel.freezingLevelUnit
+                )
+            },
+            set: { units in
+                if viewModel.temperatureUnit != units.temperatureUnit { viewModel.temperatureUnit = units.temperatureUnit }
+                if viewModel.windSpeedUnit != units.windSpeedUnit { viewModel.windSpeedUnit = units.windSpeedUnit }
+                if viewModel.waveHeightUnit != units.waveHeightUnit { viewModel.waveHeightUnit = units.waveHeightUnit }
+                if viewModel.pressureUnit != units.pressureUnit { viewModel.pressureUnit = units.pressureUnit }
+                if viewModel.precipitationUnit != units.precipitationUnit { viewModel.precipitationUnit = units.precipitationUnit }
+                if viewModel.freezingLevelUnit != units.freezingLevelUnit { viewModel.freezingLevelUnit = units.freezingLevelUnit }
+            }
+        )
+    }
+
     private func sheetBinding(_ sheet: DashboardSheet) -> Binding<Bool> {
         Binding(
             get: { activeSheet == sheet },
@@ -281,11 +304,13 @@ public struct ForecastDashboardView: View {
                             .background(.red.gradient)
                             .accessibilityLabel(severeWeatherAlert.title + ". " + severeWeatherAlert.body)
                     }
-                    if usesGlobalLocationHeader, let forecast {
+                    if usesGlobalLocationHeader, !isCompactHeight, let forecast {
                         locationContextHeader(for: forecast)
+                            .transition(.move(edge: .top).combined(with: .opacity))
                     }
                     forecastLoadStatusBanner
                 }
+                .animation(.snappy, value: isCompactHeight)
             }
             .background {
                 if let forecast {
@@ -328,6 +353,14 @@ public struct ForecastDashboardView: View {
 #else
                 ToolbarItem(placement: .topBarLeading) {
                     accountMenu
+                }
+#endif
+#if os(iOS)
+                if isCompactHeight, let forecast {
+                    ToolbarItem(placement: .principal) {
+                        inlineLocationHeader(for: forecast)
+                    }
+                    .sharedBackgroundVisibility(.hidden)
                 }
 #endif
                 ToolbarItem(placement: .primaryAction) {
@@ -422,7 +455,8 @@ public struct ForecastDashboardView: View {
                 ForecastModelPicker(
                     spotID: forecastSpotID,
                     selectedModelIDs: Set(selectedForecastModelIDs),
-                    usableModelIDs: Set(availableModelIDs)
+                    usableModelIDs: Set(availableModelIDs),
+                    modelIDsWithoutData: shownModelIDs.isEmpty || isLoading ? [] : Set(storedModelIDs).subtracting(shownModelIDs)
                 ) { modelIDs in
                     activeSheet = nil
                     startForecastLoad {
@@ -443,6 +477,7 @@ public struct ForecastDashboardView: View {
                     appAppearanceMode: $appAppearanceMode,
                     preferredReadingSize: $preferredReadingSize,
                     gridHourStep: $gridHourStep,
+                    units: unitPreferencesBinding,
                     environment: environment
                 )
                 // Keep Settings stable while its own reading-size controls
@@ -626,6 +661,24 @@ public struct ForecastDashboardView: View {
         .padding(.top, 4)
         .padding(.bottom, 6)
     }
+
+#if os(iOS)
+    private func inlineLocationHeader(for forecast: SpotForecast) -> some View {
+        ForecastContextHeader(
+            title: forecast.locationDisplayName(coordinateLocationName: coordinateLocationName),
+            subtitle: forecast.contextSubtitle(spotID: displayedForecastSpotID, savedLocations: savedMapLocations, isCoordinateForecast: coordinateLocationName != nil),
+            lastUpdatedAt: lastUpdatedAt,
+            timeZone: forecast.timezone,
+            isCompact: true,
+            isInline: true,
+            isUpdating: isLoading,
+            onStopUpdating: { cancelForecastLoad() },
+            onSelectLocation: { activeSheet = .spotPicker },
+            onShowMap: { activeSheet = .forecastMap }
+        )
+        .frame(minWidth: 280, maxWidth: .infinity)
+    }
+#endif
 
     private var navigationTitleText: String {
 #if os(iOS)

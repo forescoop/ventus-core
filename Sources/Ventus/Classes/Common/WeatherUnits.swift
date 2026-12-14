@@ -169,6 +169,24 @@ public struct ForecastUnitPreferences: Equatable, Sendable {
         self.precipitationUnit = precipitationUnit
         self.freezingLevelUnit = freezingLevelUnit
     }
+
+    public func with(
+        temperatureUnit: TemperatureUnit? = nil,
+        windSpeedUnit: WindSpeedUnit? = nil,
+        waveHeightUnit: WaveHeightUnit? = nil,
+        pressureUnit: PressureUnit? = nil,
+        precipitationUnit: PrecipitationUnit? = nil,
+        freezingLevelUnit: FreezingLevelUnit? = nil
+    ) -> ForecastUnitPreferences {
+        ForecastUnitPreferences(
+            temperatureUnit: temperatureUnit ?? self.temperatureUnit,
+            windSpeedUnit: windSpeedUnit ?? self.windSpeedUnit,
+            waveHeightUnit: waveHeightUnit ?? self.waveHeightUnit,
+            pressureUnit: pressureUnit ?? self.pressureUnit,
+            precipitationUnit: precipitationUnit ?? self.precipitationUnit,
+            freezingLevelUnit: freezingLevelUnit ?? self.freezingLevelUnit
+        )
+    }
 }
 
 public protocol ForecastPreferencesProviding {
