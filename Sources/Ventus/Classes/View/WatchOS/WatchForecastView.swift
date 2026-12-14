@@ -22,7 +22,6 @@ public struct WatchForecastView: View {
     @State private var navigationPath = NavigationPath()
     @State private var theme: VentusTheme
     @State private var appLanguage: AppLanguage
-    @State private var preferredReadingSize: PreferredReadingSize
 
     public init(environment: AppEnvironment) {
         self.environment = environment
@@ -30,7 +29,6 @@ public struct WatchForecastView: View {
         _locations = State(initialValue: environment.watchLocationStore.load())
         _theme = State(initialValue: environment.ventusThemeStore.load())
         _appLanguage = State(initialValue: environment.appLanguageStore.load())
-        _preferredReadingSize = State(initialValue: environment.preferredReadingSizeStore.load())
     }
 
     public var body: some View {
@@ -63,7 +61,7 @@ public struct WatchForecastView: View {
                         navigationPath = NavigationPath()
                     }
                 case .settings:
-                    WatchForecastSettingsView(temperatureUnitRaw: $temperatureUnitRaw, windSpeedUnitRaw: $windSpeedUnitRaw, waveHeightUnitRaw: $waveHeightUnitRaw, pressureUnitRaw: $pressureUnitRaw, precipitationUnitRaw: $precipitationUnitRaw, freezingLevelUnitRaw: $freezingLevelUnitRaw, appLanguage: $appLanguage, preferredReadingSize: $preferredReadingSize, theme: $theme) {
+                    WatchForecastSettingsView(temperatureUnitRaw: $temperatureUnitRaw, windSpeedUnitRaw: $windSpeedUnitRaw, waveHeightUnitRaw: $waveHeightUnitRaw, pressureUnitRaw: $pressureUnitRaw, precipitationUnitRaw: $precipitationUnitRaw, freezingLevelUnitRaw: $freezingLevelUnitRaw, appLanguage: $appLanguage, theme: $theme) {
                         Task { await loadForecast(forceRefresh: true) }
                     }
                 case .models:
@@ -81,7 +79,6 @@ public struct WatchForecastView: View {
         }
         .environment(\.appEnvironment, environment)
         .modifier(VentusThemeModifier(theme: theme))
-        .preferredReadingSize(preferredReadingSize)
         .appLanguage(appLanguage)
         .task { await loadForecast() }
         .onChange(of: selectedSpotID) { _, _ in Task { await loadForecast() } }
@@ -96,9 +93,6 @@ public struct WatchForecastView: View {
         }
         .onChange(of: appLanguage) { _, appLanguage in
             environment.appLanguageStore.save(appLanguage)
-        }
-        .onChange(of: preferredReadingSize) { _, size in
-            environment.preferredReadingSizeStore.save(size)
         }
         .id(appLanguage)
     }
