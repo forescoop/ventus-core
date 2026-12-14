@@ -31,7 +31,7 @@ struct ForecastGridHourHeader: View {
 #endif
 
     var body: some View {
-        LazyHStack(spacing: columnSpacing) {
+        HStack(spacing: columnSpacing) {
             ForEach(hours, id: \.self) { hour in
 #if os(tvOS)
                 ForecastGridHourCell(
