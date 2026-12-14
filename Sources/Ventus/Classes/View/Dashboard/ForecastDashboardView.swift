@@ -130,6 +130,29 @@ public struct ForecastDashboardView: View {
 #endif
     }
 
+    private var unitPreferencesBinding: Binding<ForecastUnitPreferences> {
+        Binding(
+            get: {
+                ForecastUnitPreferences(
+                    temperatureUnit: viewModel.temperatureUnit,
+                    windSpeedUnit: viewModel.windSpeedUnit,
+                    waveHeightUnit: viewModel.waveHeightUnit,
+                    pressureUnit: viewModel.pressureUnit,
+                    precipitationUnit: viewModel.precipitationUnit,
+                    freezingLevelUnit: viewModel.freezingLevelUnit
+                )
+            },
+            set: { units in
+                if viewModel.temperatureUnit != units.temperatureUnit { viewModel.temperatureUnit = units.temperatureUnit }
+                if viewModel.windSpeedUnit != units.windSpeedUnit { viewModel.windSpeedUnit = units.windSpeedUnit }
+                if viewModel.waveHeightUnit != units.waveHeightUnit { viewModel.waveHeightUnit = units.waveHeightUnit }
+                if viewModel.pressureUnit != units.pressureUnit { viewModel.pressureUnit = units.pressureUnit }
+                if viewModel.precipitationUnit != units.precipitationUnit { viewModel.precipitationUnit = units.precipitationUnit }
+                if viewModel.freezingLevelUnit != units.freezingLevelUnit { viewModel.freezingLevelUnit = units.freezingLevelUnit }
+            }
+        )
+    }
+
     private func sheetBinding(_ sheet: DashboardSheet) -> Binding<Bool> {
         Binding(
             get: { activeSheet == sheet },
@@ -454,6 +477,7 @@ public struct ForecastDashboardView: View {
                     appAppearanceMode: $appAppearanceMode,
                     preferredReadingSize: $preferredReadingSize,
                     gridHourStep: $gridHourStep,
+                    units: unitPreferencesBinding,
                     environment: environment
                 )
                 // Keep Settings stable while its own reading-size controls

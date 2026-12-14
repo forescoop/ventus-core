@@ -22,6 +22,7 @@ public struct SettingsView: View {
     @Binding private var appLanguage: AppLanguage
     @Binding private var appAppearanceMode: AppAppearanceMode
     @Binding private var preferredReadingSize: PreferredReadingSize
+    private var units: Binding<ForecastUnitPreferences>?
     @State private var navigationPath = NavigationPath()
     @State private var notificationsEnabled: Bool
     @State private var enabledProviderIDs = Set(ForecastProviderRegistry.enabledOptions().map(\.id))
@@ -43,8 +44,10 @@ public struct SettingsView: View {
         appAppearanceMode: Binding<AppAppearanceMode>,
         preferredReadingSize: Binding<PreferredReadingSize>,
         gridHourStep: Binding<Int>,
+        units: Binding<ForecastUnitPreferences>? = nil,
         environment: AppEnvironment
     ) {
+        self.units = units
         _weatherBackgroundStyle = weatherBackgroundStyle
         _forecastViewMode = forecastViewMode
         _theme = theme
@@ -89,6 +92,9 @@ public struct SettingsView: View {
 #if !os(watchOS)
                     forecastHoursSection
 #endif
+                    if units != nil {
+                        unitsSection
+                    }
                     animationsSection
                     systemSection
                     displaySection
@@ -186,6 +192,11 @@ public struct SettingsView: View {
                     }
                     macGroup(header: "Forecast hours".localized, footer: "How many hours apart forecast columns and hour pickers are, across the app and other devices.".localized) {
                         forecastHourStepControl
+                    }
+                    if units != nil {
+                        macGroup(header: "Units".localized, footer: Self.unitsFooter) {
+                            unitPickers
+                        }
                     }
                     macGroup(header: "Animations".localized, footer: "The selected animation is used as the forecast background on this device.".localized) {
                         weatherBackgroundPicker
@@ -487,6 +498,57 @@ public struct SettingsView: View {
             }
         }
         .pickerStyle(.inline)
+    }
+
+    private static var unitsFooter: String {
+        "Units are used across the forecast, graphs and widgets.".localized
+    }
+
+    private func unitBinding<Value>(_ keyPath: KeyPath<ForecastUnitPreferences, Value>, _ update: @escaping (ForecastUnitPreferences, Value) -> ForecastUnitPreferences) -> Binding<Value>? {
+        guard let units else { return nil }
+        return Binding(
+            get: { units.wrappedValue[keyPath: keyPath] },
+            set: { units.wrappedValue = update(units.wrappedValue, $0) }
+        )
+    }
+
+    @ViewBuilder
+    private var unitPickers: some View {
+        if let wind = unitBinding(\.windSpeedUnit, { $0.with(windSpeedUnit: $1) }) {
+            Picker("Wind speed".localized, selection: wind) {
+                ForEach(WindSpeedUnit.allCases) { Text(verbatim: $0.label).tag($0) }
+            }
+        }
+        if let temperature = unitBinding(\.temperatureUnit, { $0.with(temperatureUnit: $1) }) {
+            Picker("Temperature".localized, selection: temperature) {
+                ForEach(TemperatureUnit.allCases) { Text(verbatim: $0.label).tag($0) }
+            }
+        }
+        if let pressure = unitBinding(\.pressureUnit, { $0.with(pressureUnit: $1) }) {
+            Picker("Pressure".localized, selection: pressure) {
+                ForEach(PressureUnit.allCases) { Text(verbatim: $0.label).tag($0) }
+            }
+        }
+        if let rain = unitBinding(\.precipitationUnit, { $0.with(precipitationUnit: $1) }) {
+            Picker("Rain".localized, selection: rain) {
+                ForEach(PrecipitationUnit.allCases) { Text(verbatim: $0.label).tag($0) }
+            }
+        }
+        if let waves = unitBinding(\.waveHeightUnit, { $0.with(waveHeightUnit: $1) }) {
+            Picker("Waves".localized, selection: waves) {
+                ForEach(WaveHeightUnit.allCases) { Text(verbatim: $0.label).tag($0) }
+            }
+        }
+    }
+
+    private var unitsSection: some View {
+        Section {
+            unitPickers
+        } header: {
+            Text("Units".localized)
+        } footer: {
+            Text(Self.unitsFooter)
+        }
     }
 
     private var layoutSection: some View {
