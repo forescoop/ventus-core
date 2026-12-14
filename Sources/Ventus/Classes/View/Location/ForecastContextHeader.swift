@@ -45,7 +45,7 @@ struct ForecastContextHeader: View {
     }
 
     private var hidesChangeTitle: Bool {
-        Self.isPhone && !isCompact
+        Self.isPhone
     }
 
     var body: some View {
