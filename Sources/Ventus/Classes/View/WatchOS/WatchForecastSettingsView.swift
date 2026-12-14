@@ -132,17 +132,21 @@ private struct WatchPreferredReadingSizeView: View {
                 .preferredReadingSize(size)
                 .multilineTextAlignment(.center)
 
-            HStack {
-                Button { size = size.adjusted(by: -1) } label: { Image(systemName: "minus") }
-                    .disabled(!size.canDecrease)
-                Text(size.title)
-                    .frame(minWidth: 72)
-                Button { size = size.adjusted(by: 1) } label: { Image(systemName: "plus") }
-                    .disabled(!size.canIncrease)
+            if size != .system {
+                HStack {
+                    Button { size = size.adjusted(by: -1) } label: { Image(systemName: "minus") }
+                        .disabled(!size.canDecrease)
+                    Text(size.title)
+                        .frame(minWidth: 72)
+                    Button { size = size.adjusted(by: 1) } label: { Image(systemName: "plus") }
+                        .disabled(!size.canIncrease)
+                }
+                .font(.headline)
+                .transition(.opacity)
             }
-            .font(.headline)
 
         }
+        .animation(.snappy, value: size == .system)
         .navigationTitle("Reading size")
     }
 }
