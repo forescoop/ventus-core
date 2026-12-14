@@ -432,7 +432,8 @@ public struct ForecastDashboardView: View {
                 ForecastModelPicker(
                     spotID: forecastSpotID,
                     selectedModelIDs: Set(selectedForecastModelIDs),
-                    usableModelIDs: Set(availableModelIDs)
+                    usableModelIDs: Set(availableModelIDs),
+                    modelIDsWithoutData: shownModelIDs.isEmpty || isLoading ? [] : Set(storedModelIDs).subtracting(shownModelIDs)
                 ) { modelIDs in
                     activeSheet = nil
                     startForecastLoad {

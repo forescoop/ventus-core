@@ -12,6 +12,7 @@ public struct ForecastModelPicker: View {
     let spotID: String
     let selectedModelIDs: Set<String>
     let usableModelIDs: Set<String>
+    let modelIDsWithoutData: Set<String>
     let onModelSelected: ([String]) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -23,12 +24,14 @@ public struct ForecastModelPicker: View {
         spotID: String,
         selectedModelIDs: Set<String>,
         usableModelIDs: Set<String> = [],
+        modelIDsWithoutData: Set<String> = [],
         onModelSelected: @escaping ([String]) -> Void
     ) {
         _viewModel = StateObject(wrappedValue: ForecastModelPickerViewModel(selectedModelIDs: selectedModelIDs))
         self.spotID = spotID
         self.selectedModelIDs = selectedModelIDs
         self.usableModelIDs = usableModelIDs
+        self.modelIDsWithoutData = modelIDsWithoutData
         self.onModelSelected = onModelSelected
     }
 
@@ -189,7 +192,8 @@ public struct ForecastModelPicker: View {
                     ForEach(section.models) { model in
                         ForecastModelTile(
                             model: model,
-                            isSelected: viewModel.selectedIDs.contains(model.identifier)
+                            isSelected: viewModel.selectedIDs.contains(model.identifier),
+                            hasNoData: modelIDsWithoutData.contains(model.identifier)
                         ) {
                             withAnimation(.easeInOut(duration: 0.15)) { viewModel.toggle(model.identifier) }
                         }
@@ -243,6 +247,7 @@ public struct ForecastModelPicker: View {
 private struct ForecastModelTile: View {
     let model: ForecastModelOption
     let isSelected: Bool
+    var hasNoData = false
     let action: () -> Void
 
     @Environment(\.ventusTheme) private var theme
@@ -269,6 +274,12 @@ private struct ForecastModelTile: View {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .lineLimit(3)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if hasNoData {
+                        Label("This model has no forecast for this place right now.", systemImage: "icloud.slash")
+                            .font(.footnote)
+                            .foregroundStyle(.orange)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
