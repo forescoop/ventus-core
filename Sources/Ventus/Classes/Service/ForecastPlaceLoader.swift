@@ -33,11 +33,16 @@ public enum ForecastPlaceLoader {
         modelIDs: [String],
         provider: any ForecastProviding = ForecastProviderRegistry.current
     ) async -> SpotForecast? {
-        guard let forecasts = try? await provider.modelForecasts(at: location, modelIDs: modelIDs)
+        guard let forecasts = try? await provider.modelForecasts(at: location, modelIDs: requestedModelIDs(modelIDs, provider: provider))
             .filter({ !$0.availableForecastHours.isEmpty }),
               let first = forecasts.first else { return nil }
         guard forecasts.count > 1 else { return first }
         return (try? SpotForecast.blended(forecasts)) ?? first
+    }
+
+    static func requestedModelIDs(_ modelIDs: [String], provider: any ForecastProviding) -> [String] {
+        let known = modelIDs.filter(provider.recognizes(modelID:))
+        return known.isEmpty ? provider.defaultModelIDs : known
     }
 
     public static func forecastWithModels(
@@ -45,7 +50,7 @@ public enum ForecastPlaceLoader {
         modelIDs: [String],
         provider: any ForecastProviding = ForecastProviderRegistry.current
     ) async -> SpotForecast? {
-        guard let forecasts = try? await provider.modelForecasts(at: location, modelIDs: modelIDs)
+        guard let forecasts = try? await provider.modelForecasts(at: location, modelIDs: requestedModelIDs(modelIDs, provider: provider))
             .filter({ !$0.availableForecastHours.isEmpty }),
               let first = forecasts.first else { return nil }
         guard forecasts.count > 1, let blend = try? SpotForecast.blended(forecasts) else { return first }
