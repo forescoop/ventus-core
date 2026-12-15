@@ -60,29 +60,34 @@ public struct CombinedForecastProvider: ForecastProviding {
             guard let index = owner(of: id) else { continue }
             requests[index, default: []].append(id)
         }
-        let results = await withTaskGroup(of: (Int, Result<[SpotForecast], Error>).self) { group in
+        // Each task returns its own index, model IDs and outcome in one value.
+        // Collecting `Result`s into a dictionary and switching over the optional
+        // lookups lost a provider's answer in optimized (Release) builds.
+        let outcomes = await withTaskGroup(of: ProviderOutcome.self, returning: [ProviderOutcome].self) { group in
             for (index, ids) in requests {
                 let provider = providers[index]
                 group.addTask {
-                    do { return (index, .success(try await provider.modelForecasts(at: location, modelIDs: ids))) }
-                    catch { return (index, .failure(error)) }
+                    do {
+                        return ProviderOutcome(index: index, modelIDs: ids, forecasts: try await provider.modelForecasts(at: location, modelIDs: ids), error: nil)
+                    } catch {
+                        return ProviderOutcome(index: index, modelIDs: ids, forecasts: [], error: error)
+                    }
                 }
             }
-            var collected = [Int: Result<[SpotForecast], Error>]()
-            for await (index, result) in group { collected[index] = result }
+            var collected = [ProviderOutcome]()
+            for await outcome in group { collected.append(outcome) }
             return collected
         }
         var forecasts = [SpotForecast]()
         var firstError: Error?
         var failedModelIDs = [String]()
-        for index in results.keys.sorted() {
-            switch results[index] {
-            case .success(let values): forecasts.append(contentsOf: values)
-            case .failure(let error):
+        for outcome in outcomes.sorted(by: { $0.index < $1.index }) {
+            if let error = outcome.error {
                 firstError = firstError ?? error
-                failedModelIDs += requests[index] ?? []
-                Self.log(error, from: providers[index])
-            case nil: break
+                failedModelIDs += outcome.modelIDs
+                Self.log(error, from: providers[outcome.index])
+            } else {
+                forecasts += outcome.forecasts
             }
         }
         if forecasts.isEmpty, let firstError { throw firstError }
@@ -93,6 +98,13 @@ public struct CombinedForecastProvider: ForecastProviding {
             return left == right ? lhs.offset < rhs.offset : left < right
         }.map(\.element)
         return ForecastModelLoad(forecasts: sorted, failedModelIDs: failedModelIDs)
+    }
+
+    private struct ProviderOutcome: Sendable {
+        let index: Int
+        let modelIDs: [String]
+        let forecasts: [SpotForecast]
+        let error: (any Error)?
     }
 
 #if canImport(OSLog)
