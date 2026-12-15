@@ -10,6 +10,7 @@ import SwiftUI
 
 public struct AnimatedWeatherBackground: WeatherBackground {
     private let condition: WeatherBackgroundCondition
+    private let timeZone: TimeZone
     let pressureHectopascals: Double?
 
     @Environment(\.colorScheme) private var colorScheme
@@ -19,6 +20,7 @@ public struct AnimatedWeatherBackground: WeatherBackground {
     public init(forecast: SpotForecast, hour: String? = nil) {
         let selectedHour = hour ?? forecast.currentForecastHour
         condition = WeatherBackgroundCondition(forecast: forecast, hour: selectedHour)
+        timeZone = forecast.daylightTimeZone
         pressureHectopascals = forecast.forecast?.seaLevelPressure(hh: selectedHour)
     }
 
@@ -58,7 +60,9 @@ public struct AnimatedWeatherBackground: WeatherBackground {
     }
     private var windVelocity: Double { min(max(max(windSpeedKnots, windGustKnots), 0), 50) }
     private var isTwilight: Bool {
-        let hour = Calendar.current.component(.hour, from: forecastDate)
+        var calendar = Calendar.current
+        calendar.timeZone = timeZone
+        let hour = calendar.component(.hour, from: forecastDate)
         return (5...7).contains(hour) || (18...20).contains(hour)
     }
 

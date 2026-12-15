@@ -34,11 +34,11 @@ public struct ForecastDaylightSummary: View {
                     phaseItem(moon)
                     if let moonrise = moon.moonrise {
                         separator
-                        item(symbol: "moonrise.fill", value: moonrise.forecastTime(locale: locale), caption: "Moonrise")
+                        item(symbol: "moonrise.fill", value: moonrise.forecastTime(locale: locale, timeZone: forecast.daylightTimeZone), caption: "Moonrise")
                     }
                     if let moonset = moon.moonset {
                         separator
-                        item(symbol: "moonset.fill", value: moonset.forecastTime(locale: locale), caption: "Moonset")
+                        item(symbol: "moonset.fill", value: moonset.forecastTime(locale: locale, timeZone: forecast.daylightTimeZone), caption: "Moonset")
                     }
                 }
             }

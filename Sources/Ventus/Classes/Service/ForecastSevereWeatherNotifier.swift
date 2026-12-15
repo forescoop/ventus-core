@@ -101,7 +101,8 @@ final class ForecastSevereWeatherNotifier {
                 forecast: spotForecast.forecast!,
                 hour: match.hour,
                 date: match.date,
-                location: location
+                location: location,
+                timeZone: spotForecast.daylightTimeZone
             )
             Task { [scheduler] in
                 let body = await ForecastAlertNotificationNarrator.body(for: facts)
