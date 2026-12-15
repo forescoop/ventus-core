@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(OSLog)
+import OSLog
+#endif
 
 public struct CombinedForecastProvider: ForecastProviding {
     public let providers: [any ForecastProviding]
@@ -45,39 +48,76 @@ public struct CombinedForecastProvider: ForecastProviding {
     }
 
     public func modelForecasts(at location: ForecastLocation, modelIDs: [String]) async throws -> [SpotForecast] {
+        try await loadModelForecasts(at: location, modelIDs: modelIDs).forecasts
+    }
+
+    /// Asks each provider for its own models. A provider that fails is left out
+    /// when another one answers; its models come back in `failedModelIDs` so the
+    /// caller doesn't treat the forecast as complete.
+    public func loadModelForecasts(at location: ForecastLocation, modelIDs: [String]) async throws -> ForecastModelLoad {
         var requests = [Int: [String]]()
         for id in modelIDs {
             guard let index = owner(of: id) else { continue }
             requests[index, default: []].append(id)
         }
-        let results = await withTaskGroup(of: (Int, Result<[SpotForecast], Error>).self) { group in
+        // Each task returns its own index, model IDs and outcome in one value.
+        // Collecting `Result`s into a dictionary and switching over the optional
+        // lookups lost a provider's answer in optimized (Release) builds.
+        let outcomes = await withTaskGroup(of: ProviderOutcome.self, returning: [ProviderOutcome].self) { group in
             for (index, ids) in requests {
                 let provider = providers[index]
                 group.addTask {
-                    do { return (index, .success(try await provider.modelForecasts(at: location, modelIDs: ids))) }
-                    catch { return (index, .failure(error)) }
+                    do {
+                        return ProviderOutcome(index: index, modelIDs: ids, forecasts: try await provider.modelForecasts(at: location, modelIDs: ids), error: nil)
+                    } catch {
+                        return ProviderOutcome(index: index, modelIDs: ids, forecasts: [], error: error)
+                    }
                 }
             }
-            var collected = [Int: Result<[SpotForecast], Error>]()
-            for await (index, result) in group { collected[index] = result }
+            var collected = [ProviderOutcome]()
+            for await outcome in group { collected.append(outcome) }
             return collected
         }
         var forecasts = [SpotForecast]()
         var firstError: Error?
-        for index in results.keys.sorted() {
-            switch results[index] {
-            case .success(let values): forecasts.append(contentsOf: values)
-            case .failure(let error): firstError = firstError ?? error
-            case nil: break
+        var failedModelIDs = [String]()
+        for outcome in outcomes.sorted(by: { $0.index < $1.index }) {
+            if let error = outcome.error {
+                firstError = firstError ?? error
+                failedModelIDs += outcome.modelIDs
+                Self.log(error, from: providers[outcome.index])
+            } else {
+                forecasts += outcome.forecasts
             }
         }
         if forecasts.isEmpty, let firstError { throw firstError }
         let order = Dictionary(modelIDs.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
-        return forecasts.enumerated().sorted { lhs, rhs in
+        let sorted = forecasts.enumerated().sorted { lhs, rhs in
             let left = lhs.element.model.flatMap { order[$0] } ?? Int.max
             let right = rhs.element.model.flatMap { order[$0] } ?? Int.max
             return left == right ? lhs.offset < rhs.offset : left < right
         }.map(\.element)
+        return ForecastModelLoad(forecasts: sorted, failedModelIDs: failedModelIDs)
+    }
+
+    private struct ProviderOutcome: Sendable {
+        let index: Int
+        let modelIDs: [String]
+        let forecasts: [SpotForecast]
+        let error: (any Error)?
+    }
+
+#if canImport(OSLog)
+    private static let logger = Logger(subsystem: "org.forescoop.ventus", category: "Forecast")
+#endif
+
+    /// The error's full text can hold the request URL and so the location, so
+    /// only its type, domain and code are public.
+    private static func log(_ error: Error, from provider: any ForecastProviding) {
+#if canImport(OSLog)
+        let nsError = error as NSError
+        logger.error("\(provider.providerName, privacy: .public) failed: \(String(describing: type(of: error)), privacy: .public) \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public) \(String(describing: error), privacy: .private)")
+#endif
     }
 
     public func searchPlaces(_ query: String) async throws -> [ForecastLocation] {

@@ -70,6 +70,19 @@ final class ForecastProviderRegistryTests: XCTestCase {
         } catch {}
     }
 
+    func testCombinedProviderReportsTheModelsWhoseProviderFailed() async throws {
+        let combined = CombinedForecastProvider(providers: [StubProvider(name: "A", ids: ["1", "2"], fails: true), StubProvider(name: "B", ids: ["3"])])
+        let load = try await combined.loadModelForecasts(at: ForecastLocation(latitude: 0, longitude: 0, name: "Zero"), modelIDs: ["1", "3", "2"])
+        XCTAssertEqual(load.forecasts.compactMap(\.model), ["3"])
+        XCTAssertEqual(load.failedModelIDs, ["1", "2"])
+    }
+
+    func testASingleProviderReportsNoFailedModels() async throws {
+        let load = try await StubProvider(name: "B", ids: ["3"]).loadModelForecasts(at: ForecastLocation(latitude: 0, longitude: 0, name: "Zero"), modelIDs: ["3"])
+        XCTAssertEqual(load.forecasts.compactMap(\.model), ["3"])
+        XCTAssertEqual(load.failedModelIDs, [])
+    }
+
     func testCombinedProviderDropsDuplicateModelIDs() {
         let combined = CombinedForecastProvider(providers: [StubProvider(name: "A", ids: ["1"]), StubProvider(name: "B", ids: ["1", "2"])])
         XCTAssertEqual(combined.availableModelIDs, ["1", "2"])
