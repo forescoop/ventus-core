@@ -34,11 +34,11 @@ public struct ForecastDaylightSummary: View {
                     phaseItem(moon)
                     if let moonrise = moon.moonrise {
                         separator
-                        item(symbol: "moonrise.fill", value: moonrise.forecastTime(locale: locale), caption: "Moonrise")
+                        item(symbol: "moonrise.fill", value: moonrise.forecastTime(locale: locale, timeZone: forecast.daylightTimeZone), caption: "Moonrise")
                     }
                     if let moonset = moon.moonset {
                         separator
-                        item(symbol: "moonset.fill", value: moonset.forecastTime(locale: locale), caption: "Moonset")
+                        item(symbol: "moonset.fill", value: moonset.forecastTime(locale: locale, timeZone: forecast.daylightTimeZone), caption: "Moonset")
                     }
                 }
             }
@@ -276,9 +276,11 @@ public struct ForecastWeatherDetails: View {
     private func relativeHumidity(_ value: Int?) -> some View {
         LabeledContent {
             HStack(spacing: 8) {
-                ProgressView(value: Double(min(max(value ?? 0, 0), 100)), total: 100)
-                    .tint(.cyan)
-                    .frame(minWidth: 40, idealWidth: 120, maxWidth: 120)
+                if let value {
+                    ProgressView(value: Double(min(max(value, 0), 100)), total: 100)
+                        .tint(.cyan)
+                        .frame(minWidth: 40, idealWidth: 120, maxWidth: 120)
+                }
                 Text(percent(value)).monospacedDigit().frame(minWidth: 40, alignment: .trailing)
             }
         } label: {
@@ -303,7 +305,7 @@ public struct ForecastWeatherDetails: View {
     }
 
     private func precipitation(for source: Forecast?) -> String {
-        guard let millimeters = source?.precipitation(hh: hour) ?? source?.precipitation1(hh: hour) else { return "—" }
+        guard let millimeters = source?.precipitation(hh: hour) ?? source?.precipitation1(hh: hour) else { return "" }
         let converted = Precipitation(millimeters: millimeters).value(in: precipitationUnit)
         let precision = precipitationUnit == .inches ? 2 : (converted > 0 && converted < 1 ? 1 : 0)
         return "\(converted.formatted(.number.precision(.fractionLength(precision)))) \(precipitationUnit.label)"
@@ -330,21 +332,21 @@ public struct ForecastWeatherDetails: View {
         freezingLevel(for: weather)
     }
     private func freezingLevel(for source: Forecast?) -> String {
-        guard let value = source?.freezingLevelHeightInMeters(hh: hour) else { return "—" }
+        guard let value = source?.freezingLevelHeightInMeters(hh: hour) else { return "" }
         return "\(FreezingLevel(meters: value).value(in: freezingLevelUnit).formatted(.number.precision(.fractionLength(0)))) \(freezingLevelUnit.label)"
     }
     private var pressure: String {
         pressure(for: weather)
     }
     private func pressure(for source: Forecast?) -> String {
-        guard let value = source?.seaLevelPressure(hh: hour) else { return "—" }
+        guard let value = source?.seaLevelPressure(hh: hour) else { return "" }
         let precision = pressureUnit == .inchesOfMercury ? 2 : 0
         return "\(AtmosphericPressure(hectopascals: value).value(in: pressureUnit).forecastFormatted(precision: precision)) \(pressureUnit.label)"
     }
     private func waveHeightText(_ height: Double) -> String {
         "\(WaveHeight(meters: height).value(in: waveHeightUnit).formatted(.number.precision(.fractionLength(1)))) \(waveHeightUnit.label)"
     }
-    private func percent(_ value: Int?) -> String { value.map { "\($0)%" } ?? "—" }
+    private func percent(_ value: Int?) -> String { value.map { "\($0)%" } ?? "" }
 
     private func sourceRows(value: @escaping (SpotForecast) -> String) -> some View {
         ForecastModelSourceRows(

@@ -81,13 +81,13 @@ public struct ForecastWindDetails: View {
                     }
                     .buttonStyle(.plain)
                 } else {
-                    Text("—")
+                    Text("")
                 }
             } label: {
                 Label("Wind direction", systemImage: "location.north.line")
             }
             ForecastModelSourceRows(forecasts: modelForecasts, modelNamesByID: modelNamesByID, isEnabled: isModelComparisonEnabled) {
-                $0.forecast?.windDirection(hh: hour).map(windDirectionText) ?? "—"
+                $0.forecast?.windDirection(hh: hour).map(windDirectionText) ?? ""
             }
 
             if let windChill = weather?.windChill(hh: hour) {
@@ -103,7 +103,7 @@ public struct ForecastWindDetails: View {
                 }
                 .accessibilityLabel("Wind chill")
                 ForecastModelSourceRows(forecasts: modelForecasts, modelNamesByID: modelNamesByID, isEnabled: isModelComparisonEnabled) {
-                    $0.forecast?.windChill(hh: hour).map(windChillText) ?? "—"
+                    $0.forecast?.windChill(hh: hour).map(windChillText) ?? ""
                 }
             }
         }
@@ -115,7 +115,7 @@ public struct ForecastWindDetails: View {
     private var weather: Forecast? { forecast.forecast }
 
     private func windSpeed(_ knots: Double?) -> String {
-        guard let knots, let value = Knots(knots).value(in: windSpeedUnit) else { return "—" }
+        guard let knots, let value = Knots(knots).value(in: windSpeedUnit) else { return "" }
         return "\(value.forecastFormatted(precision: windSpeedUnit.displayPrecision)) \(windSpeedUnit.label)"
     }
 

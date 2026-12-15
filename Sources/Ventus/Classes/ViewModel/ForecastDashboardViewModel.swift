@@ -7,6 +7,7 @@ import Foundation
 public final class ForecastDashboardViewModel: ObservableObject {
     @Published var forecast: SpotForecast?
     @Published var coordinateLocationName: String?
+    @Published var coordinateLocationRegion: String?
     @Published var lastUpdatedAt: Date?
     @Published var errorMessage: String?
     @Published var isLoading = false
@@ -113,6 +114,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
             .publisher(for: ForecastPrecipitationPreferences.didChange)
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.reblendDisplayedForecast() }
+        Task { [weak self] in await self?.refreshSavedPlaceRegions() }
     }
 
     private var precipitationPreferenceObserver: AnyCancellable?
@@ -254,6 +256,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
         selectedHour = nil
         forecast = nil
         coordinateLocationName = nil
+        coordinateLocationRegion = nil
         errorMessage = nil
         severeWeatherAlert = nil
         recentForecasts.removeAll()
@@ -321,7 +324,12 @@ public final class ForecastDashboardViewModel: ObservableObject {
         forecast = restored
         displayedModelForecasts = recent.modelForecasts
         coordinateLocationName = recent.coordinateLocationName
+        coordinateLocationRegion = nil
         displayedForecastSpotID = spotID
+        if recent.coordinateLocationName != nil, let coordinate = restored.location?.coordinate {
+            let generation = loadGeneration
+            Task { [weak self] in await self?.resolveCoordinateRegion(coordinate, generation: generation) }
+        }
         if let spotID {
             modelIDsBySpot[spotID] = recent.availableModelIDs
             selectedModelIDsBySpot[spotID] = recent.selectedModelIDs
@@ -343,6 +351,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
         let sources = modelForecasts.isEmpty ? [forecast] : modelForecasts
         self.forecast = (try? SpotForecast.blended(sources)) ?? forecast
         coordinateLocationName = nil
+        coordinateLocationRegion = nil
         errorMessage = nil
         isLoading = false
         displayedForecastSpotID = spotID
@@ -467,6 +476,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
         isLoading = true
         errorMessage = nil
         coordinateLocationName = locationName
+        coordinateLocationRegion = nil
         displayedForecastSpotID = nil
         defer {
             if generation == loadGeneration {
@@ -512,12 +522,28 @@ public final class ForecastDashboardViewModel: ObservableObject {
             }
             persistWidgetSnapshot(savingForecastCache: true)
             analytics.log(.coordinateLocationSelected)
+            await resolveCoordinateRegion(coordinate, generation: generation)
         } catch {
             guard !Task.isCancelled, !(error is CancellationError) else { return }
             errorMessage = forecastErrorMessage(for: error)
             analytics.log(.forecastLoadFailed(spotID: "coordinate", reason: "\(error)"))
             analytics.recordError(error)
         }
+    }
+
+    func refreshSavedPlaceRegions() async {
+        guard await PlaceRegionResolver.refreshSavedRegions(in: savedMapLocationStore) else { return }
+        savedMapLocations = savedMapLocationStore.load()
+    }
+
+    private func resolveCoordinateRegion(_ coordinate: CLLocationCoordinate2D, generation: Int) async {
+        let saved = savedMapLocations.first {
+            abs($0.latitude - coordinate.latitude) < 0.01 && abs($0.longitude - coordinate.longitude) < 0.01
+        }
+        if let saved, !ForecastLocationSubtitle.needsRegion(saved) { return }
+        guard let region = await PlaceRegionResolver.region(for: coordinate), generation == loadGeneration else { return }
+        coordinateLocationRegion = region
+        if saved != nil { await refreshSavedPlaceRegions() }
     }
 
     func forecastErrorMessage(for error: Error) -> String {

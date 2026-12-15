@@ -43,7 +43,7 @@ enum class WindSpeedUnit(private val symbol: String) {
 private val knotsLabels = mapOf("de" to "Knoten", "es" to "nudos", "fr" to "nœuds", "pt" to "nós")
 
 fun formatDashboardWindSpeed(knots: Double?, unit: WindSpeedUnit, locale: Locale = Locale.getDefault()): String {
-    if (knots == null) return "—"
+    if (knots == null) return ""
     val precision = if (unit == WindSpeedUnit.BEAUFORT) 0 else 1
     return "${String.format(locale, "%.${precision}f", Knots(knots).value(unit))} ${unit.label(locale)}"
 }

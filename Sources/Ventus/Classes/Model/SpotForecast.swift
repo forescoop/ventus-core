@@ -458,7 +458,8 @@ private extension SpotForecast {
 
     var realCurrentHourInt: Int {
         let date = Date()
-        let calendar = Calendar.current
+        var calendar = Calendar.current
+        calendar.timeZone = daylightTimeZone
         let hour = calendar.component(.hour, from: date)
         return hour
     }

@@ -94,6 +94,9 @@ public struct ForecastHourSelector: View {
             .fontWeight(selection == currentHour ? .bold : .regular)
             .fixedSize(horizontal: false, vertical: true)
 #endif
+            Text(forecast.daylightTimeZone.forecastZoneLabel())
+                .font(.caption2.weight(.medium).monospacedDigit())
+                .foregroundStyle(.secondary)
 
             Spacer()
 

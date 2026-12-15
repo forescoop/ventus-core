@@ -55,4 +55,11 @@ final class ForecastTimeFormatTests: XCTestCase {
         XCTAssertEqual(text(afternoon, .time, "en_US", timeZone: buenosAires), "11:05 AM")
         XCTAssertEqual(text(afternoon, .compactHour, "de_DE", timeZone: buenosAires), "11h")
     }
+
+    func testZoneLabelIsAShortGMTOffset() throws {
+        XCTAssertEqual(ForecastTimeFormat.zoneLabel(utc, at: afternoon), "GMT")
+        XCTAssertEqual(ForecastTimeFormat.zoneLabel(try XCTUnwrap(TimeZone(identifier: "America/Argentina/Ushuaia")), at: afternoon), "GMT-3")
+        XCTAssertEqual(ForecastTimeFormat.zoneLabel(try XCTUnwrap(TimeZone(identifier: "Asia/Kolkata")), at: afternoon), "GMT+5:30")
+        XCTAssertEqual(ForecastTimeFormat.zoneLabel(try XCTUnwrap(TimeZone(identifier: "Europe/Madrid")), at: afternoon), "GMT+2")
+    }
 }

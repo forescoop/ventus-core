@@ -71,7 +71,7 @@ public struct ForecastModelSourceRows: View {
             isEnabled: true
         ) { source in
             let hour = source.currentForecastHour
-            guard let value = source.forecast?.windSpeed(hh: hour) else { return "—" }
+            guard let value = source.forecast?.windSpeed(hh: hour) else { return "" }
             return "\(value.forecastFormatted()) kn"
         }
         .padding()
