@@ -134,7 +134,7 @@ public struct WatchForecastView: View {
                     NavigationLink(value: WatchDestination.hours) {
                         Label(hourTitle(forecast, hour: hour), systemImage: "clock")
                             .lineLimit(1)
-                            .minimumScaleFactor(0.7)
+                            .minimumScaleFactor(0.5)
                     }
                     NavigationLink(value: WatchDestination.days) {
                         Label("Days", systemImage: "calendar")
@@ -147,7 +147,11 @@ public struct WatchForecastView: View {
                    let sunset = forecast.sunsetText(on: forecast.forecastDate(hour: hour) ?? .now, locale: language) {
                     HStack(spacing: 14) {
                         Label(sunrise, systemImage: "sunrise.fill")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
                         Label(sunset, systemImage: "sunset.fill")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
                     }
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
@@ -397,7 +401,6 @@ public struct WatchForecastView: View {
     }
 
     private func regionText(for forecast: SpotForecast) -> String? {
-        guard forecast.asCurrentLocation?.isEmpty != false else { return nil }
         let text = ForecastLocationSubtitle.text(
             spotID: selectedSpotID,
             savedLocations: [],
