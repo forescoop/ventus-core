@@ -10,12 +10,16 @@ package org.forescoop.ventus.ui.common
 import java.util.Locale
 import kotlin.math.roundToInt
 
-enum class WindSpeedUnit(val label: String) {
+enum class WindSpeedUnit(private val symbol: String) {
     KNOTS("knots"),
     METERS_PER_SECOND("m/s"),
     KILOMETERS_PER_HOUR("km/h"),
     MILES_PER_HOUR("mph"),
     BEAUFORT("Bft");
+
+    val label: String get() = label(Locale.getDefault())
+
+    fun label(locale: Locale): String = if (this == KNOTS) knotsLabels[locale.language] ?: symbol else symbol
 
     fun next(): WindSpeedUnit {
         val all = entries
@@ -36,14 +40,16 @@ enum class WindSpeedUnit(val label: String) {
     }
 }
 
+private val knotsLabels = mapOf("de" to "Knoten", "es" to "nudos", "fr" to "nœuds", "pt" to "nós")
+
 fun formatDashboardWindSpeed(knots: Double?, unit: WindSpeedUnit, locale: Locale = Locale.getDefault()): String {
     if (knots == null) return "—"
     val precision = if (unit == WindSpeedUnit.BEAUFORT) 0 else 1
-    return "${String.format(locale, "%.${precision}f", Knots(knots).value(unit))} ${unit.label}"
+    return "${String.format(locale, "%.${precision}f", Knots(knots).value(unit))} ${unit.label(locale)}"
 }
 
 fun formatWindSpeed(knots: Double, unit: WindSpeedUnit, locale: Locale = Locale.getDefault()): String =
-    String.format(locale, "%.0f %s", Knots(knots).value(unit), unit.label)
+    String.format(locale, "%.0f %s", Knots(knots).value(unit), unit.label(locale))
 
 fun formatPressure(hectopascals: Double, unit: PressureUnit, locale: Locale = Locale.getDefault()): String {
     val precision = if (unit == PressureUnit.INCHES_OF_MERCURY) 2 else 0

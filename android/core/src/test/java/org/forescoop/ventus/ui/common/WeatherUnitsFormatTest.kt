@@ -17,6 +17,15 @@ class WeatherUnitsFormatTest {
     }
 
     @Test
+    fun knotsLabelFollowsLanguage() {
+        assertEquals("13 Knoten", formatWindSpeed(13.0, WindSpeedUnit.KNOTS, Locale.GERMANY))
+        assertEquals("13 nudos", formatWindSpeed(13.0, WindSpeedUnit.KNOTS, Locale.forLanguageTag("es-419")))
+        assertEquals("13 nœuds", formatWindSpeed(13.0, WindSpeedUnit.KNOTS, Locale.FRANCE))
+        assertEquals("13 nós", formatWindSpeed(13.0, WindSpeedUnit.KNOTS, Locale.forLanguageTag("pt-BR")))
+        assertEquals("km/h", WindSpeedUnit.KILOMETERS_PER_HOUR.label(Locale.GERMANY))
+    }
+
+    @Test
     fun pressureConvertsFromHectopascals() {
         assertEquals("1012 hPa", formatPressure(1012.0, PressureUnit.HECTOPASCALS, locale))
         assertEquals("29.88 inHg", formatPressure(1012.0, PressureUnit.INCHES_OF_MERCURY, locale))
