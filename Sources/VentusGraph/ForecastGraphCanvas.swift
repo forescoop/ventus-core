@@ -137,15 +137,17 @@ public struct ForecastGraphCanvas: View {
                     inspector
                 }
             }
-            .overlay(alignment: .topTrailing) {
+            .overlay(alignment: .topLeading) {
                 Text(ForecastTimeFormat.zoneLabel(timeZone, at: startDate))
                     .font(.caption2.weight(.medium).monospacedDigit())
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize()
                     .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(.background.opacity(0.85), in: Capsule())
-                    .padding(.trailing, 6)
-                    .padding(.top, 1)
+                    .frame(height: 18)
+                    .background(.background, in: Capsule())
+                    .padding(.leading, 2)
+                    .padding(.top, 18)
                     .allowsHitTesting(false)
             }
             .scrollPosition($scrollPosition)
@@ -460,10 +462,12 @@ public struct ForecastGraphCanvas: View {
             day = next
         }
 
+        let selectedX = samples.first { $0.id == selectedID }.map { x(for: $0.date) }
         var hour = calendar.dateInterval(of: .hour, for: startDate)?.start ?? startDate
         while hour <= endDate {
             let component = calendar.component(.hour, from: hour)
-            if hour >= startDate, component % 3 == 0 {
+            let isUnderSelection = selectedX.map { abs(x(for: hour) - $0) < 32 } ?? false
+            if hour >= startDate, component % 3 == 0, !isUnderSelection {
                 context.draw(
                     Text(hourLabel(for: hour)).font(.caption2.monospacedDigit()).foregroundStyle(.secondary),
                     at: CGPoint(x: x(for: hour), y: 27)
