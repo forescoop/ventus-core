@@ -72,21 +72,21 @@ public struct ForecastGraphView: View {
                 let date = source.forecastDate(hour: hour)
                     ?? Calendar.current.date(byAdding: .hour, value: offset, to: Calendar.current.startOfDay(for: .now))
                     ?? .now
-                let windKnots = source.forecast?.windSpeed(hh: hour) ?? 0
+                let windKnots = source.forecast?.windSpeed(hh: hour)
                 let gustKnots = source.forecast?.windGustsKnots(hh: hour) ?? windKnots
                 let waveMeters = source.forecast?.waveHeight(hh: hour)
                 let wave: Double? = waveMeters.map { WaveHeight(meters: $0).value(in: waveHeightUnit) }
                 return ForecastGraphPoint(
                     id: hour,
                     date: date,
-                    wind: Knots(windKnots).value(in: windSpeedUnit) ?? windKnots,
-                    gust: Knots(gustKnots).value(in: windSpeedUnit) ?? gustKnots,
+                    wind: windKnots.map { Knots($0).value(in: windSpeedUnit) ?? $0 },
+                    gust: gustKnots.map { Knots($0).value(in: windSpeedUnit) ?? $0 },
                     direction: source.forecast?.windDirection(hh: hour),
-                    cloudCover: Double(source.forecast?.cloudCoverTotal(hh: hour) ?? 0),
-                    humidity: Double(source.forecast?.relativeHumidity(hh: hour) ?? 0),
-                    pressure: source.forecast?.seaLevelPressure(hh: hour) ?? 0,
-                    temperature: Temperature(celsius: source.forecast?.temperatureReal(hh: hour) ?? source.forecast?.temperature(hh: hour) ?? 0).value(in: temperatureUnit),
-                    precipitation: source.forecast?.precipitation1(hh: hour) ?? source.forecast?.precipitation(hh: hour) ?? 0,
+                    cloudCover: source.forecast?.cloudCoverTotal(hh: hour).map(Double.init),
+                    humidity: source.forecast?.relativeHumidity(hh: hour).map(Double.init),
+                    pressure: source.forecast?.seaLevelPressure(hh: hour),
+                    temperature: (source.forecast?.temperatureReal(hh: hour) ?? source.forecast?.temperature(hh: hour)).map { Temperature(celsius: $0).value(in: temperatureUnit) },
+                    precipitation: source.forecast?.precipitation1(hh: hour) ?? source.forecast?.precipitation(hh: hour),
                     wave: wave,
                     cloudCoverLow: source.forecast?.cloudCoverLow(hh: hour).map(Double.init),
                     cloudCoverMid: source.forecast?.cloudCoverMid(hh: hour).map(Double.init),
@@ -101,14 +101,14 @@ public struct ForecastGraphView: View {
                 ForecastGraphPoint(
                     id: "sun:\(symbolName):\(previous.id):\(next.id)",
                     date: eventDate,
-                    wind: average(previous.wind, next.wind),
-                    gust: average(previous.gust, next.gust),
+                    wind: averageOptional(previous.wind, next.wind),
+                    gust: averageOptional(previous.gust, next.gust),
                     direction: averageOptional(previous.direction, next.direction),
-                    cloudCover: average(previous.cloudCover, next.cloudCover),
-                    humidity: average(previous.humidity, next.humidity),
-                    pressure: average(previous.pressure, next.pressure),
-                    temperature: average(previous.temperature, next.temperature),
-                    precipitation: average(previous.precipitation, next.precipitation),
+                    cloudCover: averageOptional(previous.cloudCover, next.cloudCover),
+                    humidity: averageOptional(previous.humidity, next.humidity),
+                    pressure: averageOptional(previous.pressure, next.pressure),
+                    temperature: averageOptional(previous.temperature, next.temperature),
+                    precipitation: averageOptional(previous.precipitation, next.precipitation),
                     wave: averageOptional(previous.wave, next.wave)
                 )
             }
@@ -162,8 +162,6 @@ public struct ForecastGraphView: View {
             }
             .sorted { $0.value < $1.value }
     }
-
-    private func average(_ a: Double, _ b: Double) -> Double { (a + b) / 2 }
 
     private func averageOptional(_ a: Double?, _ b: Double?) -> Double? {
         switch (a, b) {
@@ -237,7 +235,10 @@ private struct GraphPointsSignature: Equatable {
     let values: [Double]
 
     init(_ points: [ForecastGraphPoint]) {
-        values = points.flatMap { [$0.date.timeIntervalSince1970, $0.wind, $0.gust, $0.temperature, $0.precipitation, $0.cloudCover, $0.humidity, $0.pressure, $0.wave ?? -1] }
+        values = points.flatMap { point -> [Double] in
+            let optionals: [Double?] = [point.wind, point.gust, point.temperature, point.precipitation, point.cloudCover, point.humidity, point.pressure, point.wave]
+            return [point.date.timeIntervalSince1970] + optionals.map { $0 ?? -.greatestFiniteMagnitude }
+        }
     }
 }
 
@@ -259,10 +260,9 @@ private struct AnimatedGraphPoints<Content: View>: View, Animatable {
     private var blended: [ForecastGraphPoint] {
         let old = Dictionary(from.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let t = progress
-        func mix(_ a: Double, _ b: Double) -> Double { a + (b - a) * t }
         func mix(_ a: Double?, _ b: Double?) -> Double? {
             guard let a, let b else { return b }
-            return mix(a, b)
+            return a + (b - a) * t
         }
         return to.map { point in
             guard let start = old[point.id] else { return point }

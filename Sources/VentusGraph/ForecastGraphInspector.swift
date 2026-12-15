@@ -25,7 +25,7 @@ struct ForecastGraphInspector: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
             HStack(alignment: .center) {
-                Text(number(point.temperature, digits: 0) + temperatureUnitLabel)
+                Text(point.temperature.map { number($0, digits: 0) + temperatureUnitLabel } ?? "")
                     .font(.system(size: 30, weight: .semibold).monospacedDigit())
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -55,7 +55,7 @@ struct ForecastGraphInspector: View {
     }
 
     private var rowLayers: [ForecastGraphLayer] {
-        layers.filter { $0 != .temperature && ($0 != .wave || point.wave != nil) }
+        layers.filter { $0 != .temperature }
     }
 
     private func row(_ layer: ForecastGraphLayer) -> some View {
@@ -76,15 +76,17 @@ struct ForecastGraphInspector: View {
 
     @ViewBuilder private func value(for layer: ForecastGraphLayer) -> some View {
         switch layer {
-        case .wind: Text(verbatim: "\(number(point.wind, digits: 0)) \(windUnitLabel)")
-        case .gusts: Text(verbatim: "\(number(point.gust, digits: 0)) \(windUnitLabel)")
-        case .cloud: Text(verbatim: "\(number(point.cloudCover, digits: 0))%")
-        case .humidity: Text(verbatim: "\(number(point.humidity, digits: 0))%")
-        case .pressure: Text(verbatim: point.pressure > 0 ? "\(number(pressureFromHectopascals(point.pressure), digits: pressureFractionDigits)) \(pressureUnitLabel)" : "—")
-        case .temperature: Text(verbatim: number(point.temperature, digits: 0) + temperatureUnitLabel)
+        case .wind: Text(verbatim: point.wind.map { "\(number($0, digits: 0)) \(windUnitLabel)" } ?? "")
+        case .gusts: Text(verbatim: point.gust.map { "\(number($0, digits: 0)) \(windUnitLabel)" } ?? "")
+        case .cloud: Text(verbatim: point.cloudCover.map { "\(number($0, digits: 0))%" } ?? "")
+        case .humidity: Text(verbatim: point.humidity.map { "\(number($0, digits: 0))%" } ?? "")
+        case .pressure: Text(verbatim: point.pressure.flatMap { $0 > 0 ? "\(number(pressureFromHectopascals($0), digits: pressureFractionDigits)) \(pressureUnitLabel)" : nil } ?? "")
+        case .temperature: Text(verbatim: point.temperature.map { number($0, digits: 0) + temperatureUnitLabel } ?? "")
         case .rain:
-            let rain = precipitationFromMillimeters(point.precipitation)
-            Text(verbatim: "\(number(rain, digits: rain > 0 && rain < 10 ? precipitationFractionDigits : 0)) \(precipitationUnitLabel)")
+            Text(verbatim: point.precipitation.map { millimeters in
+                let rain = precipitationFromMillimeters(millimeters)
+                return "\(number(rain, digits: rain > 0 && rain < 10 ? precipitationFractionDigits : 0)) \(precipitationUnitLabel)"
+            } ?? "")
         case .direction:
             if let direction = point.direction {
                 HStack(spacing: 4) {
@@ -92,9 +94,9 @@ struct ForecastGraphInspector: View {
                     Text(verbatim: Self.cardinal(for: direction))
                 }
             } else {
-                Text(verbatim: "—")
+                Text(verbatim: "")
             }
-        case .wave: Text(verbatim: point.wave.map { "\(number($0, digits: 1)) \(waveUnitLabel)" } ?? "—")
+        case .wave: Text(verbatim: point.wave.map { "\(number($0, digits: 1)) \(waveUnitLabel)" } ?? "")
         }
     }
 
@@ -117,9 +119,9 @@ struct ForecastGraphInspector: View {
     }
 
     private var weatherSymbol: String {
-        if point.precipitation >= 0.3 { return "cloud.rain.fill" }
-        if point.cloudCover >= 75 { return "cloud.fill" }
-        if point.cloudCover >= 30 { return point.isNight ? "cloud.moon.fill" : "cloud.sun.fill" }
+        if (point.precipitation ?? 0) >= 0.3 { return "cloud.rain.fill" }
+        if (point.cloudCover ?? 0) >= 75 { return "cloud.fill" }
+        if (point.cloudCover ?? 0) >= 30 { return point.isNight ? "cloud.moon.fill" : "cloud.sun.fill" }
         return point.isNight ? "moon.stars.fill" : "sun.max.fill"
     }
 

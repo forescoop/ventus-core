@@ -11,21 +11,21 @@ import Foundation
 public struct ForecastGraphPoint: Identifiable, Sendable {
     public let id: String
     public let date: Date
-    public let wind: Double
-    public let gust: Double
+    public let wind: Double?
+    public let gust: Double?
     public let direction: Double?
-    public let cloudCover: Double
-    public let humidity: Double
-    public let pressure: Double
-    public let temperature: Double
-    public let precipitation: Double
+    public let cloudCover: Double?
+    public let humidity: Double?
+    public let pressure: Double?
+    public let temperature: Double?
+    public let precipitation: Double?
     public let wave: Double?
     public let cloudCoverLow: Double?
     public let cloudCoverMid: Double?
     public let cloudCoverHigh: Double?
     public let isNight: Bool
 
-    public init(id: String, date: Date, wind: Double, gust: Double, direction: Double?, cloudCover: Double, humidity: Double, pressure: Double, temperature: Double, precipitation: Double, wave: Double? = nil, cloudCoverLow: Double? = nil, cloudCoverMid: Double? = nil, cloudCoverHigh: Double? = nil, isNight: Bool = false) {
+    public init(id: String, date: Date, wind: Double?, gust: Double?, direction: Double?, cloudCover: Double?, humidity: Double?, pressure: Double?, temperature: Double?, precipitation: Double?, wave: Double? = nil, cloudCoverLow: Double? = nil, cloudCoverMid: Double? = nil, cloudCoverHigh: Double? = nil, isNight: Bool = false) {
         self.id = id
         self.date = date
         self.wind = wind
@@ -41,6 +41,21 @@ public struct ForecastGraphPoint: Identifiable, Sendable {
         self.cloudCoverMid = cloudCoverMid
         self.cloudCoverHigh = cloudCoverHigh
         self.isNight = isNight
+    }
+
+    public static func runs(_ values: [Double?]) -> [Range<Int>] {
+        var runs = [Range<Int>]()
+        var start: Int?
+        for (index, value) in values.enumerated() {
+            if value != nil {
+                if start == nil { start = index }
+            } else if let first = start {
+                runs.append(first..<index)
+                start = nil
+            }
+        }
+        if let first = start { runs.append(first..<values.count) }
+        return runs
     }
 
     public var isAstronomyEvent: Bool {
