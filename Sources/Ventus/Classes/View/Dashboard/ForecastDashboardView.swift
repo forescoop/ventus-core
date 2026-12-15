@@ -648,7 +648,7 @@ public struct ForecastDashboardView: View {
     private func locationContextHeader(for forecast: SpotForecast) -> some View {
         ForecastContextHeader(
             title: forecast.locationDisplayName(coordinateLocationName: coordinateLocationName),
-            subtitle: forecast.contextSubtitle(spotID: displayedForecastSpotID, savedLocations: savedMapLocations, isCoordinateForecast: coordinateLocationName != nil, locationName: coordinateLocationName),
+            subtitle: forecast.contextSubtitle(spotID: displayedForecastSpotID, savedLocations: savedMapLocations, isCoordinateForecast: coordinateLocationName != nil, locationName: coordinateLocationName, resolvedRegion: viewModel.coordinateLocationRegion),
             lastUpdatedAt: lastUpdatedAt,
             isCompact: isCompactHeight,
             isUpdating: isLoading,
@@ -665,7 +665,7 @@ public struct ForecastDashboardView: View {
     private func inlineLocationHeader(for forecast: SpotForecast) -> some View {
         ForecastContextHeader(
             title: forecast.locationDisplayName(coordinateLocationName: coordinateLocationName),
-            subtitle: forecast.contextSubtitle(spotID: displayedForecastSpotID, savedLocations: savedMapLocations, isCoordinateForecast: coordinateLocationName != nil, locationName: coordinateLocationName),
+            subtitle: forecast.contextSubtitle(spotID: displayedForecastSpotID, savedLocations: savedMapLocations, isCoordinateForecast: coordinateLocationName != nil, locationName: coordinateLocationName, resolvedRegion: viewModel.coordinateLocationRegion),
             lastUpdatedAt: lastUpdatedAt,
             isCompact: true,
             isInline: true,

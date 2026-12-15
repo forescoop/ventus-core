@@ -8,7 +8,8 @@ public enum ForecastLocationSubtitle {
         countryName: String?,
         coordinate: CLLocationCoordinate2D?,
         isCoordinateForecast: Bool,
-        locationName: String? = nil
+        locationName: String? = nil,
+        resolvedRegion: String? = nil
     ) -> String {
         if let spotID {
             let saved = savedLocations.first { $0.spotID == spotID }
@@ -20,6 +21,7 @@ public enum ForecastLocationSubtitle {
             return description
         }
         if let country = nonEmpty(countryName) { return country }
+        if let region = nonEmpty(resolvedRegion) { return region }
         guard isCoordinateForecast, let coordinate else { return "" }
         return "\(coordinate.latitude.formatted(.number.precision(.fractionLength(4)))), \(coordinate.longitude.formatted(.number.precision(.fractionLength(4))))"
     }
@@ -40,6 +42,22 @@ public enum ForecastLocationSubtitle {
                 && abs($0.latitude - coordinate.latitude) < 0.1
                 && abs($0.longitude - coordinate.longitude) < 0.1
         }
+    }
+
+    public static func needsRegion(_ location: SavedMapLocation) -> Bool {
+        guard location.spotID == nil else { return false }
+        guard let description = nonEmpty(location.placeDescription) else { return true }
+        return description.contains(where: \.isNumber)
+    }
+
+    public static func withRegion(_ region: String, for location: SavedMapLocation) -> SavedMapLocation {
+        SavedMapLocation(
+            id: location.id,
+            name: location.name,
+            coordinate: location.coordinate,
+            spotID: location.spotID,
+            placeDescription: region
+        )
     }
 
     private static func nonEmpty(_ text: String?) -> String? {
