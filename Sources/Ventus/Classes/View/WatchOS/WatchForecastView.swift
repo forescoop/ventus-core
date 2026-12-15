@@ -118,13 +118,23 @@ public struct WatchForecastView: View {
                 }
                 .font(.caption)
 
-                Text(forecast.asCurrentLocation.flatMap { $0.isEmpty ? nil : $0 } ?? selectedLocation?.name ?? "Forecast")
-                    .font(.headline)
-                    .lineLimit(1)
+                VStack(spacing: 0) {
+                    Text(forecast.asCurrentLocation.flatMap { $0.isEmpty ? nil : $0 } ?? selectedLocation?.name ?? "Forecast")
+                        .font(.headline)
+                        .lineLimit(1)
+                    if let region = regionText(for: forecast) {
+                        Text(region)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
 
                 HStack(spacing: 10) {
                     NavigationLink(value: WatchDestination.hours) {
                         Label(hourTitle(forecast, hour: hour), systemImage: "clock")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                     }
                     NavigationLink(value: WatchDestination.days) {
                         Label("Days", systemImage: "calendar")
@@ -386,6 +396,18 @@ public struct WatchForecastView: View {
         appLanguage.locale ?? locale
     }
 
+    private func regionText(for forecast: SpotForecast) -> String? {
+        guard forecast.asCurrentLocation?.isEmpty != false else { return nil }
+        let text = ForecastLocationSubtitle.text(
+            spotID: selectedSpotID,
+            savedLocations: [],
+            countryName: selectedLocation?.region ?? forecast.countryName,
+            coordinate: nil,
+            isCoordinateForecast: false
+        )
+        return text.isEmpty ? nil : text
+    }
+
     private func hourTitle(_ forecast: SpotForecast, hour: String?) -> String {
         guard let hour, let date = forecast.forecastDate(hour: hour) else { return "Select hour" }
         return WatchForecastFormatting.hour(date, timeZone: forecast.timezone ?? .current, locale: language)
@@ -428,6 +450,7 @@ public struct WatchForecastView: View {
                             .font(.system(size: 9, weight: .medium))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.6)
                         Image(systemName: forecast.weatherSymbolName(hour: hour))
                             .font(.caption)
                         Text(temperature(forecast.forecast?.temperatureReal(hh: hour) ?? forecast.forecast?.temperature(hh: hour)))

@@ -20,6 +20,8 @@ struct WatchForecastHourCell: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 5) {
                 Text(hourTitle)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 Spacer(minLength: 0)
                 ForEach(forecast.weatherSymbolNames(hour: hour), id: \.self) {
                     Image(systemName: $0).foregroundStyle(.secondary)
