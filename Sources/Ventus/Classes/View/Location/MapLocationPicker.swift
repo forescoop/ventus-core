@@ -45,7 +45,8 @@ public struct MapLocationPicker: View {
     @Environment(\.dismiss) private var dismiss
     @State private var selectedCoordinate: CLLocationCoordinate2D?
     @State private var position: MapCameraPosition = .automatic
-    @State private var displayStyle: MapDisplayStyle = .outdoors
+    /// Remembered across launches (#471); an unknown stored value falls back to Outdoors.
+    @AppStorage("map.style") private var displayStyle: MapDisplayStyle = .outdoors
 
     public init(
         initialCoordinate: CLLocationCoordinate2D? = nil,
