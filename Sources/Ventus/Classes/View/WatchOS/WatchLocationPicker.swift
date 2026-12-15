@@ -4,6 +4,7 @@ import SwiftUI
 struct WatchLocation: Codable, Identifiable, Hashable {
     let spotID: String
     let name: String
+    var region: String?
     var id: String { spotID }
 }
 
@@ -97,7 +98,7 @@ private struct WatchPlaceSearchView: View {
                 Section("Results") {
                     ForEach(results, id: \.id) { place in
                         Button {
-                            add(WatchLocation(spotID: place.id, name: place.name))
+                            add(WatchLocation(spotID: place.id, name: place.name, region: place.subtitle))
                             dismiss()
                         } label: {
                             VStack(alignment: .leading) {

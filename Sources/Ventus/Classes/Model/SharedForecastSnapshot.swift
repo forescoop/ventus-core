@@ -18,18 +18,20 @@ public struct SharedForecastSnapshot: Codable, Sendable {
         public let temperature: String
         public let date: Date?
         public let timeStyle: String?
+        public let timeZone: String?
 
-        public init(label: String, symbolName: String, temperature: String, date: Date? = nil, timeStyle: ForecastTimeStyle? = nil) {
+        public init(label: String, symbolName: String, temperature: String, date: Date? = nil, timeStyle: ForecastTimeStyle? = nil, timeZone: TimeZone? = nil) {
             self.label = label
             self.symbolName = symbolName
             self.temperature = temperature
             self.date = date
             self.timeStyle = timeStyle?.rawValue
+            self.timeZone = timeZone?.identifier
         }
 
         public var displayLabel: String {
             guard let date, let style = timeStyle.flatMap(ForecastTimeStyle.init(rawValue:)) else { return label }
-            return date.forecastTime(style)
+            return date.forecastTime(style, timeZone: timeZone.flatMap(TimeZone.init(identifier:)) ?? .current)
         }
     }
 
@@ -210,6 +212,7 @@ public extension SharedForecastSnapshot {
 
     private static func hourlyForecast(for forecast: SpotForecast, currentHour: String?, unit: TemperatureUnit, gridHourStepStore: GridHourStepStoring) -> [Hour] {
         let currentOffset = Int(currentHour ?? "") ?? 0
+        let timeZone = forecast.daylightTimeZone
         let items = forecast.steppedForecastHours(anchorHour: currentHour, step: gridHourStepStore.load())
             .compactMap { hour -> (hour: String, offset: Int)? in Int(hour).map { (hour, $0) } }
             .filter { $0.offset >= currentOffset }
@@ -218,7 +221,7 @@ public extension SharedForecastSnapshot {
             .map { item -> (date: Date, celsius: Double, hour: Hour) in
                 let date = forecast.forecastDate(hour: item.hour) ?? .now
                 let isNow = item.hour == currentHour
-                let label = isNow ? "now".localized : date.forecastTime(.compactHour)
+                let label = isNow ? "now".localized : date.forecastTime(.compactHour, timeZone: timeZone)
                 let celsius = forecast.forecast?.temperatureReal(hh: item.hour) ?? forecast.forecast?.temperature(hh: item.hour) ?? 0
                 return (
                     date: date,
@@ -228,7 +231,8 @@ public extension SharedForecastSnapshot {
                         symbolName: forecast.widgetWeatherSymbolName(hour: item.hour),
                         temperature: temperatureText(celsius, unit: unit),
                         date: isNow ? nil : date,
-                        timeStyle: isNow ? nil : .compactHour
+                        timeStyle: isNow ? nil : .compactHour,
+                        timeZone: timeZone
                     )
                 )
             }
@@ -237,14 +241,15 @@ public extension SharedForecastSnapshot {
             date: { $0.date },
             make: { previous, next, eventDate, symbolName in
                 let celsius = (previous.celsius + next.celsius) / 2
-                let label = eventDate.forecastTime(.compactTime)
-                return (date: eventDate, celsius: celsius, hour: Hour(label: label, symbolName: symbolName, temperature: temperatureText(celsius, unit: unit), date: eventDate, timeStyle: .compactTime))
+                let label = eventDate.forecastTime(.compactTime, timeZone: timeZone)
+                return (date: eventDate, celsius: celsius, hour: Hour(label: label, symbolName: symbolName, temperature: temperatureText(celsius, unit: unit), date: eventDate, timeStyle: .compactTime, timeZone: timeZone))
             }
         ).map(\.hour)
     }
 
     private static func dailyForecast(for forecast: SpotForecast, temperatureUnit: TemperatureUnit, windSpeedUnit: WindSpeedUnit) -> [Day] {
-        let calendar = Calendar.current
+        var calendar = Calendar.current
+        calendar.timeZone = forecast.daylightTimeZone
         let currentOffset = Int(forecast.currentForecastHour ?? "") ?? 0
         let grouped = Dictionary(grouping: forecast.availableForecastHours) { hour in
             calendar.startOfDay(for: forecast.forecastDate(hour: hour) ?? .now)
@@ -264,7 +269,7 @@ public extension SharedForecastSnapshot {
             let representativeHour = representativeHour(among: hours, forecast: forecast)
             let label = calendar.isDateInToday(date)
                 ? "\("today".localized) \(calendar.component(.day, from: date))"
-                : date.forecastShortWeekdayAndDay()
+                : date.forecastShortWeekdayAndDay(timeZone: calendar.timeZone)
             let icon = forecast.widgetConditionIcon(hours: hours)
             return Day(
                 label: label,

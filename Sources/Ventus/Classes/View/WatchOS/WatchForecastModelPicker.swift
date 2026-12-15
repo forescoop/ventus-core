@@ -59,7 +59,7 @@ struct WatchForecastModelPicker: View {
                 }
             }
         }
-        .navigationTitle("Forecast models")
+        .navigationTitle("Models")
         .onDisappear {
             guard chosen != initial else { return }
             choose(groups.flatMap(\.models).map(\.id).filter(chosen.contains))

@@ -42,6 +42,7 @@ enum ForecastAlertNotificationNarrator {
         hour: String,
         date: Date,
         location: String,
+        timeZone: TimeZone = .current,
         locale: Locale = AppLanguageStore.currentLocale
     ) -> Facts {
         let languageCode = locale.language.languageCode?.identifier ?? "en"
@@ -63,7 +64,7 @@ enum ForecastAlertNotificationNarrator {
             : details
         return Facts(
             location: location,
-            time: date.forecastTime(locale: locale),
+            time: date.forecastTime(locale: locale, timeZone: timeZone),
             languageCode: languageCode,
             conditions: fallbackDetails
         )

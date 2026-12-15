@@ -365,7 +365,8 @@ struct ForecastIntelligenceSnapshot: Hashable, Sendable {
         locale: Locale
     ) -> [DayDetail] {
         guard let source = forecast.forecast else { return [] }
-        let calendar = Calendar.current
+        var calendar = Calendar.current
+        calendar.timeZone = forecast.daylightTimeZone
         let grouped = Dictionary(grouping: hours) { item in
             calendar.startOfDay(for: forecast.forecastDate(hour: item.hour) ?? Date())
         }
@@ -394,7 +395,7 @@ struct ForecastIntelligenceSnapshot: Hashable, Sendable {
             let condition = conditionWord(for: forecast, hour: representativeHour, locale: locale)
             let label = calendar.isDateInToday(day)
                 ? "today".localized(locale: locale)
-                : day.forecastShortWeekday(locale: locale)
+                : day.forecastShortWeekday(locale: locale, timeZone: calendar.timeZone)
 
             return DayDetail(
                 label: label,
@@ -548,11 +549,12 @@ struct ForecastIntelligenceSnapshot: Hashable, Sendable {
         guard let date = forecast.forecastDate(hour: hour) else {
             return String(format: "%02d:00", (Int(hour) ?? 0) % 24)
         }
-        let calendar = Calendar.current
+        var calendar = Calendar.current
+        calendar.timeZone = forecast.daylightTimeZone
         let day = calendar.isDateInToday(date)
             ? "today".localized(locale: locale)
-            : date.forecastShortWeekdayAndDay(locale: locale)
-        return "\(day), \(date.forecastTime(locale: locale))"
+            : date.forecastShortWeekdayAndDay(locale: locale, timeZone: calendar.timeZone)
+        return "\(day), \(date.forecastTime(locale: locale, timeZone: calendar.timeZone))"
     }
 
     private static func temperature(_ celsius: Double, unit: TemperatureUnit, locale: Locale) -> String {
