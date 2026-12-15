@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(OSLog)
+import OSLog
+#endif
 
 public struct CombinedForecastProvider: ForecastProviding {
     public let providers: [any ForecastProviding]
@@ -45,6 +48,13 @@ public struct CombinedForecastProvider: ForecastProviding {
     }
 
     public func modelForecasts(at location: ForecastLocation, modelIDs: [String]) async throws -> [SpotForecast] {
+        try await loadModelForecasts(at: location, modelIDs: modelIDs).forecasts
+    }
+
+    /// Asks each provider for its own models. A provider that fails is left out
+    /// when another one answers; its models come back in `failedModelIDs` so the
+    /// caller doesn't treat the forecast as complete.
+    public func loadModelForecasts(at location: ForecastLocation, modelIDs: [String]) async throws -> ForecastModelLoad {
         var requests = [Int: [String]]()
         for id in modelIDs {
             guard let index = owner(of: id) else { continue }
@@ -64,20 +74,38 @@ public struct CombinedForecastProvider: ForecastProviding {
         }
         var forecasts = [SpotForecast]()
         var firstError: Error?
+        var failedModelIDs = [String]()
         for index in results.keys.sorted() {
             switch results[index] {
             case .success(let values): forecasts.append(contentsOf: values)
-            case .failure(let error): firstError = firstError ?? error
+            case .failure(let error):
+                firstError = firstError ?? error
+                failedModelIDs += requests[index] ?? []
+                Self.log(error, from: providers[index])
             case nil: break
             }
         }
         if forecasts.isEmpty, let firstError { throw firstError }
         let order = Dictionary(modelIDs.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
-        return forecasts.enumerated().sorted { lhs, rhs in
+        let sorted = forecasts.enumerated().sorted { lhs, rhs in
             let left = lhs.element.model.flatMap { order[$0] } ?? Int.max
             let right = rhs.element.model.flatMap { order[$0] } ?? Int.max
             return left == right ? lhs.offset < rhs.offset : left < right
         }.map(\.element)
+        return ForecastModelLoad(forecasts: sorted, failedModelIDs: failedModelIDs)
+    }
+
+#if canImport(OSLog)
+    private static let logger = Logger(subsystem: "org.forescoop.ventus", category: "Forecast")
+#endif
+
+    /// The error's full text can hold the request URL and so the location, so
+    /// only its type, domain and code are public.
+    private static func log(_ error: Error, from provider: any ForecastProviding) {
+#if canImport(OSLog)
+        let nsError = error as NSError
+        logger.error("\(provider.providerName, privacy: .public) failed: \(String(describing: type(of: error)), privacy: .public) \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public) \(String(describing: error), privacy: .private)")
+#endif
     }
 
     public func searchPlaces(_ query: String) async throws -> [ForecastLocation] {

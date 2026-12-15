@@ -50,6 +50,29 @@ final class ForecastModelSelectionTests: XCTestCase {
         XCTAssertTrue(Set(viewModel.usableModelIDs).isSuperset(of: ["101", "102", "WG-3", "WG-45"]))
     }
 
+    @MainActor
+    func testAFailedProviderIsAskedAgainOnTheNextLoad() async {
+        let failing = StubProvider(name: "MET Norway", ids: ["9101"], defaults: ["9101"], fails: true)
+        let provider = CombinedForecastProvider(providers: [StubProvider(name: "Open Meteo", ids: ["101"], defaults: ["101"]), failing])
+        let viewModel = ForecastDashboardViewModel(forecastProvider: provider, environment: .preview)
+        let spotID = SavedMapLocationStore.primarySpotID
+        let loaded = await viewModel.loadForecast(spotID: spotID, modelIDs: [], isChangingSpot: false, persistSelection: true, forceRefresh: true)
+        XCTAssertTrue(loaded)
+        XCTAssertEqual(viewModel.displayedModelForecasts.compactMap(\.model), ["101"])
+        XCTAssertEqual(viewModel.selectedModelIDs, ["101", "9101"])
+
+        _ = await viewModel.loadForecast(spotID: spotID, modelIDs: [], isChangingSpot: false, persistSelection: true)
+        let requests = await failing.requests
+        XCTAssertEqual(requests.count, 2)
+    }
+
+    func testAForecastMissingAModelIsStale() {
+        let now = Date()
+        XCTAssertEqual(ForecastDashboardViewModel.recentFetchDate(failedModelIDs: [], now: now), now)
+        let missing = ForecastDashboardViewModel.recentFetchDate(failedModelIDs: ["9101"], now: now)
+        XCTAssertGreaterThanOrEqual(now.timeIntervalSince(missing), ForecastFreshness.maxAge)
+    }
+
     func testRegisteringAgainKeepsTheProviderOrder() {
         ForecastProviderRegistry.resetForTesting()
         defer { ForecastProviderRegistry.resetForTesting() }

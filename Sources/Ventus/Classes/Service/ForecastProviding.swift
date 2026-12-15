@@ -62,6 +62,18 @@ public struct ForecastModelGroup: Sendable, Equatable, Identifiable {
     public var id: String { name }
 }
 
+/// The forecasts a load returned, and the models left out because their
+/// provider failed while another provider answered.
+public struct ForecastModelLoad: Sendable {
+    public let forecasts: [SpotForecast]
+    public let failedModelIDs: [String]
+
+    public init(forecasts: [SpotForecast], failedModelIDs: [String] = []) {
+        self.forecasts = forecasts
+        self.failedModelIDs = failedModelIDs
+    }
+}
+
 public protocol ForecastProviding: Sendable {
     var providerName: String { get }
     var providerShortName: String { get }
@@ -70,6 +82,7 @@ public protocol ForecastProviding: Sendable {
     var defaultModelIDs: [String] { get }
     func forecast(at location: ForecastLocation, modelIDs: [String]) async throws -> SpotForecast?
     func modelForecasts(at location: ForecastLocation, modelIDs: [String]) async throws -> [SpotForecast]
+    func loadModelForecasts(at location: ForecastLocation, modelIDs: [String]) async throws -> ForecastModelLoad
     func searchPlaces(_ query: String) async throws -> [ForecastLocation]
     func recognizes(modelID: String) -> Bool
     func sourceShortNames(for modelIDs: [String]) -> [String]
@@ -89,4 +102,8 @@ public extension ForecastProviding {
     var modelGroups: [ForecastModelGroup] { [ForecastModelGroup(name: providerName, shortName: providerShortName, models: availableModels)] }
 
     func sourceShortNames(for modelIDs: [String]) -> [String] { [providerShortName] }
+
+    func loadModelForecasts(at location: ForecastLocation, modelIDs: [String]) async throws -> ForecastModelLoad {
+        ForecastModelLoad(forecasts: try await modelForecasts(at: location, modelIDs: modelIDs))
+    }
 }

@@ -287,6 +287,12 @@ public final class ForecastDashboardViewModel: ObservableObject {
         return .fresh
     }
 
+    /// A forecast missing a model because its provider failed is kept to show
+    /// offline, but it counts as stale so the next visit asks that provider again.
+    nonisolated static func recentFetchDate(failedModelIDs: [String], now: Date = .now) -> Date {
+        failedModelIDs.isEmpty ? now : now.addingTimeInterval(-ForecastFreshness.maxAge)
+    }
+
     private func rememberRecentForecast(_ recent: RecentForecast, for key: String, fetchedAt: Date = .now) {
         recentForecasts.store(recent, for: key, fetchedAt: fetchedAt)
         forecastCacheStore.saveRecent(StoredRecentForecast(
@@ -396,8 +402,8 @@ public final class ForecastDashboardViewModel: ObservableObject {
             let provider = forecastProvider
             let knownModelIDs = orderedUnique(configuredModelIDs.filter(provider.recognizes(modelID:)))
             requestedModelIDs = knownModelIDs.isEmpty ? provider.defaultModelIDs : knownModelIDs
-            validForecasts = try await provider.modelForecasts(at: openMeteoLocation, modelIDs: requestedModelIDs)
-                .filter { !$0.availableForecastHours.isEmpty }
+            let load = try await provider.loadModelForecasts(at: openMeteoLocation, modelIDs: requestedModelIDs)
+            validForecasts = load.forecasts.filter { !$0.availableForecastHours.isEmpty }
             try Task.checkCancellation()
             guard let first = validForecasts.first else { throw CustomError.notMappeable }
             forecast = validForecasts.count == 1 ? first : try SpotForecast.blended(validForecasts)
@@ -412,7 +418,8 @@ public final class ForecastDashboardViewModel: ObservableObject {
             // Available models and selected models are deliberately separate.
             // A refresh for a smaller selected set must not make deselected
             // models disappear from the grid selector.
-            let chosenModelIDs = knownModelIDs.isEmpty ? currentSpotModelIDs : orderedUnique(requestedModelIDs)
+            // A model whose provider failed stays chosen, so the next load asks for it again.
+            let chosenModelIDs = knownModelIDs.isEmpty ? orderedUnique(currentSpotModelIDs + load.failedModelIDs) : orderedUnique(requestedModelIDs)
             let availableSpotModelIDs = orderedUnique(chosenModelIDs + currentSpotModelIDs + provider.availableModelIDs)
             modelIDsBySpot[spotID] = availableSpotModelIDs
             selectedModelIDsBySpot[spotID] = chosenModelIDs
@@ -431,7 +438,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
                     availableModelIDs: availableSpotModelIDs,
                     selectedModelIDs: chosenModelIDs,
                     coordinateLocationName: coordinateLocationName
-                ), for: recentKey)
+                ), for: recentKey, fetchedAt: Self.recentFetchDate(failedModelIDs: load.failedModelIDs))
             }
             analytics.log(.forecastLoadSucceeded(spotID: spotID, modelCount: displayedModelForecasts.count))
             return true
@@ -477,15 +484,15 @@ public final class ForecastDashboardViewModel: ObservableObject {
                 longitude: coordinate.longitude,
                 name: locationName ?? ""
             )
-            let coordinateForecasts = try await provider.modelForecasts(at: location, modelIDs: requestedModelIDs)
-                .filter { !$0.availableForecastHours.isEmpty }
+            let load = try await provider.loadModelForecasts(at: location, modelIDs: requestedModelIDs)
+            let coordinateForecasts = load.forecasts.filter { !$0.availableForecastHours.isEmpty }
             try Task.checkCancellation()
             guard !coordinateForecasts.isEmpty else { throw CustomError.notMappeable }
             forecast = coordinateForecasts.count == 1
                 ? coordinateForecasts[0]
                 : try SpotForecast.blended(coordinateForecasts)
             displayedModelForecasts = coordinateForecasts
-            selectedModelIDs = knownModelIDs.isEmpty ? coordinateForecasts.compactMap(\.model) : requestedModelIDs
+            selectedModelIDs = knownModelIDs.isEmpty ? orderedUnique(coordinateForecasts.compactMap(\.model) + load.failedModelIDs) : requestedModelIDs
             // Keep all models reported for this coordinate available in the
             // picker; only selectedModelIDs controls which boxes are on.
             usableModelIDs = availableCoordinateModelIDs
@@ -496,7 +503,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
                     availableModelIDs: availableCoordinateModelIDs,
                     selectedModelIDs: selectedModelIDs,
                     coordinateLocationName: locationName
-                ), for: recentKey)
+                ), for: recentKey, fetchedAt: Self.recentFetchDate(failedModelIDs: load.failedModelIDs))
             }
             selectedHour = forecast.flatMap { closestHour(to: Date(), in: $0) }
             severeWeatherAlert = forecast.flatMap { severeWeatherNotifier.evaluate($0, temperatureUnit: temperatureUnit) }
