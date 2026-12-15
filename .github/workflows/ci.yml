@@ -34,7 +34,7 @@ jobs:
         run: swift test --parallel
 
       - name: swift test (Release)
-        run: swift test -c release -Xswiftc -enable-testing
+        run: swift test -c release -Xswiftc -enable-testing -Xswiftc -DDEBUG
 
   downstream:
     name: Downstream (${{ matrix.repo }})
