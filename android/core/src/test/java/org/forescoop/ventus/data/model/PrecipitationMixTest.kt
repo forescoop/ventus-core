@@ -48,7 +48,7 @@ class PrecipitationMixTest {
     fun displayStates() {
         val mm = PrecipitationUnit.MILLIMETERS
         assertEquals(ForecastPrecipitationDisplay.Kind.UNAVAILABLE, ForecastPrecipitationDisplay.make(null, null, mm).kind)
-        assertEquals("—", ForecastPrecipitationDisplay.make(null, null, mm).text)
+        assertEquals("", ForecastPrecipitationDisplay.make(null, null, mm).text)
         assertEquals(ForecastPrecipitationDisplay.Kind.NONE, ForecastPrecipitationDisplay.make(0.0, null, mm).kind)
         assertEquals(ForecastPrecipitationDisplay.Kind.NONE, ForecastPrecipitationDisplay.make(0.0, 0.05, mm).kind)
         assertEquals("<0.1", ForecastPrecipitationDisplay.make(0.03, null, mm).text)

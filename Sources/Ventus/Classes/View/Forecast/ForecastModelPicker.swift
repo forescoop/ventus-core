@@ -57,10 +57,18 @@ public struct ForecastModelPicker: View {
             }
             .navigationTitle("Forecast models")
 #if os(iOS)
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
 #endif
 #if !os(tvOS)
             .toolbar {
+#if os(iOS)
+                ToolbarItem(placement: .principal) {
+                    Text("Forecast models")
+                        .font(.headline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+#endif
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }

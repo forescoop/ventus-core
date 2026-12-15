@@ -45,3 +45,9 @@ public extension WForecast {
         return symbols[weekday].lowercased(with: locale)
     }
 }
+
+public extension TimeZone {
+    func forecastZoneLabel(at date: Date = .now) -> String {
+        ForecastTimeFormat.zoneLabel(self, at: date)
+    }
+}

@@ -36,7 +36,7 @@ data class ForecastPrecipitationDisplay(val kind: Kind, val value: Double?, val 
             locale: Locale = Locale.US
         ): ForecastPrecipitationDisplay {
             if (millimetersPerHour == null || !millimetersPerHour.isFinite() || millimetersPerHour < 0) {
-                return ForecastPrecipitationDisplay(Kind.UNAVAILABLE, null, "—")
+                return ForecastPrecipitationDisplay(Kind.UNAVAILABLE, null, "")
             }
             val precision = if (unit == PrecipitationUnit.INCHES) 2 else 1
             val smallest = 10.0.pow(-precision)

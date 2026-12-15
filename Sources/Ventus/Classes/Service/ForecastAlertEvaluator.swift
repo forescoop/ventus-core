@@ -12,7 +12,8 @@ enum ForecastAlertEvaluator {
         guard alert.isActive, !alert.conditions.isEmpty, let forecast = spotForecast.forecast else { return nil }
 
         let now = Date()
-        let calendar = Calendar.current
+        var calendar = Calendar.current
+        calendar.timeZone = spotForecast.daylightTimeZone
         guard let horizon = calendar.date(byAdding: .day, value: max(alert.considerForecastUpToDay, 0), to: now) else { return nil }
 
         for hour in spotForecast.availableForecastHours {

@@ -46,4 +46,49 @@ final class ForecastLocationSubtitleTests: XCTestCase {
     func testNamedSpotWithoutAnyPlaceInfoHasNoSubtitle() {
         XCTAssertEqual(subtitle(spotID: "unknown", isCoordinate: false), "")
     }
+
+    func testSavedSearchPlaceShowsItsRegionOnACoordinateForecast() {
+        let saved = SavedMapLocation(name: "Tarifa", coordinate: point, placeDescription: "Cádiz, Spain")
+        let near = CLLocationCoordinate2D(latitude: point.latitude + 0.02, longitude: point.longitude - 0.02)
+        let text = ForecastLocationSubtitle.text(spotID: nil, savedLocations: [saved], countryName: nil, coordinate: near, isCoordinateForecast: true, locationName: "Tarifa")
+        XCTAssertEqual(text, "Cádiz, Spain")
+    }
+
+    func testOtherSavedPlaceIsNotUsedForACoordinateForecast() {
+        let saved = SavedMapLocation(name: "Tarifa", coordinate: point, placeDescription: "Cádiz, Spain")
+        let text = ForecastLocationSubtitle.text(spotID: nil, savedLocations: [saved], countryName: nil, coordinate: point, isCoordinateForecast: true, locationName: "Chamonix")
+        XCTAssertNotEqual(text, "Cádiz, Spain")
+    }
+
+    func testRegionDropsTheCityFromTheMapKitContext() {
+        XCTAssertEqual(ForecastLocationSubtitle.region(cityWithContext: "Tarifa, Cádiz, Spain", countryName: "Spain"), "Cádiz, Spain")
+        XCTAssertEqual(ForecastLocationSubtitle.region(cityWithContext: "Hood River, OR, United States", countryName: "United States"), "OR, United States")
+    }
+
+    func testRegionFallsBackToTheCountry() {
+        XCTAssertEqual(ForecastLocationSubtitle.region(cityWithContext: "", countryName: "France"), "France")
+        XCTAssertEqual(ForecastLocationSubtitle.region(cityWithContext: nil, countryName: "Italy"), "Italy")
+        XCTAssertNil(ForecastLocationSubtitle.region(cityWithContext: nil, countryName: " "))
+    }
+
+    func testPlacesSavedWithCoordinatesOrAnAddressNeedARegion() {
+        XCTAssertTrue(ForecastLocationSubtitle.needsRegion(SavedMapLocation(name: "Tarifa", coordinate: point)))
+        XCTAssertTrue(ForecastLocationSubtitle.needsRegion(SavedMapLocation(name: "Tarifa", coordinate: point, placeDescription: "36.0143, -5.6045")))
+        XCTAssertTrue(ForecastLocationSubtitle.needsRegion(SavedMapLocation(name: "Tarifa", coordinate: point, placeDescription: "Calle Batalla del Salado 2, 11380 Tarifa")))
+        XCTAssertFalse(ForecastLocationSubtitle.needsRegion(SavedMapLocation(name: "Tarifa", coordinate: point, placeDescription: "Cádiz, Spain")))
+        XCTAssertFalse(ForecastLocationSubtitle.needsRegion(SavedMapLocation(name: "Spot", coordinate: point, spotID: "42")))
+    }
+
+    func testRegionKeepsTheSavedPlace() {
+        let saved = SavedMapLocation(name: "Tarifa", coordinate: point, placeDescription: "36.0143, -5.6045")
+        let updated = ForecastLocationSubtitle.withRegion("Cádiz, Spain", for: saved)
+        XCTAssertEqual(updated.id, saved.id)
+        XCTAssertEqual(updated.name, "Tarifa")
+        XCTAssertEqual(updated.placeDescription, "Cádiz, Spain")
+    }
+
+    func testResolvedRegionReplacesCoordinates() {
+        let text = ForecastLocationSubtitle.text(spotID: nil, savedLocations: [], countryName: nil, coordinate: point, isCoordinateForecast: true, locationName: "Tarifa", resolvedRegion: "Cádiz, Spain")
+        XCTAssertEqual(text, "Cádiz, Spain")
+    }
 }
