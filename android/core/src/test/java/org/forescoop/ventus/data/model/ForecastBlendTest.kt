@@ -78,6 +78,21 @@ class ForecastBlendTest {
         assertNull(older.alignedHour(null, 1_700_000_000))
     }
 
+    @Test
+    fun mixSkipsModelsMissingAValue() {
+        val withHumidity = ForecastModel("3", Forecast(initStamp = 1_700_000_000, modelName = "GFS", weathers = mapOf(
+            TypeOfWeather.WINDSPD.name to TimeWeather(mapOf("0" to 10.0, "1" to 12.0)),
+            TypeOfWeather.RH.name to TimeWeather(mapOf("0" to 80.0))
+        )))
+        val withoutHumidity = ForecastModel("117", Forecast(initStamp = 1_700_000_000, modelName = "IFS", weathers = mapOf(
+            TypeOfWeather.WINDSPD.name to TimeWeather(mapOf("0" to 20.0, "1" to 22.0))
+        )))
+        val mix = blendForecasts(listOf(withHumidity, withoutHumidity))!!
+        assertEquals(80, mix.relativeHumidity("0"))
+        assertNull(mix.relativeHumidity("1"))
+        assertEquals(17.0, mix.windSpeed("1")!!, 0.01)
+    }
+
     private fun threeModelSpot() = SpotForecast(
         idSpot = "1", currentModel = "3",
         forecasts = listOf(

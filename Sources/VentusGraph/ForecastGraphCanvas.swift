@@ -293,8 +293,8 @@ public struct ForecastGraphCanvas: View {
     }
 
     private func offscreenChip(for sample: ForecastGraphPoint, isLeading: Bool, visibleRight: CGFloat) -> some View {
-        let wind = "\(Int(sample.wind.rounded())) \(windUnitLabel)"
-        let label = "\(sample.date.formatted(Date.FormatStyle(timeZone: timeZone).weekday(.abbreviated))) \(hourLabel(for: sample.date)) · \(wind)"
+        let wind = sample.wind.map { " · \(Int($0.rounded())) \(windUnitLabel)" } ?? ""
+        let label = "\(sample.date.formatted(Date.FormatStyle(timeZone: timeZone).weekday(.abbreviated))) \(hourLabel(for: sample.date))\(wind)"
         let leadingEdge = scrollOffset + 4
         let trailingEdge = visibleRight - 4
         return Button {
@@ -492,15 +492,20 @@ public struct ForecastGraphCanvas: View {
 
     private func drawWindPanel(in context: inout GraphicsContext, layout: Layout) {
         let rect = layout.wind
-        let maximum = max((samples.map(\.gust).max() ?? 1) * 1.18, 10 / max(windToKnots, .ulpOfOne))
+        let maximum = max((samples.compactMap(\.gust).max() ?? 1) * 1.18, 10 / max(windToKnots, .ulpOfOne))
         let plotTop = rect.minY + 18
         let y: (Double) -> CGFloat = { rect.maxY - CGFloat(max($0, 0) / maximum) * (rect.maxY - plotTop) }
         let xs = samples.map { x(for: $0.date) }
 
-        var gustArea = smoothPath(samples.map(\.gust), xs: xs, y: y)
-        gustArea.addLine(to: CGPoint(x: xs[xs.count - 1], y: rect.maxY))
-        gustArea.addLine(to: CGPoint(x: xs[0], y: rect.maxY))
-        gustArea.closeSubpath()
+        let gusts = samples.map(\.gust)
+        var gustArea = Path()
+        for run in ForecastGraphPoint.runs(gusts) {
+            var area = smoothPath(run.compactMap { gusts[$0] }, xs: run.map { xs[$0] }, y: y)
+            area.addLine(to: CGPoint(x: xs[run.upperBound - 1], y: rect.maxY))
+            area.addLine(to: CGPoint(x: xs[run.lowerBound], y: rect.maxY))
+            area.closeSubpath()
+            gustArea.addPath(area)
+        }
         let stops = ForecastGraphScale.gradientStops(
             for: windColorStops,
             from: 0,
@@ -522,26 +527,28 @@ public struct ForecastGraphCanvas: View {
         context.stroke(baseline, with: .color(.secondary.opacity(0.35)), lineWidth: 1)
 
         if shows(.wind) {
-            context.stroke(smoothPath(samples.map(\.wind), xs: xs, y: y), with: .color(.primary), lineWidth: 2)
+            for path in segments(samples.map(\.wind), xs: xs, y: y) {
+                context.stroke(path, with: .color(.primary), lineWidth: 2)
+            }
         }
 
         var labels = context
         labels.addFilter(.shadow(color: colorScheme == .dark ? .black.opacity(0.9) : .white.opacity(0.95), radius: 1.5))
         for index in labelIndices(every: 2) {
             let sample = samples[index]
-            let gustPoint = CGPoint(x: xs[index], y: y(sample.gust))
-            let windPoint = CGPoint(x: xs[index], y: y(sample.wind))
-            if shows(.gusts), windPoint.y - gustPoint.y >= 14 {
+            let gustPoint = sample.gust.map { CGPoint(x: xs[index], y: y($0)) }
+            let windPoint = sample.wind.map { CGPoint(x: xs[index], y: y($0)) }
+            if shows(.gusts), let gust = sample.gust, let gustPoint, windPoint.map({ $0.y - gustPoint.y >= 14 }) ?? true {
                 context.draw(
-                    Text(sample.gust, format: .number.precision(.fractionLength(0)))
+                    Text(gust, format: .number.precision(.fractionLength(0)))
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.secondary),
                     at: CGPoint(x: gustPoint.x, y: gustPoint.y - 8)
                 )
             }
-            if shows(.wind) {
+            if shows(.wind), let wind = sample.wind, let windPoint {
                 labels.draw(
-                    Text(sample.wind, format: .number.precision(.fractionLength(0)))
+                    Text(wind, format: .number.precision(.fractionLength(0)))
                         .font(.caption2.monospacedDigit().weight(.semibold)),
                     at: CGPoint(x: windPoint.x, y: windPoint.y - 9)
                 )
@@ -551,7 +558,7 @@ public struct ForecastGraphCanvas: View {
             for index in labelIndices() {
                 let sample = samples[index]
                 guard let direction = sample.direction else { continue }
-                let windY = shows(.wind) ? y(sample.wind) + 14 : rect.maxY - 10
+                let windY = shows(.wind) ? sample.wind.map { y($0) + 14 } ?? rect.maxY - 10 : rect.maxY - 10
                 var arrow = labels
                 arrow.translateBy(x: xs[index], y: min(windY, rect.maxY + 14))
                 arrow.rotate(by: .degrees(direction))
@@ -559,11 +566,11 @@ public struct ForecastGraphCanvas: View {
             }
         }
         if let index = selectedIndex {
-            if shows(.gusts) {
-                drawMarker(in: &context, at: CGPoint(x: xs[index], y: y(samples[index].gust)), color: .orange, radius: 3.5)
+            if shows(.gusts), let gust = samples[index].gust {
+                drawMarker(in: &context, at: CGPoint(x: xs[index], y: y(gust)), color: .orange, radius: 3.5)
             }
-            if shows(.wind) {
-                drawMarker(in: &context, at: CGPoint(x: xs[index], y: y(samples[index].wind)), color: .accentColor)
+            if shows(.wind), let wind = samples[index].wind {
+                drawMarker(in: &context, at: CGPoint(x: xs[index], y: y(wind)), color: .accentColor)
             }
         }
     }
@@ -575,16 +582,17 @@ public struct ForecastGraphCanvas: View {
             drawClouds(in: &context, rect: rect, xs: xs)
         }
 
-        for (index, sample) in samples.enumerated() where shows(.rain) && sample.precipitation > 0.05 {
-            let barHeight = min(CGFloat(sample.precipitation) * 14, rect.height * 0.4)
+        for (index, sample) in samples.enumerated() where shows(.rain) {
+            guard let precipitation = sample.precipitation, precipitation > 0.05 else { continue }
+            let barHeight = min(CGFloat(precipitation) * 14, rect.height * 0.4)
             let barWidth = max(Self.hourWidth * CGFloat(typicalStep) - 3, 3)
             context.fill(
                 Path(roundedRect: CGRect(x: xs[index] - barWidth / 2, y: rect.maxY - barHeight, width: barWidth, height: barHeight), cornerRadius: 1),
                 with: .color(.blue.opacity(0.55))
             )
-            if sample.precipitation >= 1, labelIndices(every: 2).contains(index) {
+            if precipitation >= 1, labelIndices(every: 2).contains(index) {
                 context.draw(
-                    Text(precipitationFromMillimeters(sample.precipitation), format: .number.precision(.fractionLength(0...precipitationFractionDigits)))
+                    Text(precipitationFromMillimeters(precipitation), format: .number.precision(.fractionLength(0...precipitationFractionDigits)))
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.blue),
                     at: CGPoint(x: xs[index], y: rect.maxY - barHeight - 7)
@@ -595,18 +603,22 @@ public struct ForecastGraphCanvas: View {
         let inner = rect.insetBy(dx: 0, dy: 14)
         let humidityY: (Double) -> CGFloat = { inner.maxY - CGFloat(min(max($0, 0), 100) / 100) * inner.height }
         if shows(.humidity) {
-            context.stroke(smoothPath(samples.map(\.humidity), xs: xs, y: humidityY), with: .color(.green), lineWidth: 1.5)
+            for path in segments(samples.map(\.humidity), xs: xs, y: humidityY) {
+                context.stroke(path, with: .color(.green), lineWidth: 1.5)
+            }
         }
         for index in labelIndices(every: 4) where shows(.humidity) {
+            guard let humidity = samples[index].humidity else { continue }
             context.draw(
-                Text(samples[index].humidity, format: .number.precision(.fractionLength(0)))
+                Text(humidity, format: .number.precision(.fractionLength(0)))
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.green),
-                at: CGPoint(x: xs[index], y: humidityY(samples[index].humidity) + 9)
+                at: CGPoint(x: xs[index], y: humidityY(humidity) + 9)
             )
         }
 
-        let pressures = samples.map(\.pressure).filter { $0 > 0 }
+        let pressureValues = samples.map { $0.pressure.flatMap { $0 > 0 ? $0 : nil } }
+        let pressures = pressureValues.compactMap { $0 }
         if shows(.pressure), let low = pressures.min(), let high = pressures.max() {
             let center = (low + high) / 2
             let halfSpan = max((high - low) / 2 + 2, 6)
@@ -614,25 +626,28 @@ public struct ForecastGraphCanvas: View {
                 let normalized = (value - (center - halfSpan)) / (halfSpan * 2)
                 return inner.maxY - CGFloat(normalized) * inner.height
             }
-            let values = samples.map { $0.pressure > 0 ? $0.pressure : center }
-            context.stroke(smoothPath(values, xs: xs, y: pressureY), with: .color(.blue), lineWidth: 1.5)
-            for index in labelIndices(offset: 2, every: 4) where samples[index].pressure > 0 {
+            for path in segments(pressureValues, xs: xs, y: pressureY) {
+                context.stroke(path, with: .color(.blue), lineWidth: 1.5)
+            }
+            for index in labelIndices(offset: 2, every: 4) {
+                guard let pressure = pressureValues[index] else { continue }
                 context.draw(
-                    Text(pressureFromHectopascals(samples[index].pressure), format: .number.precision(.fractionLength(pressureFractionDigits)).grouping(.never))
+                    Text(pressureFromHectopascals(pressure), format: .number.precision(.fractionLength(pressureFractionDigits)).grouping(.never))
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.blue),
-                    at: CGPoint(x: xs[index], y: pressureY(samples[index].pressure) - 8)
+                    at: CGPoint(x: xs[index], y: pressureY(pressure) - 8)
                 )
             }
-            if let index = selectedIndex, samples[index].pressure > 0 {
-                drawMarker(in: &context, at: CGPoint(x: xs[index], y: pressureY(samples[index].pressure)), color: .blue, radius: 3.5)
+            if let index = selectedIndex, let pressure = pressureValues[index] {
+                drawMarker(in: &context, at: CGPoint(x: xs[index], y: pressureY(pressure)), color: .blue, radius: 3.5)
             }
         }
-        if shows(.humidity), let index = selectedIndex {
-            drawMarker(in: &context, at: CGPoint(x: xs[index], y: humidityY(samples[index].humidity)), color: .green, radius: 3.5)
+        if shows(.humidity), let index = selectedIndex, let humidity = samples[index].humidity {
+            drawMarker(in: &context, at: CGPoint(x: xs[index], y: humidityY(humidity)), color: .green, radius: 3.5)
         }
 
-        let temperatures = samples.map(\.temperature)
+        let temperatureValues = samples.map(\.temperature)
+        let temperatures = temperatureValues.compactMap { $0 }
         if shows(.temperature), let low = temperatures.min(), let high = temperatures.max() {
             let center = (low + high) / 2
             let halfSpan = max((high - low) / 2 + 1.5, 4)
@@ -641,14 +656,16 @@ public struct ForecastGraphCanvas: View {
                 let normalized = (value - (center - halfSpan)) / (halfSpan * 2)
                 return band.maxY - CGFloat(normalized) * band.height
             }
-            context.stroke(smoothPath(temperatures, xs: xs, y: temperatureY), with: .color(.primary.opacity(0.7)), lineWidth: 1)
+            for path in segments(temperatureValues, xs: xs, y: temperatureY) {
+                context.stroke(path, with: .color(.primary.opacity(0.7)), lineWidth: 1)
+            }
             var bubbleIndices = labelIndices(every: 2)
             if let selected = selectedIndex {
                 bubbleIndices.removeAll { abs($0 - selected) < labelStride }
                 bubbleIndices.append(selected)
             }
             for index in bubbleIndices {
-                let value = samples[index].temperature
+                guard let value = temperatureValues[index] else { continue }
                 let center = CGPoint(x: xs[index], y: temperatureY(value))
                 let isSelected = index == selectedIndex
                 let radius: CGFloat = isSelected ? 12 : 10
@@ -674,37 +691,42 @@ public struct ForecastGraphCanvas: View {
         let layerHeight = rect.height * 0.32
         func fraction(_ value: Double?) -> CGFloat { CGFloat(min(max(value ?? 0, 0), 100) / 100) }
 
-        if hasLayers {
-            let high = samples.map { Double(fraction($0.cloudCoverHigh)) }
-            var highArea = Path()
-            highArea.move(to: CGPoint(x: xs[0], y: rect.minY))
-            appendCurve(to: &highArea, values: high, xs: xs, y: { rect.minY + CGFloat($0) * layerHeight })
-            highArea.addLine(to: CGPoint(x: xs[xs.count - 1], y: rect.minY))
-            highArea.closeSubpath()
-            context.fill(highArea, with: .color(.gray.opacity(0.22)))
+        let presence: [Double?] = samples.map { $0.cloudCover != nil || $0.cloudCoverLow != nil || $0.cloudCoverMid != nil || $0.cloudCoverHigh != nil ? 0 : nil }
+        for run in ForecastGraphPoint.runs(presence) {
+            let part = run.map { samples[$0] }
+            let partXs = run.map { xs[$0] }
+            if hasLayers {
+                let high = part.map { Double(fraction($0.cloudCoverHigh)) }
+                var highArea = Path()
+                highArea.move(to: CGPoint(x: partXs[0], y: rect.minY))
+                appendCurve(to: &highArea, values: high, xs: partXs, y: { rect.minY + CGFloat($0) * layerHeight })
+                highArea.addLine(to: CGPoint(x: partXs[partXs.count - 1], y: rect.minY))
+                highArea.closeSubpath()
+                context.fill(highArea, with: .color(.gray.opacity(0.22)))
 
-            let mid = samples.map { Double(fraction($0.cloudCoverMid)) }
-            var midArea = Path()
-            appendCurve(to: &midArea, values: mid, xs: xs, y: { rect.midY - CGFloat($0) * layerHeight / 2 })
-            appendCurve(to: &midArea, values: mid.reversed(), xs: xs.reversed(), y: { rect.midY + CGFloat($0) * layerHeight / 2 })
-            midArea.closeSubpath()
-            context.fill(midArea, with: .color(.gray.opacity(0.32)))
+                let mid = part.map { Double(fraction($0.cloudCoverMid)) }
+                var midArea = Path()
+                appendCurve(to: &midArea, values: mid, xs: partXs, y: { rect.midY - CGFloat($0) * layerHeight / 2 })
+                appendCurve(to: &midArea, values: mid.reversed(), xs: partXs.reversed(), y: { rect.midY + CGFloat($0) * layerHeight / 2 })
+                midArea.closeSubpath()
+                context.fill(midArea, with: .color(.gray.opacity(0.32)))
 
-            let low = samples.map { Double(fraction($0.cloudCoverLow)) }
-            var lowArea = Path()
-            lowArea.move(to: CGPoint(x: xs[0], y: rect.maxY))
-            appendCurve(to: &lowArea, values: low, xs: xs, y: { rect.maxY - CGFloat($0) * layerHeight })
-            lowArea.addLine(to: CGPoint(x: xs[xs.count - 1], y: rect.maxY))
-            lowArea.closeSubpath()
-            context.fill(lowArea, with: .color(.gray.opacity(0.45)))
-        } else {
-            let total = samples.map { Double(fraction($0.cloudCover)) }
-            var area = Path()
-            area.move(to: CGPoint(x: xs[0], y: rect.minY))
-            appendCurve(to: &area, values: total, xs: xs, y: { rect.minY + CGFloat($0) * rect.height * 0.5 })
-            area.addLine(to: CGPoint(x: xs[xs.count - 1], y: rect.minY))
-            area.closeSubpath()
-            context.fill(area, with: .color(.gray.opacity(0.35)))
+                let low = part.map { Double(fraction($0.cloudCoverLow)) }
+                var lowArea = Path()
+                lowArea.move(to: CGPoint(x: partXs[0], y: rect.maxY))
+                appendCurve(to: &lowArea, values: low, xs: partXs, y: { rect.maxY - CGFloat($0) * layerHeight })
+                lowArea.addLine(to: CGPoint(x: partXs[partXs.count - 1], y: rect.maxY))
+                lowArea.closeSubpath()
+                context.fill(lowArea, with: .color(.gray.opacity(0.45)))
+            } else {
+                let total = part.map { Double(fraction($0.cloudCover)) }
+                var area = Path()
+                area.move(to: CGPoint(x: partXs[0], y: rect.minY))
+                appendCurve(to: &area, values: total, xs: partXs, y: { rect.minY + CGFloat($0) * rect.height * 0.5 })
+                area.addLine(to: CGPoint(x: partXs[partXs.count - 1], y: rect.minY))
+                area.closeSubpath()
+                context.fill(area, with: .color(.gray.opacity(0.35)))
+            }
         }
     }
 
@@ -713,13 +735,17 @@ public struct ForecastGraphCanvas: View {
         let xs = samples.map { x(for: $0.date) }
         let maxWave = max(samples.compactMap(\.wave).max() ?? 1, 1)
         let waveY: (Double) -> CGFloat = { rect.maxY - CGFloat($0 / maxWave) * (rect.height - 14) }
-        let waveValues = samples.map { $0.wave ?? 0 }
-        var waveArea = smoothPath(waveValues, xs: xs, y: waveY)
-        waveArea.addLine(to: CGPoint(x: xs[xs.count - 1], y: rect.maxY))
-        waveArea.addLine(to: CGPoint(x: xs[0], y: rect.maxY))
-        waveArea.closeSubpath()
-        context.fill(waveArea, with: .color(.indigo.opacity(0.25)))
-        context.stroke(smoothPath(waveValues, xs: xs, y: waveY), with: .color(.indigo), lineWidth: 1.5)
+        let waveValues = samples.map(\.wave)
+        for run in ForecastGraphPoint.runs(waveValues) {
+            var waveArea = smoothPath(run.compactMap { waveValues[$0] }, xs: run.map { xs[$0] }, y: waveY)
+            waveArea.addLine(to: CGPoint(x: xs[run.upperBound - 1], y: rect.maxY))
+            waveArea.addLine(to: CGPoint(x: xs[run.lowerBound], y: rect.maxY))
+            waveArea.closeSubpath()
+            context.fill(waveArea, with: .color(.indigo.opacity(0.25)))
+        }
+        for path in segments(waveValues, xs: xs, y: waveY) {
+            context.stroke(path, with: .color(.indigo), lineWidth: 1.5)
+        }
         if let index = selectedIndex, let wave = samples[index].wave {
             drawMarker(in: &context, at: CGPoint(x: xs[index], y: waveY(wave)), color: .indigo, radius: 3.5)
         }
@@ -729,6 +755,12 @@ public struct ForecastGraphCanvas: View {
                 Text(samples[index].wave ?? 0, format: .number.precision(.fractionLength(1))).font(.caption2.monospacedDigit()),
                 at: CGPoint(x: point.x, y: point.y - 9)
             )
+        }
+    }
+
+    private func segments(_ values: [Double?], xs: [CGFloat], y: (Double) -> CGFloat) -> [Path] {
+        ForecastGraphPoint.runs(values).map { run in
+            smoothPath(run.compactMap { values[$0] }, xs: run.map { xs[$0] }, y: y)
         }
     }
 

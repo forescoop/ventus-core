@@ -1517,7 +1517,7 @@ public struct WindguruForecastGridView: View {
         var usesAccumulatedPrecipitation = false
         var isHint = false
 
-        static let empty = GridCell(value: nil, text: "—", colorValue: nil)
+        static let empty = GridCell(value: nil, text: "", colorValue: nil)
         static let blank = GridCell(value: nil, text: "", colorValue: nil)
     }
 }
