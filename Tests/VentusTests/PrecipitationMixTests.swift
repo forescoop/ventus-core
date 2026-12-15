@@ -29,6 +29,16 @@ final class PrecipitationMixTests: XCTestCase {
         XCTAssertNil(mix.precipitationPerHour(hh: "3"))
     }
 
+    func testMixSkipsModelsMissingAValue() throws {
+        let mix = try XCTUnwrap(SpotForecast.blended(
+            [model("3", ["RH": ["0": 80.0]]), model("45", [:])],
+            precipitationMode: .median
+        )?.forecast)
+        XCTAssertEqual(mix.relativeHumidity(hh: "0"), 80)
+        XCTAssertNil(mix.relativeHumidity(hh: "3"))
+        XCTAssertNil(mix.precipitationPerHour(hh: "0"))
+    }
+
     func testThreeHourAmountsArePerHour() throws {
         let mix = try XCTUnwrap(SpotForecast.blended(
             [model("3", ["APCP": ["0": 1.2]]), model("45", ["APCP": ["0": 0.0]]), model("59", ["APCP": ["0": 0.0]])],
@@ -53,7 +63,7 @@ final class PrecipitationMixTests: XCTestCase {
 
     func testDisplayStates() {
         XCTAssertEqual(ForecastPrecipitationDisplay.make(millimetersPerHour: nil, unit: .millimeters).kind, .unavailable)
-        XCTAssertEqual(ForecastPrecipitationDisplay.make(millimetersPerHour: nil, unit: .millimeters).text, "—")
+        XCTAssertEqual(ForecastPrecipitationDisplay.make(millimetersPerHour: nil, unit: .millimeters).text, "")
         XCTAssertEqual(ForecastPrecipitationDisplay.make(millimetersPerHour: 0, unit: .millimeters).kind, .none)
         XCTAssertEqual(ForecastPrecipitationDisplay.make(millimetersPerHour: 0, ceilingMillimetersPerHour: 0.05, unit: .millimeters).kind, .none)
         let trace = ForecastPrecipitationDisplay.make(millimetersPerHour: 0.03, unit: .millimeters)

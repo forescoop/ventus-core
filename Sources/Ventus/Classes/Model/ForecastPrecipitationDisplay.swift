@@ -63,7 +63,7 @@ public struct ForecastPrecipitationDisplay: Equatable, Sendable {
         }
     ) -> ForecastPrecipitationDisplay {
         guard let millimetersPerHour, millimetersPerHour.isFinite, millimetersPerHour >= 0 else {
-            return ForecastPrecipitationDisplay(kind: .unavailable, value: nil, text: "—")
+            return ForecastPrecipitationDisplay(kind: .unavailable, value: nil, text: "")
         }
         let precision = unit == .inches ? 2 : 1
         let smallest = pow(10, -Double(precision))
