@@ -43,7 +43,7 @@ struct WatchForecastHoursView: View {
                 }
             }
         }
-        .navigationTitle("Forecast hour")
+        .navigationTitle("Hours")
         .forecastAccessibilityContainer(
             "Forecast hour selector",
             hint: "Select an hour to return to the dashboard.",
