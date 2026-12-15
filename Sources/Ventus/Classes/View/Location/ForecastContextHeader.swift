@@ -246,13 +246,14 @@ private struct ForecastContextChangeLabelStyle: LabelStyle {
 }
 
 extension SpotForecast {
-    func contextSubtitle(spotID: String?, savedLocations: [SavedMapLocation], isCoordinateForecast: Bool) -> String {
+    func contextSubtitle(spotID: String?, savedLocations: [SavedMapLocation], isCoordinateForecast: Bool, locationName: String? = nil) -> String {
         ForecastLocationSubtitle.text(
             spotID: spotID,
             savedLocations: savedLocations,
             countryName: countryName,
             coordinate: location?.coordinate,
-            isCoordinateForecast: isCoordinateForecast
+            isCoordinateForecast: isCoordinateForecast,
+            locationName: locationName
         )
     }
 }

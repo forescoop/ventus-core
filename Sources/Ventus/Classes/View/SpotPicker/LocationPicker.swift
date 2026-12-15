@@ -1038,11 +1038,11 @@ public struct LocationPicker: View {
             }
             environment.selectedSpotStore.saveUsesCurrentLocation(true)
             onCoordinateSelected(coordinate, name)
-        case .place(let coordinate, _):
+        case .place(let coordinate, let name):
             let savesLocation = savesNewLocation && status(of: pending) == .new
             Task {
                 if savesLocation {
-                    await saveMapCoordinate(coordinate)
+                    await saveMapCoordinate(coordinate, name: pending.placeDescription == nil ? nil : name, placeDescription: pending.placeDescription)
                 } else {
                     await selectMapCoordinate(coordinate)
                 }
@@ -1093,7 +1093,8 @@ public struct LocationPicker: View {
             PendingLocation(
                 place: item.location.coordinate,
                 name: item.name ?? term,
-                subtitle: item.address?.shortAddress ?? ""
+                subtitle: placeRegion(of: item) ?? item.address?.shortAddress ?? "",
+                placeDescription: placeRegion(of: item)
             )
         }
         isSearchingPlaces = false
@@ -1138,14 +1139,14 @@ public struct LocationPicker: View {
     }
 
     @MainActor
-    private func saveMapCoordinate(_ coordinate: CLLocationCoordinate2D) async {
+    private func saveMapCoordinate(_ coordinate: CLLocationCoordinate2D, name: String? = nil, placeDescription region: String? = nil) async {
         let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
-        let resolvedPlaceDescription = try? await placeDescription(for: location)
+        let mapItem = try? await reverseGeocodedItem(for: location)
         let savedLocation = SavedMapLocation(
-            name: resolvedPlaceDescription ?? String(localized: "Selected map location"),
+            name: name ?? mapItem?.address?.fullAddress ?? mapItem?.address?.shortAddress ?? mapItem?.addressRepresentations?.cityName ?? String(localized: "Selected map location"),
             coordinate: coordinate,
             spotID: nil,
-            placeDescription: nil
+            placeDescription: region ?? mapItem.flatMap(placeRegion(of:))
         )
         appendSavedLocation(savedLocation)
         clearCurrentLocationMode()
@@ -1228,6 +1229,7 @@ private struct PendingLocation: Identifiable {
     let key: String
     let title: String
     let subtitle: String
+    let placeDescription: String?
     let coordinate: CLLocationCoordinate2D?
     let spotID: String?
     let kind: Kind
@@ -1253,6 +1255,7 @@ private struct PendingLocation: Identifiable {
     }
 
     init(saved location: SavedMapLocation) {
+        placeDescription = location.placeDescription
         let hasSpot = location.spotID != nil && location.spotID != "0"
         key = hasSpot ? Self.spotKey(location.spotID!) : Self.coordinateKey(latitude: location.latitude, longitude: location.longitude)
         let parts = location.name.split(separator: ",", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
@@ -1261,7 +1264,9 @@ private struct PendingLocation: Identifiable {
             subtitle = location.placeDescription?.isEmpty == false ? location.placeDescription! : location.coordinateText
         } else {
             title = parts.first ?? location.name
-            subtitle = parts.count > 1 ? parts[1] : location.coordinateText
+            subtitle = location.placeDescription?.isEmpty == false
+                ? location.placeDescription!
+                : parts.count > 1 ? parts[1] : location.coordinateText
         }
         coordinate = location.coordinate
         spotID = hasSpot ? location.spotID : nil
@@ -1269,6 +1274,7 @@ private struct PendingLocation: Identifiable {
     }
 
     init(currentLocation coordinate: CLLocationCoordinate2D, name: String?) {
+        placeDescription = nil
         key = Self.coordinateKey(latitude: coordinate.latitude, longitude: coordinate.longitude)
         title = String(localized: "Current location")
         subtitle = name ?? ""
@@ -1277,7 +1283,8 @@ private struct PendingLocation: Identifiable {
         kind = .currentLocation(coordinate, name)
     }
 
-    init(place coordinate: CLLocationCoordinate2D, name: String, subtitle: String) {
+    init(place coordinate: CLLocationCoordinate2D, name: String, subtitle: String, placeDescription: String? = nil) {
+        self.placeDescription = placeDescription
         key = Self.coordinateKey(latitude: coordinate.latitude, longitude: coordinate.longitude)
         title = name
         self.subtitle = subtitle.isEmpty
@@ -1297,6 +1304,18 @@ func resolvePlaceSearchTerm(for location: CLLocation) async throws -> String? {
     return mapItem.address?.shortAddress
         ?? mapItem.addressRepresentations?.cityName
         ?? mapItem.address?.fullAddress
+}
+
+func reverseGeocodedItem(for location: CLLocation) async throws -> MKMapItem? {
+    guard let request = MKReverseGeocodingRequest(location: location) else { return nil }
+    return try await request.mapItems.first
+}
+
+func placeRegion(of mapItem: MKMapItem) -> String? {
+    ForecastLocationSubtitle.region(
+        cityWithContext: mapItem.addressRepresentations?.cityWithContext(.full),
+        countryName: mapItem.addressRepresentations?.regionName
+    )
 }
 
 func resolvePlaceDescription(for location: CLLocation) async throws -> String? {
