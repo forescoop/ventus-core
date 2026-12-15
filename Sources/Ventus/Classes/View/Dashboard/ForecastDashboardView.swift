@@ -111,6 +111,13 @@ public struct ForecastDashboardView: View {
     private var selectedModelIDs: [String] { get { viewModel.selectedModelIDs } nonmutating set { viewModel.selectedModelIDs = newValue } }
     private var usableModelIDs: [String] { get { viewModel.usableModelIDs } nonmutating set { viewModel.usableModelIDs = newValue } }
     private var displayedForecastSpotID: String? { get { viewModel.displayedForecastSpotID } nonmutating set { viewModel.displayedForecastSpotID = newValue } }
+    private var modelReloadTarget: ForecastModelReloadTarget {
+        ForecastModelReloadTarget.target(
+            displayedSpotID: displayedForecastSpotID,
+            selectedSpotID: selectedSpotID,
+            selectedCoordinate: selectedCoordinate
+        )
+    }
     private var modelIDsBySpot: [String: [String]] { get { viewModel.modelIDsBySpot } nonmutating set { viewModel.modelIDsBySpot = newValue } }
     private var selectedModelIDsBySpot: [String: [String]] { get { viewModel.selectedModelIDsBySpot } nonmutating set { viewModel.selectedModelIDsBySpot = newValue } }
     private var modelNamesByID: [String: String] { get { viewModel.modelNamesByID } nonmutating set { viewModel.modelNamesByID = newValue } }
@@ -447,10 +454,11 @@ public struct ForecastDashboardView: View {
 #endif
             }
             .sheet(isPresented: sheetBinding(.modelPicker)) {
+                let reloadCoordinate = modelReloadTarget.coordinate
                 let forecastSpotID = displayedForecastSpotID ?? selectedSpotID
-                let availableModelIDs = modelIDsBySpot[forecastSpotID] ?? []
+                let availableModelIDs = reloadCoordinate == nil ? modelIDsBySpot[forecastSpotID] ?? [] : usableModelIDs
                 let shownModelIDs = displayedModelForecasts.compactMap(\.model).filter { $0 != SpotForecast.blendedModelID }
-                let storedModelIDs = selectedModelIDsBySpot[forecastSpotID] ?? []
+                let storedModelIDs = reloadCoordinate == nil ? selectedModelIDsBySpot[forecastSpotID] ?? [] : selectedModelIDs
                 let selectedForecastModelIDs = shownModelIDs.isEmpty ? (storedModelIDs.isEmpty ? availableModelIDs : storedModelIDs) : shownModelIDs
                 ForecastModelPicker(
                     spotID: forecastSpotID,
@@ -460,11 +468,20 @@ public struct ForecastDashboardView: View {
                 ) { modelIDs in
                     activeSheet = nil
                     startForecastLoad {
-                        await loadForecast(
-                            spotId: forecastSpotID,
-                            modelIDs: modelIDs,
-                            persistSelection: forecastSpotID == selectedSpotID
-                        )
+                        if let reloadCoordinate {
+                            // A coordinate forecast has no spot: reloading the last spot jumped to Bariloche.
+                            await loadForecast(
+                                coordinate: CLLocationCoordinate2D(latitude: reloadCoordinate.latitude, longitude: reloadCoordinate.longitude),
+                                locationName: reloadCoordinate.locationName,
+                                modelIDs: modelIDs
+                            )
+                        } else {
+                            await loadForecast(
+                                spotId: forecastSpotID,
+                                modelIDs: modelIDs,
+                                persistSelection: forecastSpotID == selectedSpotID
+                            )
+                        }
                     }
                 }
             }
@@ -777,7 +794,7 @@ public struct ForecastDashboardView: View {
     }
 
     private func forecastGridContent(for forecast: SpotForecast) -> some View {
-        let isCoordinateForecast = coordinateLocationName != nil
+        let isCoordinateForecast = coordinateLocationName != nil || modelReloadTarget.coordinate != nil
         let forecastSpotID = displayedForecastSpotID ?? selectedSpotID
         let availableModelIDs = isCoordinateForecast
             ? usableModelIDs
