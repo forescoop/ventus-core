@@ -137,6 +137,17 @@ public struct ForecastGraphCanvas: View {
                     inspector
                 }
             }
+            .overlay(alignment: .topTrailing) {
+                Text(ForecastTimeFormat.zoneLabel(timeZone, at: startDate))
+                    .font(.caption2.weight(.medium).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(.background.opacity(0.85), in: Capsule())
+                    .padding(.trailing, 6)
+                    .padding(.top, 1)
+                    .allowsHitTesting(false)
+            }
             .scrollPosition($scrollPosition)
             .scrollIndicators(.hidden)
             .frame(maxHeight: .infinity)

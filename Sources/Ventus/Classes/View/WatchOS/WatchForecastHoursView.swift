@@ -22,6 +22,7 @@ struct WatchForecastHoursView: View {
     var body: some View {
         List {
             if let forecast, let weather = forecast.forecast {
+                Section(forecast.daylightTimeZone.forecastZoneLabel()) {
                 ForEach(forecast.steppedForecastHours(anchorHour: forecast.currentForecastHour, step: environment.gridHourStepStore.load(), includingPast: false), id: \.self) { hour in
                     Button {
                         selectedHour = hour
@@ -38,6 +39,7 @@ struct WatchForecastHoursView: View {
                             isSelected: selectedHour == hour
                         )
                     }
+                }
                 }
             }
         }

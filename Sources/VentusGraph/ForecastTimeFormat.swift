@@ -26,6 +26,16 @@ public enum ForecastTimeFormat {
         !localizedPattern("j", locale: locale).contains("a")
     }
 
+    public static func zoneLabel(_ timeZone: TimeZone, at date: Date = .now) -> String {
+        let seconds = timeZone.secondsFromGMT(for: date)
+        guard seconds != 0 else { return "GMT" }
+        let minutes = abs(seconds) / 60
+        let sign = seconds < 0 ? "-" : "+"
+        return minutes % 60 == 0
+            ? "GMT\(sign)\(minutes / 60)"
+            : String(format: "GMT%@%d:%02d", sign, minutes / 60, minutes % 60)
+    }
+
     public static func pattern(for style: Style, locale: Locale) -> String {
         switch style {
         case .time:

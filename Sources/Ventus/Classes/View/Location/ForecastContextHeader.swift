@@ -5,7 +5,6 @@ struct ForecastContextHeader: View {
     let title: String
     let subtitle: String
     var lastUpdatedAt: Date?
-    var timeZone: TimeZone?
     var isCompact = false
     var isInline = false
     var isUpdating = false
@@ -85,13 +84,10 @@ struct ForecastContextHeader: View {
                 }
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-            } else if !isCompact, isUpdating || lastUpdatedAt != nil || timeZone != nil {
+            } else if !isCompact, isUpdating || lastUpdatedAt != nil {
                 HStack(spacing: 6) {
                     updateStatus(short: false)
                     Spacer(minLength: 8)
-                    if let zone = timeZone?.abbreviation() {
-                        Text("Local time · \(zone)")
-                    }
                 }
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -197,8 +193,7 @@ struct ForecastContextHeader: View {
     private func updatedText(_ date: Date, now: Date, short: Bool) -> String {
         guard short else { return String(localized: "Updated \(Self.relative(date, now: now))") }
         let elapsed = Self.shortElapsed(max(0, now.timeIntervalSince(date)))
-        guard let zone = timeZone?.abbreviation() else { return String(localized: "Updated \(elapsed) ago") }
-        return String(localized: "Updated \(elapsed) ago (\(zone))")
+        return String(localized: "Updated \(elapsed) ago")
     }
 
     static func shortElapsed(_ seconds: TimeInterval) -> String {
@@ -265,7 +260,6 @@ extension SpotForecast {
             title: "Houston",
             subtitle: "United States · #42229",
             lastUpdatedAt: .now.addingTimeInterval(-360),
-            timeZone: TimeZone(identifier: "America/Chicago"),
             onSelectLocation: {},
             onShowMap: {}
         )

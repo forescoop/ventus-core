@@ -572,11 +572,17 @@ public struct WindguruForecastGridView: View {
         Button {
             toggleRowTitles()
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: displaysRowTitles ? .leading : .center, spacing: 4) {
                 Image(systemName: displaysRowTitles
                       ? "arrow.right.and.line.vertical.and.arrow.left"
                       : "arrow.left.and.line.vertical.and.arrow.right")
                     .font(.caption.bold())
+                Text(forecastCalendar.timeZone.forecastZoneLabel())
+                    .font(.system(size: 9, weight: .medium).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, 4)
             .frame(width: rowLabelWidth, height: gridHeaderHeight, alignment: displaysRowTitles ? .leading : .center)
