@@ -62,6 +62,7 @@ public struct ForecastProviderOption: Sendable, Identifiable {
     public let id: String
     public let name: String
     public let requiresAPIKey: Bool
+    public let acceptsAPIKey: Bool
     public let isMixable: Bool
     public let apiKeyURL: URL?
     public let logo: ForecastProviderLogo?
@@ -71,6 +72,7 @@ public struct ForecastProviderOption: Sendable, Identifiable {
         id: String,
         name: String,
         requiresAPIKey: Bool = false,
+        acceptsAPIKey: Bool = false,
         isMixable: Bool = true,
         apiKeyURL: URL? = nil,
         logo: ForecastProviderLogo? = nil,
@@ -79,11 +81,14 @@ public struct ForecastProviderOption: Sendable, Identifiable {
         self.id = id
         self.name = name
         self.requiresAPIKey = requiresAPIKey
+        self.acceptsAPIKey = acceptsAPIKey
         self.isMixable = isMixable
         self.apiKeyURL = apiKeyURL
         self.logo = logo
         self.make = make
     }
+
+    public var showsAPIKeyField: Bool { requiresAPIKey || acceptsAPIKey }
 }
 
 public enum ForecastProviderRegistry {

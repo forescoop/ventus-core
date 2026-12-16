@@ -32,7 +32,7 @@ struct ForecastProviderAPIKeyField: View {
                     Label("Get a free key".localized, systemImage: "arrow.up.right.square")
                 }
             }
-            Text("Add your API key to use %@. The key stays on this device.".localized(formatArguments: [option.name]))
+            Text((option.requiresAPIKey ? "Add your API key to use %@. The key stays on this device." : "Optional: your %@ API key is used only where the free data is not available. The key stays on this device.").localized(formatArguments: [option.name]))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
