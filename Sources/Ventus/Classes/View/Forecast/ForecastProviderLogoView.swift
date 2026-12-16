@@ -3,6 +3,9 @@ import SwiftUI
 public struct ForecastProviderLogoView: View {
     public let logo: ForecastProviderLogo
     @Environment(\.colorScheme) private var colorScheme
+#if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+#endif
     @State private var remoteLogo: ForecastProviderRemoteLogo?
 
     public init(logo: ForecastProviderLogo) {
@@ -44,10 +47,22 @@ public struct ForecastProviderLogoView: View {
         }
     }
 
+    private var isCompact: Bool {
+#if os(iOS)
+        horizontalSizeClass == .compact
+#else
+        false
+#endif
+    }
+
+    private var height: CGFloat { isCompact ? 14 : 22 }
+
+    private var minimumWidth: CGFloat { isCompact ? 44 : 70 }
+
     private func sized(_ image: Image) -> some View {
         image
             .scaledToFit()
-            .frame(minWidth: 70, maxHeight: 22)
+            .frame(minWidth: minimumWidth, maxHeight: height)
     }
 
     private var fallback: some View {
@@ -55,7 +70,7 @@ public struct ForecastProviderLogoView: View {
             .font(.caption2)
             .foregroundStyle(.secondary)
             .lineLimit(1)
-            .frame(minWidth: 70, minHeight: 22)
+            .frame(minWidth: minimumWidth, minHeight: height)
     }
 }
 
@@ -79,6 +94,9 @@ public struct ForecastProviderLogos: View {
             .padding(.horizontal)
             .padding(.vertical, 4)
             .frame(maxWidth: .infinity, alignment: .trailing)
+#if !os(tvOS) && !os(watchOS)
+            .background(.bar)
+#endif
         }
     }
 }
