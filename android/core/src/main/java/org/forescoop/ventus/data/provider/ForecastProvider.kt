@@ -21,12 +21,26 @@ data class ForecastLocation(
 
 data class ForecastModelInfo(val id: String, val name: String, val provider: String, val summary: String? = null)
 
+data class RemoteProviderLogo(val lightUrl: String, val darkUrl: String? = null, val link: String? = null) {
+    fun imageUrl(dark: Boolean): String = if (dark) darkUrl ?: lightUrl else lightUrl
+}
+
 data class ProviderLogo(
     @DrawableRes val light: Int,
     @DrawableRes val dark: Int,
     val link: String,
-    val contentDescription: String
-)
+    val contentDescription: String,
+    val remote: (suspend () -> RemoteProviderLogo?)? = null
+) {
+    constructor(link: String, contentDescription: String, remote: suspend () -> RemoteProviderLogo?) :
+        this(0, 0, link, contentDescription, remote)
+
+    val isRemote: Boolean get() = remote != null
+
+    suspend fun loadRemote(): RemoteProviderLogo? = remote?.invoke()
+
+    fun destination(remoteLogo: RemoteProviderLogo?): String = remoteLogo?.link ?: link
+}
 
 class ForecastUnavailableException(message: String) : IOException(message)
 

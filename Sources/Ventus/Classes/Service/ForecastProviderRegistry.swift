@@ -1,12 +1,29 @@
 import Foundation
 import Synchronization
 
+public struct ForecastProviderRemoteLogo: Sendable, Equatable {
+    public let lightURL: URL
+    public let darkURL: URL?
+    public let link: URL?
+
+    public init(lightURL: URL, darkURL: URL? = nil, link: URL? = nil) {
+        self.lightURL = lightURL
+        self.darkURL = darkURL
+        self.link = link
+    }
+
+    public func imageURL(isDark: Bool) -> URL {
+        isDark ? darkURL ?? lightURL : lightURL
+    }
+}
+
 public struct ForecastProviderLogo: Sendable {
-    public let imageName: String
+    public let imageName: String?
     public let darkImageName: String?
     public let bundle: Bundle
     public let link: URL
     public let accessibilityLabel: String
+    public let remote: (@Sendable () async -> ForecastProviderRemoteLogo?)?
 
     public init(imageName: String, darkImageName: String? = nil, bundle: Bundle, link: URL, accessibilityLabel: String) {
         self.imageName = imageName
@@ -14,6 +31,30 @@ public struct ForecastProviderLogo: Sendable {
         self.bundle = bundle
         self.link = link
         self.accessibilityLabel = accessibilityLabel
+        remote = nil
+    }
+
+    public init(link: URL, accessibilityLabel: String, remote: @escaping @Sendable () async -> ForecastProviderRemoteLogo?) {
+        imageName = nil
+        darkImageName = nil
+        bundle = .main
+        self.link = link
+        self.accessibilityLabel = accessibilityLabel
+        self.remote = remote
+    }
+
+    public var isRemote: Bool { remote != nil }
+
+    public func loadRemote() async -> ForecastProviderRemoteLogo? {
+        await remote?()
+    }
+
+    public func destination(for remoteLogo: ForecastProviderRemoteLogo?) -> URL {
+        remoteLogo?.link ?? link
+    }
+
+    public func imageName(isDark: Bool) -> String? {
+        isDark ? darkImageName ?? imageName : imageName
     }
 }
 
