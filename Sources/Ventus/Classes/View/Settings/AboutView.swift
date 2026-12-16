@@ -86,6 +86,16 @@ public struct AboutView: View {
                         Image(systemName: "cloud.sun")
                     }
                 }
+                ForEach(ForecastProviderRegistry.options.filter { $0.logo != nil }) { option in
+                    if let logo = option.logo {
+                        HStack(spacing: 12) {
+                            ForecastProviderLogoView(logo: logo)
+                            Text(verbatim: option.name)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
                 CreditLink(destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!) {
                     Label("Data license: CC BY 4.0", systemImage: "doc.text")
                 }

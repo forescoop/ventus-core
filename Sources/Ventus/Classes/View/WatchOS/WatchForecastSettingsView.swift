@@ -12,7 +12,7 @@ struct WatchForecastSettingsView: View {
     @Binding var appLanguage: AppLanguage
     @Binding var theme: VentusTheme
     var onProvidersChange: () -> Void = {}
-    @State private var enabledProviderIDs = Set(ForecastProviderRegistry.enabledOptions().map(\.id))
+    @State private var enabledProviderIDs = ForecastProviderRegistry.toggledOnIDs()
     @Environment(\.locale) private var locale
     @Environment(\.appEnvironment) private var environment
 
@@ -64,7 +64,10 @@ struct WatchForecastSettingsView: View {
                         )) {
                             Text(verbatim: option.name)
                         }
-                        .disabled(enabledProviderIDs == [option.id])
+                        .disabled(enabledProviderIDs.contains(option.id) && !ForecastProviderRegistry.canDisable(option.id))
+                        if option.requiresAPIKey, enabledProviderIDs.contains(option.id) {
+                            ForecastProviderAPIKeyField(option: option, onChange: onProvidersChange)
+                        }
                     }
                 } header: {
                     Text("Forecast providers".localized(locale: locale))
@@ -103,7 +106,7 @@ struct WatchForecastSettingsView: View {
 extension WatchForecastSettingsView {
     fileprivate func toggleProvider(_ id: String) {
         ForecastProviderRegistry.setEnabled(id, !enabledProviderIDs.contains(id))
-        enabledProviderIDs = Set(ForecastProviderRegistry.enabledOptions().map(\.id))
+        enabledProviderIDs = ForecastProviderRegistry.toggledOnIDs()
         onProvidersChange()
     }
 }

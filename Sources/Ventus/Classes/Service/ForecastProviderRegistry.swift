@@ -1,20 +1,53 @@
 import Foundation
 import Synchronization
 
+public struct ForecastProviderLogo: Sendable {
+    public let imageName: String
+    public let darkImageName: String?
+    public let bundle: Bundle
+    public let link: URL
+    public let accessibilityLabel: String
+
+    public init(imageName: String, darkImageName: String? = nil, bundle: Bundle, link: URL, accessibilityLabel: String) {
+        self.imageName = imageName
+        self.darkImageName = darkImageName
+        self.bundle = bundle
+        self.link = link
+        self.accessibilityLabel = accessibilityLabel
+    }
+}
+
 public struct ForecastProviderOption: Sendable, Identifiable {
     public let id: String
     public let name: String
+    public let requiresAPIKey: Bool
+    public let isMixable: Bool
+    public let apiKeyURL: URL?
+    public let logo: ForecastProviderLogo?
     public let make: @Sendable () -> any ForecastProviding
 
-    public init(id: String, name: String, make: @escaping @Sendable () -> any ForecastProviding) {
+    public init(
+        id: String,
+        name: String,
+        requiresAPIKey: Bool = false,
+        isMixable: Bool = true,
+        apiKeyURL: URL? = nil,
+        logo: ForecastProviderLogo? = nil,
+        make: @escaping @Sendable () -> any ForecastProviding
+    ) {
         self.id = id
         self.name = name
+        self.requiresAPIKey = requiresAPIKey
+        self.isMixable = isMixable
+        self.apiKeyURL = apiKeyURL
+        self.logo = logo
         self.make = make
     }
 }
 
 public enum ForecastProviderRegistry {
     public static let disabledKey = "forecastProviders.disabled"
+    public static let enabledKey = "forecastProviders.enabled"
     public static let didChange = Notification.Name("ForecastProviderRegistry.didChange")
 
     public static var store: UserDefaults { VentusAppGroup.defaults }
@@ -63,27 +96,77 @@ public enum ForecastProviderRegistry {
     public static var allowsChoosingProviders: Bool { options.count > 1 }
 
     public static func enabledOptions(in defaults: UserDefaults = store) -> [ForecastProviderOption] {
-        let disabled = Set(defaults.stringArray(forKey: disabledKey) ?? [])
         let all = options
-        let enabled = all.filter { !disabled.contains($0.id) }
-        return enabled.isEmpty ? all : enabled
+        let regular = enabledRegularIDs(in: defaults, options: all)
+        let optedIn = Set(defaults.stringArray(forKey: enabledKey) ?? [])
+        return all.filter { option in
+            option.requiresAPIKey
+                ? optedIn.contains(option.id) && ForecastProviderKeys.hasAPIKey(for: option.id)
+                : regular.contains(option.id)
+        }
     }
 
     public static func isEnabled(_ id: String, in defaults: UserDefaults = store) -> Bool {
-        enabledOptions(in: defaults).contains { $0.id == id }
+        guard let option = options.first(where: { $0.id == id }) else { return false }
+        if option.requiresAPIKey {
+            return (defaults.stringArray(forKey: enabledKey) ?? []).contains(id)
+        }
+        return enabledRegularIDs(in: defaults, options: options).contains(id)
+    }
+
+    public static func toggledOnIDs(in defaults: UserDefaults = store) -> Set<String> {
+        Set(options.map(\.id).filter { isEnabled($0, in: defaults) })
+    }
+
+    public static func canDisable(_ id: String, in defaults: UserDefaults = store) -> Bool {
+        guard let option = options.first(where: { $0.id == id }) else { return false }
+        return option.requiresAPIKey || enabledRegularIDs(in: defaults, options: options) != [id]
     }
 
     public static func setEnabled(_ id: String, _ enabled: Bool, in defaults: UserDefaults = store) {
-        guard options.contains(where: { $0.id == id }), isEnabled(id, in: defaults) != enabled else { return }
-        var disabled = Set(defaults.stringArray(forKey: disabledKey) ?? [])
-        if enabled {
-            disabled.remove(id)
+        guard let option = options.first(where: { $0.id == id }), isEnabled(id, in: defaults) != enabled else { return }
+        if option.requiresAPIKey {
+            var optedIn = Set(defaults.stringArray(forKey: enabledKey) ?? [])
+            if enabled {
+                optedIn.insert(id)
+            } else {
+                optedIn.remove(id)
+            }
+            defaults.set(optedIn.sorted(), forKey: enabledKey)
         } else {
-            guard enabledOptions(in: defaults).count > 1 else { return }
-            disabled.insert(id)
+            var disabled = Set(defaults.stringArray(forKey: disabledKey) ?? [])
+            if enabled {
+                disabled.remove(id)
+            } else {
+                guard canDisable(id, in: defaults) else { return }
+                disabled.insert(id)
+            }
+            defaults.set(disabled.sorted(), forKey: disabledKey)
         }
-        defaults.set(disabled.sorted(), forKey: disabledKey)
         NotificationCenter.default.post(name: didChange, object: nil)
+    }
+
+    public static func isMixable(modelID: String) -> Bool {
+        let unmixable = options.filter { !$0.isMixable }
+        guard !unmixable.isEmpty else { return true }
+        return !unmixable.contains { $0.make().recognizes(modelID: modelID) }
+    }
+
+    public static func logoOptions(forModelIDs modelIDs: [String]) -> [ForecastProviderOption] {
+        let ids = Set(modelIDs)
+        guard !ids.isEmpty else { return [] }
+        return options.filter { option in
+            guard option.logo != nil else { return false }
+            let provider = option.make()
+            return ids.contains { provider.recognizes(modelID: $0) }
+        }
+    }
+
+    private static func enabledRegularIDs(in defaults: UserDefaults, options all: [ForecastProviderOption]) -> [String] {
+        let disabled = Set(defaults.stringArray(forKey: disabledKey) ?? [])
+        let regular = all.filter { !$0.requiresAPIKey }.map(\.id)
+        let enabled = regular.filter { !disabled.contains($0) }
+        return enabled.isEmpty ? regular : enabled
     }
 
     public static func current(in defaults: UserDefaults) -> any ForecastProviding {

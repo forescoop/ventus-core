@@ -1,5 +1,6 @@
 package org.forescoop.ventus.data.model
 
+import org.forescoop.ventus.data.provider.ForecastProviderRegistry
 import org.forescoop.ventus.data.remote.RemoteSettings
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -16,16 +17,22 @@ private val integerKeys = setOf(
 )
 private val compassNames = listOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW")
 
-fun mixWeights(sources: List<ForecastModel>): List<Double> = List(sources.size) { 1.0 }
+fun mixWeights(
+    sources: List<ForecastModel>,
+    isMixable: (String) -> Boolean = ForecastProviderRegistry::isMixable
+): List<Double> = sources.map { source -> if (source.model?.let(isMixable) != false) 1.0 else 0.0 }
 
 fun blendForecasts(
     sources: List<ForecastModel>,
-    precipitationMode: PrecipitationMixMode = ForecastPrecipitationSettings.mixMode.value
+    precipitationMode: PrecipitationMixMode = ForecastPrecipitationSettings.mixMode.value,
+    isMixable: (String) -> Boolean = ForecastProviderRegistry::isMixable
 ): Forecast? {
-    val usable = sources.filter { it.model != MIX_MODEL_ID && it.info != null && it.info.initStamp > 0 }
+    val usable = sources.filter {
+        it.model != MIX_MODEL_ID && it.info != null && it.info.initStamp > 0 && it.model?.let(isMixable) != false
+    }
     if (usable.size < 2) return null
     val base = usable.first().info ?: return null
-    val weights = mixWeights(usable)
+    val weights = List(usable.size) { 1.0 }
     val hourMaps = usable.map { source ->
         val info = source.info ?: return@map emptyMap<String, String>()
         val delta = info.initStamp - base.initStamp
@@ -75,11 +82,12 @@ fun blendForecasts(
 }
 
 fun SpotForecast.withMix(
-    precipitationMode: PrecipitationMixMode = ForecastPrecipitationSettings.mixMode.value
+    precipitationMode: PrecipitationMixMode = ForecastPrecipitationSettings.mixMode.value,
+    isMixable: (String) -> Boolean = ForecastProviderRegistry::isMixable
 ): SpotForecast {
     if (!RemoteSettings.current.ventusMixEnabled) return this
     val sources = forecasts.filter { it.model != MIX_MODEL_ID }
-    val mix = blendForecasts(sources, precipitationMode) ?: return this
+    val mix = blendForecasts(sources, precipitationMode, isMixable) ?: return this
     val selected = if (currentModel == null || currentModel == MIX_MODEL_ID || forecasts.none { it.model == MIX_MODEL_ID }) MIX_MODEL_ID else currentModel
     return SpotForecast(
         idSpot = idSpot, spotName = spotName, country = country, nickname = nickname,
@@ -130,13 +138,17 @@ fun SpotForecast.restrictedTo(modelIds: Set<String>): SpotForecast {
     )
     if (chosen.size == 1) return restricted
     val mixed = restricted.withMix()
+    if (mixed.forecasts.none { it.model == MIX_MODEL_ID }) {
+        val shown = current?.takeIf { it != MIX_MODEL_ID } ?: chosen.first().model
+        return shown?.let(mixed::selectingModel) ?: mixed
+    }
     return if (current != null && current != MIX_MODEL_ID) mixed.selectingModel(current) ?: mixed else mixed
 }
 
-fun SpotForecast.modelShares(): Map<String, Double> {
+fun SpotForecast.modelShares(isMixable: (String) -> Boolean = ForecastProviderRegistry::isMixable): Map<String, Double> {
     val sources = forecasts.filter { it.model != MIX_MODEL_ID && it.info != null }
     if (sources.size < 2) return emptyMap()
-    val weights = mixWeights(sources)
+    val weights = mixWeights(sources, isMixable)
     val total = weights.sum()
     if (total <= 0) return emptyMap()
     return sources.zip(weights).mapNotNull { (source, weight) -> source.model?.let { it to weight / total } }.toMap()

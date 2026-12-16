@@ -5,7 +5,17 @@ public extension SpotForecast {
 
     static func blended(
         _ forecasts: [SpotForecast],
-        precipitationMode: PrecipitationMixMode = ForecastPrecipitationPreferences.mixMode
+        precipitationMode: PrecipitationMixMode = ForecastPrecipitationPreferences.mixMode,
+        isMixable: (String) -> Bool = ForecastProviderRegistry.isMixable(modelID:)
+    ) throws -> SpotForecast? {
+        let mixable = forecasts.filter { forecast in forecast.model.map(isMixable) ?? true }
+        guard !mixable.isEmpty else { return forecasts.first }
+        return try blendedMixable(mixable, precipitationMode: precipitationMode)
+    }
+
+    private static func blendedMixable(
+        _ forecasts: [SpotForecast],
+        precipitationMode: PrecipitationMixMode
     ) throws -> SpotForecast? {
         guard let base = forecasts.first,
               forecasts.count > 1,
@@ -14,7 +24,7 @@ public extension SpotForecast {
         }
 
         let sources = forecasts.compactMap(\.forecast)
-        let weights = mixWeights(for: forecasts)
+        let weights = mixWeights(for: forecasts) { _ in true }
 
         guard let baseInitStamp = base.forecast?.initStamp, baseInitStamp > 0 else {
             return forecasts.first
@@ -143,8 +153,11 @@ private func median(_ values: [Double]) -> Double {
     return sorted.count.isMultiple(of: 2) ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid]
 }
 
-func mixWeights(for forecasts: [SpotForecast]) -> [Double] {
-    Array(repeating: 1, count: forecasts.count)
+func mixWeights(
+    for forecasts: [SpotForecast],
+    isMixable: (String) -> Bool = ForecastProviderRegistry.isMixable(modelID:)
+) -> [Double] {
+    forecasts.map { forecast in forecast.model.map(isMixable) ?? true ? 1 : 0 }
 }
 
 private func circularMean(_ degrees: [Double], weights: [Double]) -> Double {
