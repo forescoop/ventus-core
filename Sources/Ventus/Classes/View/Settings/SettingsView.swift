@@ -358,7 +358,7 @@ public struct SettingsView: View {
                                 )
                             }
                             .buttonStyle(.plain)
-                            if option.requiresAPIKey, enabledProviderIDs.contains(option.id) {
+                            if option.showsAPIKeyField, enabledProviderIDs.contains(option.id) {
                                 ForecastProviderAPIKeyField(option: option)
                                     .padding(.horizontal, 22)
                             }
@@ -889,7 +889,7 @@ public struct SettingsView: View {
                 Text(verbatim: option.name)
             }
             .disabled(enabledProviderIDs.contains(option.id) && !ForecastProviderRegistry.canDisable(option.id))
-            if option.requiresAPIKey, enabledProviderIDs.contains(option.id) {
+            if option.showsAPIKeyField, enabledProviderIDs.contains(option.id) {
                 ForecastProviderAPIKeyField(option: option)
             }
         }

@@ -45,6 +45,18 @@ final class ForecastProviderKeysTests: XCTestCase {
         XCTAssertEqual(ForecastProviderKeys.apiKey(for: "other"), "two")
     }
 
+    func testAnOptionalKeyProviderIsOnWithoutAKey() {
+        ForecastProviderRegistry.register(.init(id: "optional", name: "Optional", acceptsAPIKey: true) {
+            StubProvider(name: "Optional", ids: ["800"], defaults: ["800"])
+        })
+        let option = ForecastProviderRegistry.options.first { $0.id == "optional" }
+        XCTAssertEqual(option?.showsAPIKeyField, true)
+        XCTAssertEqual(option?.requiresAPIKey, false)
+        XCTAssertTrue(ForecastProviderRegistry.isEnabled("optional", in: defaults))
+        XCTAssertTrue(ForecastProviderRegistry.enabledOptions(in: defaults).map(\.id).contains("optional"))
+        XCTAssertEqual(ForecastProviderRegistry.options.first { $0.id == "keyed" }?.showsAPIKeyField, true)
+    }
+
     func testAKeyProviderStartsOff() {
         ForecastProviderKeys.setAPIKey("abc", for: "keyed")
         XCTAssertFalse(ForecastProviderRegistry.isEnabled("keyed", in: defaults))

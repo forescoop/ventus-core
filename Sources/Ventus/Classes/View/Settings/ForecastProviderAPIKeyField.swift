@@ -7,7 +7,7 @@ struct ForecastProviderAPIKeyField: View {
     @State private var hasKey = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 14) {
             if hasKey {
                 Label("API key saved".localized, systemImage: "key.fill")
                     .font(.footnote)
@@ -19,20 +19,24 @@ struct ForecastProviderAPIKeyField: View {
                 .textInputAutocapitalization(.never)
 #endif
                 .onSubmit(save)
-            HStack {
+            HStack(spacing: 16) {
                 Button("Save".localized, action: save)
+                    .buttonStyle(.borderedProminent)
                     .disabled(trimmedDraft.isEmpty)
                 if hasKey {
                     Button("Remove".localized, role: .destructive, action: remove)
+                        .buttonStyle(.bordered)
                 }
             }
-            .buttonStyle(.borderless)
+            .controlSize(.large)
             if let url = option.apiKeyURL {
                 CreditLink(destination: url) {
                     Label("Get a free key".localized, systemImage: "arrow.up.right.square")
                 }
+                .buttonStyle(.borderless)
+                .padding(.top, 6)
             }
-            Text("Add your API key to use %@. The key stays on this device.".localized(formatArguments: [option.name]))
+            Text((option.requiresAPIKey ? "Add your API key to use %@. The key stays on this device." : "Optional: your %@ API key is used only where the free data is not available. The key stays on this device.").localized(formatArguments: [option.name]))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

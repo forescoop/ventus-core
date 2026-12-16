@@ -11201,6 +11201,34 @@
         }
       }
     },
+    "Optional: your %@ API key is used only where the free data is not available. The key stays on this device." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional: Dein API-Schlüssel für %@ wird nur genutzt, wo die kostenlosen Daten nicht verfügbar sind. Der Schlüssel bleibt auf diesem Gerät."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional: tu clave de API de %@ se usa solo donde los datos gratuitos no están disponibles. La clave queda en este dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facultatif : votre clé API %@ n'est utilisée que là où les données gratuites ne sont pas disponibles. La clé reste sur cet appareil."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional: sua chave de API do %@ é usada só onde os dados gratuitos não estão disponíveis. A chave fica neste dispositivo."
+          }
+        }
+      }
+    },
     "overcast" : {
       "localizations" : {
         "de" : {

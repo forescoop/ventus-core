@@ -56,6 +56,8 @@ interface ForecastProvider {
 
     val requiresApiKey: Boolean get() = false
 
+    val acceptsApiKey: Boolean get() = false
+
     val isMixable: Boolean get() = true
 
     val apiKeyUrl: String? get() = null
