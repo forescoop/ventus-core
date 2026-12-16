@@ -1,5 +1,6 @@
 package org.forescoop.ventus.data.provider
 
+import androidx.annotation.DrawableRes
 import org.forescoop.ventus.data.location.ForecastLocations
 import org.forescoop.ventus.data.model.SpotForecast
 import java.io.IOException
@@ -20,6 +21,13 @@ data class ForecastLocation(
 
 data class ForecastModelInfo(val id: String, val name: String, val provider: String, val summary: String? = null)
 
+data class ProviderLogo(
+    @DrawableRes val light: Int,
+    @DrawableRes val dark: Int,
+    val link: String,
+    val contentDescription: String
+)
+
 class ForecastUnavailableException(message: String) : IOException(message)
 
 interface ForecastProvider {
@@ -31,6 +39,14 @@ interface ForecastProvider {
     suspend fun forecast(location: ForecastLocation, modelIds: List<String> = models.map { it.id }): SpotForecast
 
     suspend fun searchPlaces(query: String, languageCode: String): List<ForecastLocation>
+
+    val requiresApiKey: Boolean get() = false
+
+    val isMixable: Boolean get() = true
+
+    val apiKeyUrl: String? get() = null
+
+    val logo: ProviderLogo? get() = null
 
     val shortName: String get() = name.split(Regex("[^\\p{L}]+")).filter { it.isNotEmpty() }.joinToString("") { it.first().uppercase() }
 

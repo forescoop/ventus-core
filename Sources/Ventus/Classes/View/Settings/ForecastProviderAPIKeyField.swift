@@ -1,0 +1,61 @@
+import SwiftUI
+
+struct ForecastProviderAPIKeyField: View {
+    let option: ForecastProviderOption
+    var onChange: () -> Void = {}
+    @State private var draft = ""
+    @State private var hasKey = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if hasKey {
+                Label("API key saved".localized, systemImage: "key.fill")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            SecureField("API key".localized, text: $draft)
+                .autocorrectionDisabled()
+#if os(iOS) || os(tvOS) || os(visionOS)
+                .textInputAutocapitalization(.never)
+#endif
+                .onSubmit(save)
+            HStack {
+                Button("Save".localized, action: save)
+                    .disabled(trimmedDraft.isEmpty)
+                if hasKey {
+                    Button("Remove".localized, role: .destructive, action: remove)
+                }
+            }
+            .buttonStyle(.borderless)
+            if let url = option.apiKeyURL {
+                CreditLink(destination: url) {
+                    Label("Get a free key".localized, systemImage: "arrow.up.right.square")
+                }
+            }
+            Text("Add your API key to use %@. The key stays on this device.".localized(formatArguments: [option.name]))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .onAppear { hasKey = ForecastProviderKeys.hasAPIKey(for: option.id) }
+    }
+
+    private var trimmedDraft: String {
+        draft.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func save() {
+        guard !trimmedDraft.isEmpty else { return }
+        ForecastProviderKeys.setAPIKey(trimmedDraft, for: option.id)
+        draft = ""
+        hasKey = ForecastProviderKeys.hasAPIKey(for: option.id)
+        onChange()
+    }
+
+    private func remove() {
+        ForecastProviderKeys.setAPIKey(nil, for: option.id)
+        draft = ""
+        hasKey = false
+        onChange()
+    }
+}

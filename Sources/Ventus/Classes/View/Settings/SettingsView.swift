@@ -25,7 +25,7 @@ public struct SettingsView: View {
     private var units: Binding<ForecastUnitPreferences>?
     @State private var navigationPath = NavigationPath()
     @State private var notificationsEnabled: Bool
-    @State private var enabledProviderIDs = Set(ForecastProviderRegistry.enabledOptions().map(\.id))
+    @State private var enabledProviderIDs = ForecastProviderRegistry.toggledOnIDs()
     @State private var moonPhasesEnabled: Bool
     @AppStorage(ForecastPrecipitationPreferences.agreementKey, store: ForecastPrecipitationPreferences.store)
     private var showsRainAgreement = false
@@ -358,6 +358,10 @@ public struct SettingsView: View {
                                 )
                             }
                             .buttonStyle(.plain)
+                            if option.requiresAPIKey, enabledProviderIDs.contains(option.id) {
+                                ForecastProviderAPIKeyField(option: option)
+                                    .padding(.horizontal, 22)
+                            }
                         }
                     }
                 }
@@ -873,7 +877,7 @@ public struct SettingsView: View {
 
     private func toggleProvider(_ id: String) {
         ForecastProviderRegistry.setEnabled(id, !enabledProviderIDs.contains(id))
-        enabledProviderIDs = Set(ForecastProviderRegistry.enabledOptions().map(\.id))
+        enabledProviderIDs = ForecastProviderRegistry.toggledOnIDs()
     }
 
     private var forecastProviderToggles: some View {
@@ -884,7 +888,10 @@ public struct SettingsView: View {
             )) {
                 Text(verbatim: option.name)
             }
-            .disabled(enabledProviderIDs == [option.id])
+            .disabled(enabledProviderIDs.contains(option.id) && !ForecastProviderRegistry.canDisable(option.id))
+            if option.requiresAPIKey, enabledProviderIDs.contains(option.id) {
+                ForecastProviderAPIKeyField(option: option)
+            }
         }
     }
 

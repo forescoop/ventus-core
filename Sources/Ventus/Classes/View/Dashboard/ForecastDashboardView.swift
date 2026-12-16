@@ -299,6 +299,11 @@ public struct ForecastDashboardView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if forecast != nil {
+                    ForecastProviderLogos(modelIDs: displayedModelForecasts.compactMap(\.model))
+                }
+            }
             .safeAreaInset(edge: .top) {
                 VStack(spacing: 0) {
                     if let severeWeatherAlert {

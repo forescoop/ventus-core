@@ -19,6 +19,12 @@ object ForecastProviderRegistry {
         synchronized(registered) { registered.clear() }
     }
 
+    fun isMixable(modelId: String): Boolean =
+        providers.filter { !it.isMixable }.none { it.recognizes(modelId) }
+
+    fun logoProviders(modelIds: Collection<String>): List<ForecastProvider> =
+        providers.filter { provider -> provider.logo != null && modelIds.any { provider.recognizes(it) } }
+
     val current: ForecastProvider
         get() = providers.let {
             when (it.size) {

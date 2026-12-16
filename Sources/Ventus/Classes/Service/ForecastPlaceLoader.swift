@@ -54,7 +54,7 @@ public enum ForecastPlaceLoader {
             .filter({ !$0.availableForecastHours.isEmpty }),
               let first = forecasts.first else { return nil }
         guard forecasts.count > 1, let blend = try? SpotForecast.blended(forecasts) else { return first }
-        blend.forecasts.append(contentsOf: forecasts.flatMap(\.forecasts))
+        blend.forecasts.append(contentsOf: forecasts.filter { $0 !== blend }.flatMap(\.forecasts))
         return blend
     }
 
