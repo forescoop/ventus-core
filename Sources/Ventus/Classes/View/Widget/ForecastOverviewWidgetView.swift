@@ -446,6 +446,7 @@ struct ForecastTodayHourlyView: View {
             Text("\(moon.phaseName) · \(moon.illuminationText)")
         } icon: {
             Image(systemName: moon.symbolName)
+                .moonPhaseMirrored(moon.isSouthernHemisphere)
                 .frame(width: 24, alignment: .center)
         }
         .lineLimit(1)

@@ -623,6 +623,7 @@ public struct WindguruForecastGridView: View {
             showsSymbols: !isPhoneLandscape,
             firstHoursOfDay: Set(daySegments.dropFirst().map(\.firstHour))
         )
+        .environment(\.mirrorsMoonPhase, forecast.latitude < 0)
     }
 
     private var stickyGridHeader: some View {

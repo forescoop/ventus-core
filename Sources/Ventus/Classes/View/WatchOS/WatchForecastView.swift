@@ -161,7 +161,12 @@ public struct WatchForecastView: View {
                 }
 
                 if let moon = ForecastMoonCalendar.info(for: forecast, on: forecast.forecastDate(hour: hour) ?? .now) {
-                    Label("\(moon.phaseName) · \(moon.illuminationText)", systemImage: moon.symbolName)
+                    Label {
+                        Text("\(moon.phaseName) · \(moon.illuminationText)")
+                    } icon: {
+                        Image(systemName: moon.symbolName)
+                            .moonPhaseMirrored(moon.isSouthernHemisphere)
+                    }
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .accessibilityLabel("Moon: \(moon.phaseName), \(moon.illuminationText) illuminated")
