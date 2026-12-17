@@ -27,7 +27,8 @@ class Forecast(
     @SerializedName("initstamp") val initStamp: Long = 0,
     @SerializedName("initdate") val initDate: String? = null,
     @SerializedName("model_name") val modelName: String? = null,
-    val weathers: Map<String, TimeWeather> = emptyMap()
+    val weathers: Map<String, TimeWeather> = emptyMap(),
+    @SerializedName("retrieved_at") val retrievedAt: Long? = null
 ) {
     var gmtHourOffset: Int = 0
 
@@ -124,6 +125,7 @@ class ForecastDeserializer : JsonDeserializer<Forecast> {
         val initStamp = jsonObject.get("initstamp")?.takeUnless { it.isJsonNull }?.asLong ?: 0
         val initDate = jsonObject.get("initdate")?.takeUnless { it.isJsonNull }?.asString
         val modelName = jsonObject.get("model_name")?.takeUnless { it.isJsonNull }?.asString
+        val retrievedAt = jsonObject.get("retrieved_at")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asLong
         
         val weathers = mutableMapOf<String, TimeWeather>()
         
@@ -133,7 +135,7 @@ class ForecastDeserializer : JsonDeserializer<Forecast> {
         
         for (entry in jsonObject.entrySet()) {
             val key = entry.key.uppercase()
-            if (key == "MODEL_NAME" || key == "INITSTAMP" || key == "INITDATE" || key == "HOURS") continue
+            if (key == "MODEL_NAME" || key == "INITSTAMP" || key == "INITDATE" || key == "HOURS" || key == "RETRIEVED_AT") continue
             
             val value = entry.value
             when {
@@ -159,6 +161,6 @@ class ForecastDeserializer : JsonDeserializer<Forecast> {
                 }
             }
         }
-        return Forecast(initStamp, initDate, modelName, weathers)
+        return Forecast(initStamp, initDate, modelName, weathers, retrievedAt)
     }
 }

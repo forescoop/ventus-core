@@ -23,6 +23,7 @@ public struct SettingsView: View {
     @Binding private var appAppearanceMode: AppAppearanceMode
     @Binding private var preferredReadingSize: PreferredReadingSize
     private var units: Binding<ForecastUnitPreferences>?
+    private let focusedProviderID: String?
     @State private var navigationPath = NavigationPath()
     @State private var notificationsEnabled: Bool
     @State private var enabledProviderIDs = ForecastProviderRegistry.toggledOnIDs()
@@ -45,9 +46,11 @@ public struct SettingsView: View {
         preferredReadingSize: Binding<PreferredReadingSize>,
         gridHourStep: Binding<Int>,
         units: Binding<ForecastUnitPreferences>? = nil,
+        focusedProviderID: String? = nil,
         environment: AppEnvironment
     ) {
         self.units = units
+        self.focusedProviderID = focusedProviderID
         _weatherBackgroundStyle = weatherBackgroundStyle
         _forecastViewMode = forecastViewMode
         _theme = theme
@@ -66,8 +69,10 @@ public struct SettingsView: View {
         appLanguage: Binding<AppLanguage>,
         appAppearanceMode: Binding<AppAppearanceMode>,
         preferredReadingSize: Binding<PreferredReadingSize>,
+        focusedProviderID: String? = nil,
         environment: AppEnvironment
     ) {
+        self.focusedProviderID = focusedProviderID
         _weatherBackgroundStyle = weatherBackgroundStyle
         _forecastViewMode = forecastViewMode
         _theme = theme
@@ -87,6 +92,7 @@ public struct SettingsView: View {
 #elseif os(tvOS)
                 tvSettingsBody
 #else
+                ScrollViewReader { proxy in
                 Form {
                     layoutSection
 #if !os(watchOS)
@@ -109,6 +115,12 @@ public struct SettingsView: View {
                         forecastProviderSection
                     }
                 }
+                .task {
+                    guard let id = focusedProviderID else { return }
+                    try? await Task.sleep(for: .milliseconds(300))
+                    withAnimation { proxy.scrollTo(Self.providerRowID(id), anchor: .top) }
+                }
+                }
 #endif
             }
             .navigationDestination(for: SettingsDestination.self) { destination in
@@ -121,6 +133,7 @@ public struct SettingsView: View {
 #endif
                 }
             }
+            .onAppear(perform: enableFocusedProvider)
             .navigationTitle("Settings".localized)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -875,6 +888,14 @@ public struct SettingsView: View {
 #endif
     }
 
+    static func providerRowID(_ id: String) -> String { "provider.\(id)" }
+
+    private func enableFocusedProvider() {
+        guard let id = focusedProviderID else { return }
+        ForecastProviderRegistry.setEnabled(id, true)
+        enabledProviderIDs = ForecastProviderRegistry.toggledOnIDs()
+    }
+
     private func toggleProvider(_ id: String) {
         ForecastProviderRegistry.setEnabled(id, !enabledProviderIDs.contains(id))
         enabledProviderIDs = ForecastProviderRegistry.toggledOnIDs()
@@ -888,6 +909,7 @@ public struct SettingsView: View {
             )) {
                 Text(verbatim: option.name)
             }
+            .id(Self.providerRowID(option.id))
             .disabled(enabledProviderIDs.contains(option.id) && !ForecastProviderRegistry.canDisable(option.id))
             if option.showsAPIKeyField, enabledProviderIDs.contains(option.id) {
                 ForecastProviderAPIKeyField(option: option)

@@ -44,7 +44,9 @@ class CombinedForecastProvider(val providers: List<ForecastProvider>) : Forecast
             throw results.firstNotNullOfOrNull { it.exceptionOrNull() }
                 ?: ForecastUnavailableException("No provider offers the requested models")
         }
-        return merged(forecasts, modelIds)
+        return merged(forecasts, modelIds).also { forecast ->
+            forecast.providerLimits = results.mapNotNull { it.exceptionOrNull() as? ForecastProviderLimitException }
+        }
     }
 
     override suspend fun searchPlaces(query: String, languageCode: String): List<ForecastLocation> {

@@ -97,7 +97,8 @@ public struct CombinedForecastProvider: ForecastProviding {
             let right = rhs.element.model.flatMap { order[$0] } ?? Int.max
             return left == right ? lhs.offset < rhs.offset : left < right
         }.map(\.element)
-        return ForecastModelLoad(forecasts: sorted, failedModelIDs: failedModelIDs)
+        let limits = outcomes.sorted(by: { $0.index < $1.index }).compactMap { $0.error as? ForecastProviderLimitError }
+        return ForecastModelLoad(forecasts: sorted, failedModelIDs: failedModelIDs, limits: limits)
     }
 
     private struct ProviderOutcome: Sendable {

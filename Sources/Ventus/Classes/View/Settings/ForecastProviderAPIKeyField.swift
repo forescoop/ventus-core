@@ -12,6 +12,11 @@ struct ForecastProviderAPIKeyField: View {
                 Label("API key saved".localized, systemImage: "key.fill")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                if let usage = option.usage?() {
+                    Label(usage.text, systemImage: "gauge.with.dots.needle.33percent")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
             SecureField("API key".localized, text: $draft)
                 .autocorrectionDisabled()

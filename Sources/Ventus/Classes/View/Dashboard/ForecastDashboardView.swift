@@ -38,6 +38,7 @@ public struct ForecastDashboardView: View {
     @State private var windDirectionDisplayMode: WindDirectionDisplayMode = .arrow
     @State private var gridHourStep: Int
     @State private var activeSheet: DashboardSheet?
+    @State private var settingsProviderID: String?
     @AppStorage("ventus.tutorial.automaticallyShows") private var automaticallyShowsTutorial = true
     @State private var showsInitialTutorial = false
     @State private var content: ForecastViewMode
@@ -183,7 +184,7 @@ public struct ForecastDashboardView: View {
             onShowGrid: { setContent(.grid) },
             onShowGraph: { setContent(.graph) },
             onShowOverview: { setContent(.overview) },
-            onShowSettings: { activeSheet = .weatherBackgroundSettings },
+            onShowSettings: { openSettings() },
             onShowTutorial: { activeSheet = .tutorial },
             onShowGuide: { activeSheet = .guide },
             onShowHelp: { activeSheet = .help },
@@ -204,7 +205,7 @@ public struct ForecastDashboardView: View {
 
                     Divider()
 
-                    tvMenuButton("Settings", symbol: "gearshape") { presentTVMenuSheet(.weatherBackgroundSettings) }
+                    tvMenuButton("Settings", symbol: "gearshape") { settingsProviderID = nil; presentTVMenuSheet(.weatherBackgroundSettings) }
                     tvMenuButton("Tutorial", symbol: "graduationcap") { presentTVMenuSheet(.tutorial) }
                     tvMenuButton("Guide", symbol: "book") { presentTVMenuSheet(.guide) }
                     tvMenuButton("Help", symbol: "questionmark.circle") { presentTVMenuSheet(.help) }
@@ -252,6 +253,19 @@ public struct ForecastDashboardView: View {
         }
     }
 #endif
+
+    private func openSettings(providerID: String? = nil) {
+        settingsProviderID = providerID
+        guard activeSheet != nil else {
+            activeSheet = .weatherBackgroundSettings
+            return
+        }
+        activeSheet = nil
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(450))
+            activeSheet = .weatherBackgroundSettings
+        }
+    }
 
     private func setContent(_ mode: ForecastViewMode) {
         content = mode
@@ -469,7 +483,8 @@ public struct ForecastDashboardView: View {
                     spotID: forecastSpotID,
                     selectedModelIDs: Set(selectedForecastModelIDs),
                     usableModelIDs: Set(availableModelIDs),
-                    modelIDsWithoutData: shownModelIDs.isEmpty || isLoading ? [] : Set(storedModelIDs).subtracting(shownModelIDs)
+                    modelIDsWithoutData: shownModelIDs.isEmpty || isLoading ? [] : Set(storedModelIDs).subtracting(shownModelIDs),
+                    onAddProviderKey: { openSettings(providerID: $0) }
                 ) { modelIDs in
                     activeSheet = nil
                     startForecastLoad {
@@ -500,6 +515,7 @@ public struct ForecastDashboardView: View {
                     preferredReadingSize: $preferredReadingSize,
                     gridHourStep: $gridHourStep,
                     units: unitPreferencesBinding,
+                    focusedProviderID: settingsProviderID,
                     environment: environment
                 )
                 // Keep Settings stable while its own reading-size controls
@@ -675,6 +691,8 @@ public struct ForecastDashboardView: View {
             isCompact: isCompactHeight,
             isUpdating: isLoading,
             onStopUpdating: { cancelForecastLoad() },
+            modelUpdates: viewModel.modelUpdates,
+            onRefresh: { startForecastLoad { await refreshForecast() } },
             onSelectLocation: { activeSheet = .spotPicker },
             onShowMap: { activeSheet = .forecastMap }
         )
@@ -693,6 +711,8 @@ public struct ForecastDashboardView: View {
             isInline: true,
             isUpdating: isLoading,
             onStopUpdating: { cancelForecastLoad() },
+            modelUpdates: viewModel.modelUpdates,
+            onRefresh: { startForecastLoad { await refreshForecast() } },
             onSelectLocation: { activeSheet = .spotPicker },
             onShowMap: { activeSheet = .forecastMap }
         )
@@ -1055,6 +1075,26 @@ public struct ForecastDashboardView: View {
             .background(.thinMaterial)
             .accessibilityElement(children: .combine)
             .accessibilityLabel("Forecast is updating")
+        } else if let limit = viewModel.providerLimit, forecast != nil {
+            HStack(spacing: 10) {
+                Image(systemName: "key")
+                Text(limit.message)
+                    .font(.subheadline)
+                    .lineLimit(3)
+                Spacer(minLength: 8)
+                Button("Settings") { openSettings(providerID: limit.providerID) }
+                    .buttonStyle(.borderless)
+                    .font(.subheadline.weight(.semibold))
+                Button { viewModel.providerLimit = nil } label: {
+                    Image(systemName: "xmark")
+                }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Dismiss")
+            }
+            .foregroundStyle(.primary)
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .background(.thinMaterial)
         } else if let errorMessage, forecast != nil {
             HStack(spacing: 10) {
                 Image(systemName: "wifi.exclamationmark")

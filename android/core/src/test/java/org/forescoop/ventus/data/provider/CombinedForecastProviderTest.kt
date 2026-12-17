@@ -33,6 +33,28 @@ class CombinedForecastProviderTest {
     private val place = ForecastLocation(-41.1, -71.3, "Bariloche")
 
     @Test
+    fun reportsAProviderOutOfCalls() = runBlocking {
+        val limit = ForecastProviderLimitException("sg", "Stormglass", 10, 1_765_238_400_000)
+        val forecast = CombinedForecastProvider(listOf(
+            FakeProvider("om", listOf("a"), null, "a"),
+            FakeProvider("sg", listOf("s"), limit, "s")
+        )).forecast(place, listOf("a", "s"))
+        assertEquals(listOf("a"), forecast.forecasts.map { it.model }.filter { it != MIX_MODEL_ID })
+        assertEquals(listOf(limit), forecast.providerLimits)
+        val other = CombinedForecastProvider(listOf(
+            FakeProvider("om", listOf("a"), null, "a"),
+            FakeProvider("sg", listOf("s"), IOException("down"), "s")
+        )).forecast(place, listOf("a", "s"))
+        assertEquals(emptyList<ForecastProviderLimitException>(), other.providerLimits)
+    }
+
+    @Test
+    fun callsResetAtTheNextUtcMidnight() {
+        assertEquals(1_765_238_400_000, ForecastProviderLimitException.nextUtcMidnight(1_765_238_399_000))
+        assertEquals(1_765_324_800_000, ForecastProviderLimitException.nextUtcMidnight(1_765_238_400_000))
+    }
+
+    @Test
     fun offersEveryProvidersModelsOnceAndTheirDefaults() {
         val combined = CombinedForecastProvider(listOf(
             FakeProvider("om", listOf("a", "z"), null, "a", "b"),

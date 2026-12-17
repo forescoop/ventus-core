@@ -77,6 +77,23 @@ final class ForecastProviderRegistryTests: XCTestCase {
         XCTAssertEqual(load.failedModelIDs, ["1", "2"])
     }
 
+    func testCombinedProviderReportsAProviderOutOfCalls() async throws {
+        let limit = ForecastProviderLimitError(providerID: "a", providerName: "A", dailyLimit: 10, resetsAt: Date(timeIntervalSince1970: 1_765_238_400))
+        let combined = CombinedForecastProvider(providers: [StubProvider(name: "A", ids: ["1"], failure: limit), StubProvider(name: "B", ids: ["3"])])
+        let load = try await combined.loadModelForecasts(at: ForecastLocation(latitude: 0, longitude: 0, name: "Zero"), modelIDs: ["1", "3"])
+        XCTAssertEqual(load.forecasts.compactMap(\.model), ["3"])
+        XCTAssertEqual(load.limits, [limit])
+        let other = CombinedForecastProvider(providers: [StubProvider(name: "A", ids: ["1"], fails: true), StubProvider(name: "B", ids: ["3"])])
+        let otherLoad = try await other.loadModelForecasts(at: ForecastLocation(latitude: 0, longitude: 0, name: "Zero"), modelIDs: ["1", "3"])
+        XCTAssertTrue(otherLoad.limits.isEmpty)
+    }
+
+    func testCallsResetAtTheNextUTCMidnight() {
+        let lateEvening = Date(timeIntervalSince1970: 1_765_238_399)
+        XCTAssertEqual(ForecastProviderLimitError.nextUTCMidnight(after: lateEvening), Date(timeIntervalSince1970: 1_765_238_400))
+        XCTAssertEqual(ForecastProviderLimitError.nextUTCMidnight(after: Date(timeIntervalSince1970: 1_765_238_400)), Date(timeIntervalSince1970: 1_765_324_800))
+    }
+
     func testASingleProviderReportsNoFailedModels() async throws {
         let load = try await StubProvider(name: "B", ids: ["3"]).loadModelForecasts(at: ForecastLocation(latitude: 0, longitude: 0, name: "Zero"), modelIDs: ["3"])
         XCTAssertEqual(load.forecasts.compactMap(\.model), ["3"])
@@ -104,13 +121,15 @@ actor StubProvider: ForecastProviding {
     nonisolated let ids: [String]
     nonisolated let defaultModelIDs: [String]
     nonisolated let fails: Bool
+    nonisolated let failure: (any Error)?
     private(set) var requests = [[String]]()
 
-    init(name: String, ids: [String], defaults: [String] = [], fails: Bool = false) {
+    init(name: String, ids: [String], defaults: [String] = [], fails: Bool = false, failure: (any Error)? = nil) {
         providerName = name
         self.ids = ids
         defaultModelIDs = defaults
-        self.fails = fails
+        self.fails = fails || failure != nil
+        self.failure = failure
     }
 
     nonisolated var availableModels: [ForecastModelInfo] {
@@ -123,7 +142,7 @@ actor StubProvider: ForecastProviding {
 
     func modelForecasts(at location: ForecastLocation, modelIDs: [String]) async throws -> [SpotForecast] {
         requests.append(modelIDs)
-        if fails { throw URLError(.badServerResponse) }
+        if fails { throw failure ?? URLError(.badServerResponse) }
         return try modelIDs.map { id in
             let map: [String: Any] = [
                 "id_spot": "0", "spotname": location.name, "country": "",

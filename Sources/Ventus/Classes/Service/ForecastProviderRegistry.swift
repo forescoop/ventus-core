@@ -69,6 +69,7 @@ public struct ForecastProviderOption: Sendable, Identifiable {
     public let isMixable: Bool
     public let apiKeyURL: URL?
     public let logo: ForecastProviderLogo?
+    public let usage: (@Sendable () -> ForecastProviderUsage?)?
     public let make: @Sendable () -> any ForecastProviding
 
     public init(
@@ -79,6 +80,7 @@ public struct ForecastProviderOption: Sendable, Identifiable {
         isMixable: Bool = true,
         apiKeyURL: URL? = nil,
         logo: ForecastProviderLogo? = nil,
+        usage: (@Sendable () -> ForecastProviderUsage?)? = nil,
         make: @escaping @Sendable () -> any ForecastProviding
     ) {
         self.id = id
@@ -88,6 +90,7 @@ public struct ForecastProviderOption: Sendable, Identifiable {
         self.isMixable = isMixable
         self.apiKeyURL = apiKeyURL
         self.logo = logo
+        self.usage = usage
         self.make = make
     }
 
@@ -193,6 +196,10 @@ public enum ForecastProviderRegistry {
             defaults.set(disabled.sorted(), forKey: disabledKey)
         }
         NotificationCenter.default.post(name: didChange, object: nil)
+    }
+
+    public static func optionsNeedingKey() -> [ForecastProviderOption] {
+        options.filter { $0.requiresAPIKey && !ForecastProviderKeys.hasAPIKey(for: $0.id) }
     }
 
     public static func isMixable(modelID: String) -> Bool {

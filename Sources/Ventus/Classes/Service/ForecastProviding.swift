@@ -67,10 +67,55 @@ public struct ForecastModelGroup: Sendable, Equatable, Identifiable {
 public struct ForecastModelLoad: Sendable {
     public let forecasts: [SpotForecast]
     public let failedModelIDs: [String]
+    public let limits: [ForecastProviderLimitError]
 
-    public init(forecasts: [SpotForecast], failedModelIDs: [String] = []) {
+    public init(forecasts: [SpotForecast], failedModelIDs: [String] = [], limits: [ForecastProviderLimitError] = []) {
         self.forecasts = forecasts
         self.failedModelIDs = failedModelIDs
+        self.limits = limits
+    }
+}
+
+public struct ForecastProviderLimitError: Error, Equatable, Sendable {
+    public let providerID: String
+    public let providerName: String
+    public let dailyLimit: Int
+    public let resetsAt: Date
+
+    public init(providerID: String, providerName: String, dailyLimit: Int, resetsAt: Date) {
+        self.providerID = providerID
+        self.providerName = providerName
+        self.dailyLimit = dailyLimit
+        self.resetsAt = resetsAt
+    }
+
+    public static func nextUTCMidnight(after date: Date = .now) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        let start = calendar.startOfDay(for: date)
+        return calendar.date(byAdding: .day, value: 1, to: start) ?? date.addingTimeInterval(86_400)
+    }
+
+    public var message: String {
+        "Your %1$@ key has no calls left today (%2$lld a day). They reset at %3$@.".localized(formatArguments: [
+            providerName,
+            dailyLimit,
+            resetsAt.formatted(date: .omitted, time: .shortened)
+        ])
+    }
+}
+
+public struct ForecastProviderUsage: Equatable, Sendable {
+    public let calls: Int
+    public let limit: Int
+
+    public init(calls: Int, limit: Int) {
+        self.calls = calls
+        self.limit = limit
+    }
+
+    public var text: String {
+        "%1$lld of %2$lld calls today".localized(formatArguments: [calls, limit])
     }
 }
 

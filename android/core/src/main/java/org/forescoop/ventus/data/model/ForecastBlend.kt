@@ -95,7 +95,7 @@ fun SpotForecast.withMix(
         gmtHourOffset = gmtHourOffset, sunrise = sunrise, sunset = sunset, models = models,
         tides = tides, tz = tz, currentModel = selected,
         forecasts = listOf(ForecastModel(MIX_MODEL_ID, mix)) + sources
-    )
+    ).also { it.providerLimits = providerLimits }
 }
 
 private fun numeric(value: Any): Double? = when (value) {
