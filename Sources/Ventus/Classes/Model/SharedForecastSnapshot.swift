@@ -63,6 +63,7 @@ public struct SharedForecastSnapshot: Codable, Sendable {
 
     public let date: Date
     public let locationName: String
+    public let locationSubtitle: String?
     public let temperature: String
     public let temperatureCelsius: Double
     public let temperatureUnitLabel: String?
@@ -93,6 +94,7 @@ public struct SharedForecastSnapshot: Codable, Sendable {
     public init(
         date: Date,
         locationName: String,
+        locationSubtitle: String? = nil,
         temperature: String,
         temperatureCelsius: Double,
         temperatureUnitLabel: String? = nil,
@@ -122,6 +124,7 @@ public struct SharedForecastSnapshot: Codable, Sendable {
     ) {
         self.date = date
         self.locationName = locationName
+        self.locationSubtitle = locationSubtitle
         self.temperature = temperature
         self.temperatureCelsius = temperatureCelsius
         self.temperatureUnitLabel = temperatureUnitLabel
@@ -152,7 +155,7 @@ public struct SharedForecastSnapshot: Codable, Sendable {
 }
 
 public extension SharedForecastSnapshot {
-    static func make(from forecast: SpotForecast, units: ForecastUnitPreferences, gridHourStepStore: GridHourStepStoring, coordinateLocationName: String? = nil) -> SharedForecastSnapshot {
+    static func make(from forecast: SpotForecast, units: ForecastUnitPreferences, gridHourStepStore: GridHourStepStoring, coordinateLocationName: String? = nil, locationSubtitle: String? = nil) -> SharedForecastSnapshot {
         let hour = forecast.currentForecastHour
         let temperature = forecast.forecast?.temperature(hh: hour) ?? forecast.forecast?.temperatureReal(hh: hour) ?? 0
         let rawTemperature = forecast.forecast?.temperature(hh: hour)
@@ -173,6 +176,7 @@ public extension SharedForecastSnapshot {
         return SharedForecastSnapshot(
             date: .now,
             locationName: forecast.locationDisplayName(coordinateLocationName: coordinateLocationName),
+            locationSubtitle: ForecastLocationSubtitle.nonEmpty(locationSubtitle),
             temperature: temperatureText(temperature, unit: units.temperatureUnit),
             temperatureCelsius: temperature,
             temperatureUnitLabel: units.temperatureUnit.label,
