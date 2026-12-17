@@ -300,6 +300,13 @@ public struct ForecastWidgetView: View, ForecastConditionsCard {
                         .minimumScaleFactor(0.6)
 #endif
                 }
+                if let subtitle = entry.locationSubtitle {
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
                 HStack(spacing: 4) {
                     ThermalLabel(entry.temperature, celsius: entry.temperatureCelsius, spacing: 2)
                         .font(.system(.title2, design: .rounded).weight(.light))

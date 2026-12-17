@@ -92,6 +92,7 @@ public enum ForecastWidgetEntryBuilder {
         ForecastWidgetEntry(
             date: snapshot.date,
             locationName: snapshot.locationName,
+            locationSubtitle: snapshot.locationSubtitle,
             temperature: snapshot.temperature,
             temperatureCelsius: snapshot.temperatureCelsius,
             temperatureUnitLabel: snapshot.temperatureUnitLabel ?? TemperatureUnit.celsius.label,

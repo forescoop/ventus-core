@@ -186,7 +186,14 @@ public final class ForecastDashboardViewModel: ObservableObject {
             precipitationUnit: precipitationUnit,
             freezingLevelUnit: freezingLevelUnit
         )
-        sharedForecastSnapshotStore.save(.make(from: forecast, units: preferences, gridHourStepStore: gridHourStepStore, coordinateLocationName: coordinateLocationName))
+        let subtitle = forecast.contextSubtitle(
+            spotID: displayedForecastSpotID,
+            savedLocations: savedMapLocations,
+            isCoordinateForecast: false,
+            locationName: coordinateLocationName,
+            resolvedRegion: coordinateLocationRegion
+        )
+        sharedForecastSnapshotStore.save(.make(from: forecast, units: preferences, gridHourStepStore: gridHourStepStore, coordinateLocationName: coordinateLocationName, locationSubtitle: subtitle))
     }
 
     /// Restores the complete, last-successful forecast before networking starts.
@@ -544,6 +551,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
         guard let region = await PlaceRegionResolver.region(for: coordinate), generation == loadGeneration else { return }
         coordinateLocationRegion = region
         if saved != nil { await refreshSavedPlaceRegions() }
+        persistWidgetSnapshot()
     }
 
     func forecastErrorMessage(for error: Error) -> String {

@@ -195,6 +195,13 @@ struct ForecastOverviewWidgetView: View, ForecastConditionsCard {
                     )
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
+                    if let subtitle = entry.locationSubtitle {
+                        Text(subtitle)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
                 }
                 if !showsInlineDailyTemperatureRange, entry.low != entry.high {
                     HStack(spacing: 10) {

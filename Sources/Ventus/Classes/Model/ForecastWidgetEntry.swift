@@ -13,6 +13,7 @@ import WidgetKit
 public struct ForecastWidgetEntry: TimelineEntry, Sendable {
     public let date: Date
     public let locationName: String
+    public let locationSubtitle: String?
     public let temperature: String
     public let temperatureCelsius: Double
     public let temperatureUnitLabel: String
@@ -34,6 +35,7 @@ public struct ForecastWidgetEntry: TimelineEntry, Sendable {
     public init(
         date: Date,
         locationName: String,
+        locationSubtitle: String? = nil,
         temperature: String,
         temperatureCelsius: Double,
         temperatureUnitLabel: String = TemperatureUnit.celsius.label,
@@ -66,6 +68,7 @@ public struct ForecastWidgetEntry: TimelineEntry, Sendable {
         self.sources = sources
         self.date = date
         self.locationName = locationName
+        self.locationSubtitle = locationSubtitle
         self.temperature = temperature
         self.temperatureCelsius = temperatureCelsius
         self.temperatureUnitLabel = temperatureUnitLabel

@@ -1143,7 +1143,7 @@ public struct LocationPicker: View {
         let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
         let mapItem = try? await reverseGeocodedItem(for: location)
         let savedLocation = SavedMapLocation(
-            name: name ?? mapItem?.address?.fullAddress ?? mapItem?.address?.shortAddress ?? mapItem?.addressRepresentations?.cityName ?? String(localized: "Selected map location"),
+            name: name ?? mapItem.flatMap(placeName(of:)) ?? String(localized: "Selected map location"),
             coordinate: coordinate,
             spotID: nil,
             placeDescription: region ?? mapItem.flatMap(placeRegion(of:))
@@ -1323,9 +1323,11 @@ func resolvePlaceDescription(for location: CLLocation) async throws -> String? {
           let mapItem = try await request.mapItems.first else {
         return nil
     }
-    return mapItem.address?.fullAddress
-        ?? mapItem.address?.shortAddress
-        ?? mapItem.addressRepresentations?.cityName
+    return placeName(of: mapItem)
+}
+
+func placeName(of mapItem: MKMapItem) -> String? {
+    ForecastLocationSubtitle.nonEmpty(mapItem.addressRepresentations?.cityName)
 }
 
 @MainActor
