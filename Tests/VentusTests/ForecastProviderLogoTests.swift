@@ -22,6 +22,12 @@ final class ForecastProviderLogoTests: XCTestCase {
         XCTAssertEqual(logo.imageName(isDark: true), "logo")
     }
 
+    func testABundledLogoCanCarryATitle() {
+        XCTAssertNil(ForecastProviderLogo(imageName: "logo", bundle: .main, link: link, accessibilityLabel: "Bundled").title)
+        XCTAssertEqual(ForecastProviderLogo(imageName: "logo", bundle: .main, link: link, accessibilityLabel: "Bundled", title: "Name").title, "Name")
+        XCTAssertNil(ForecastProviderLogo(link: link, accessibilityLabel: "Remote") { nil }.title)
+    }
+
     func testRemoteLogosLoadTheirURLs() async {
         let expected = ForecastProviderRemoteLogo(lightURL: light, darkURL: dark, link: legal)
         let logo = ForecastProviderLogo(link: link, accessibilityLabel: "Remote") { expected }

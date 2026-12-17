@@ -32,7 +32,21 @@ public struct ForecastProviderLogoView: View {
 
     @ViewBuilder
     private var content: some View {
-        if let imageName = logo.imageName(isDark: colorScheme == .dark) {
+        if let imageName = logo.imageName(isDark: colorScheme == .dark), let title = logo.title {
+            HStack(spacing: 4) {
+                Image(imageName, bundle: logo.bundle)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: height, height: height)
+                    .clipShape(RoundedRectangle(cornerRadius: height * 0.22, style: .continuous))
+                Text(verbatim: title)
+                    .font(isCompact ? .caption2 : .caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            .frame(minWidth: minimumWidth, maxHeight: height)
+        } else if let imageName = logo.imageName(isDark: colorScheme == .dark) {
             sized(Image(imageName, bundle: logo.bundle).resizable())
         } else if let remoteLogo {
             AsyncImage(url: remoteLogo.imageURL(isDark: colorScheme == .dark)) { phase in

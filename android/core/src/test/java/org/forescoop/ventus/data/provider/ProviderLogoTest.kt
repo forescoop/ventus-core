@@ -19,6 +19,13 @@ class ProviderLogoTest {
     }
 
     @Test
+    fun aBundledLogoCanCarryATitle() {
+        assertNull(ProviderLogo(1, 1, "https://example.com", "Bundled").title)
+        assertEquals("Name", ProviderLogo(1, 1, "https://example.com", "Bundled", title = "Name").title)
+        assertNull(ProviderLogo("https://example.com", "Remote") { null }.title)
+    }
+
+    @Test
     fun remoteLogosLoadTheirUrls() = runBlocking {
         val expected = RemoteProviderLogo("https://example.com/light.png", "https://example.com/dark.png", "https://example.com/legal")
         val logo = ProviderLogo("https://example.com", "Remote") { expected }
