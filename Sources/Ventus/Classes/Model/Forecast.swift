@@ -60,6 +60,10 @@ public enum TypeOfWeather: String, Sendable {
     case WVDIR // Wind-wave direction (degrees)
     case PERPW // Peak wave period (s)
     case DIRPW // Peak wave direction (degrees)
+    case SWELLHGT
+    case SWELLPER
+    case SWELLDIR
+    case WTMP
     case APCP_MAX
     case APCP1_MAX
 }
@@ -260,6 +264,22 @@ public extension Forecast {
     func waveDirection(hh: String?) -> Double? {
         weathers?[TypeOfWeather.DIRPW.rawValue]?.value(hh: hh)
             ?? weathers?[TypeOfWeather.WVDIR.rawValue]?.value(hh: hh)
+    }
+
+    func swellHeight(hh: String?) -> Double? {
+        weathers?[TypeOfWeather.SWELLHGT.rawValue]?.value(hh: hh)
+    }
+
+    func swellPeriod(hh: String?) -> Double? {
+        weathers?[TypeOfWeather.SWELLPER.rawValue]?.value(hh: hh)
+    }
+
+    func swellDirection(hh: String?) -> Double? {
+        weathers?[TypeOfWeather.SWELLDIR.rawValue]?.value(hh: hh)
+    }
+
+    func waterTemperature(hh: String?) -> Double? {
+        weathers?[TypeOfWeather.WTMP.rawValue]?.value(hh: hh)
     }
     
     var initializationStamp: Int {
