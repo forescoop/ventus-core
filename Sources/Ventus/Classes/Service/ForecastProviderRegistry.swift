@@ -23,14 +23,16 @@ public struct ForecastProviderLogo: Sendable {
     public let bundle: Bundle
     public let link: URL
     public let accessibilityLabel: String
+    public let title: String?
     public let remote: (@Sendable () async -> ForecastProviderRemoteLogo?)?
 
-    public init(imageName: String, darkImageName: String? = nil, bundle: Bundle, link: URL, accessibilityLabel: String) {
+    public init(imageName: String, darkImageName: String? = nil, bundle: Bundle, link: URL, accessibilityLabel: String, title: String? = nil) {
         self.imageName = imageName
         self.darkImageName = darkImageName
         self.bundle = bundle
         self.link = link
         self.accessibilityLabel = accessibilityLabel
+        self.title = title
         remote = nil
     }
 
@@ -40,6 +42,7 @@ public struct ForecastProviderLogo: Sendable {
         bundle = .main
         self.link = link
         self.accessibilityLabel = accessibilityLabel
+        title = nil
         self.remote = remote
     }
 

@@ -30,7 +30,8 @@ data class ProviderLogo(
     @DrawableRes val dark: Int,
     val link: String,
     val contentDescription: String,
-    val remote: (suspend () -> RemoteProviderLogo?)? = null
+    val remote: (suspend () -> RemoteProviderLogo?)? = null,
+    val title: String? = null
 ) {
     constructor(link: String, contentDescription: String, remote: suspend () -> RemoteProviderLogo?) :
         this(0, 0, link, contentDescription, remote)
