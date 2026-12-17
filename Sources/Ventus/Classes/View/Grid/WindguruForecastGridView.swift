@@ -734,7 +734,7 @@ public struct WindguruForecastGridView: View {
         gridRow(id: "freezingLevel", label: unitLabel("0° isotherm (\(viewModel.freezingLevelUnit.label))", icon: "snowflake", selection: $viewModel.freezingLevelUnit, unitLabel: \.label), values: { freezingLevel($0) }, comparisonValues: { freezingLevel($1, source: $0) }, in: column)
         cloudRows(in: column)
         gridRow(id: "precipitation", label: unitLabel("Precip. (\(viewModel.precipitationUnit.label)/1h)", icon: "cloud.rain", selection: $viewModel.precipitationUnit, unitLabel: \.label), values: { precipitation($0) }, comparisonValues: { precipitation($1, source: $0) }, background: precipitationColor, in: column)
-        gridRow(id: "pressure", label: unitLabel("Pressure (\(viewModel.pressureUnit.label))", icon: "gauge.medium", selection: $viewModel.pressureUnit, unitLabel: \.label), values: { pressure($0) }, comparisonValues: { pressure($1, source: $0) }, background: pressureColor, in: column)
+        gridRow(id: "pressure", label: unitLabel("Pressure (\(pressureTitleUnit))", icon: "gauge.medium", selection: $viewModel.pressureUnit, unitLabel: \.label), values: { pressure($0) }, comparisonValues: { pressure($1, source: $0) }, background: pressureColor, in: column)
         gridRow(id: "humidity", label: rowLabel("Humidity (%)", icon: "humidity"), values: { humidity($0) }, comparisonValues: { humidity($1, source: $0) }, background: humidityColor, in: column)
         if hasWaveData {
             gridRow(id: "waveHeight", label: unitLabel("Wave (\(viewModel.waveHeightUnit.label))", icon: "water.waves", selection: $viewModel.waveHeightUnit, unitLabel: \.label), values: { waveHeight($0) }, comparisonValues: { waveHeight($1, source: $0) }, background: waveColor, in: column)
@@ -1426,6 +1426,19 @@ public struct WindguruForecastGridView: View {
                 isSnow: millimeters > 0 && phase != .rain,
                 usesAccumulatedPrecipitation: false
             )
+        }
+    }
+
+    private var pressureTitleUnit: String {
+        Self.pressureTitleUnit(viewModel.pressureUnit, isCompact: usesCompactLayout)
+    }
+
+    static func pressureTitleUnit(_ unit: PressureUnit, isCompact: Bool) -> String {
+        guard isCompact else { return unit.label }
+        switch unit {
+        case .hectopascals, .millibars: return "10__ \(unit.label)"
+        case .millimetersOfMercury: return "7__ \(unit.label)"
+        case .inchesOfMercury: return unit.label
         }
     }
 
