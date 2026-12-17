@@ -90,6 +90,7 @@ class RecentForecastStore(private val directory: File) {
                     addProperty("initstamp", info.initStamp)
                     info.initDate?.let { addProperty("initdate", it) }
                     info.modelName?.let { addProperty("model_name", it) }
+                    info.retrievedAt?.let { addProperty("retrieved_at", it) }
                     info.weathers.forEach { (name, weather) ->
                         add(name, JsonObject().apply {
                             weather.info.forEach { (hour, value) ->

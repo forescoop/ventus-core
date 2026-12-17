@@ -9,6 +9,8 @@ struct ForecastContextHeader: View {
     var isInline = false
     var isUpdating = false
     var onStopUpdating: (() -> Void)? = nil
+    var modelUpdates: [ForecastModelUpdate] = []
+    var onRefresh: (() -> Void)? = nil
     let onSelectLocation: () -> Void
     let onShowMap: () -> Void
 
@@ -16,6 +18,7 @@ struct ForecastContextHeader: View {
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage("header.changeHintShown") private var changeHintShown = false
     @State private var showsChangeHint = false
+    @State private var showsModelUpdates = false
 
     @ViewBuilder
     private var titleText: some View {
@@ -159,7 +162,59 @@ struct ForecastContextHeader: View {
 #endif
     }
 
+    @ViewBuilder
     private func updateStatus(short: Bool) -> some View {
+#if os(tvOS)
+        updateLabel(short: short)
+#else
+        if !isUpdating, lastUpdatedAt != nil, onRefresh != nil || !modelUpdates.isEmpty {
+            Button { showsModelUpdates = true } label: {
+                updateLabel(short: short)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Shows when each model was updated")
+            .popover(isPresented: $showsModelUpdates) {
+                modelUpdatesList
+                    .presentationCompactAdaptation(.popover)
+            }
+        } else {
+            updateLabel(short: short)
+        }
+#endif
+    }
+
+#if !os(tvOS)
+    private var modelUpdatesList: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Updated")
+                    .font(.headline)
+                ForEach(modelUpdates) { update in
+                    HStack(spacing: 16) {
+                        Text(verbatim: update.name)
+                        Spacer(minLength: 8)
+                        Text(Self.relative(update.updatedAt, now: context.date))
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                    .font(.subheadline)
+                }
+                if let onRefresh {
+                    Button("Refresh", systemImage: "arrow.clockwise") {
+                        showsModelUpdates = false
+                        onRefresh()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .padding(.top, 4)
+                }
+            }
+            .padding()
+            .frame(minWidth: 260, alignment: .leading)
+        }
+    }
+#endif
+
+    private func updateLabel(short: Bool) -> some View {
         Label {
             if let lastUpdatedAt {
                 TimelineView(.periodic(from: .now, by: 30)) { context in
@@ -238,6 +293,12 @@ private struct ForecastContextChangeLabelStyle: LabelStyle {
             }
         }
     }
+}
+
+struct ForecastModelUpdate: Identifiable, Equatable {
+    let id: String
+    let name: String
+    let updatedAt: Date
 }
 
 extension SpotForecast {

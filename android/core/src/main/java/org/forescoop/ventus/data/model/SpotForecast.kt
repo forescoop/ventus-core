@@ -32,6 +32,9 @@ class SpotForecast(
     idSpot, spotName, country, nickname, idCountry, latitude, longitude,
     altitude, gmtHourOffset, sunrise, sunset, models, tides, tz
 ) {
+    @Transient
+    var providerLimits: List<org.forescoop.ventus.data.provider.ForecastProviderLimitException>? = null
+
     val availableForecastHours: List<String>
         get() = forecast?.availableHours ?: emptyList()
 
@@ -64,7 +67,7 @@ class SpotForecast(
             idCountry = idCountry, latitude = latitude, longitude = longitude, altitude = altitude,
             gmtHourOffset = gmtHourOffset, sunrise = sunrise, sunset = sunset, models = models,
             tides = tides, tz = tz, currentModel = currentModel, forecasts = forecasts
-        )
+        ).also { it.providerLimits = providerLimits }
     }
 
     fun locationDisplayName(coordinateLocationName: String? = null): String {

@@ -13,6 +13,7 @@ public struct ForecastModelPicker: View {
     let selectedModelIDs: Set<String>
     let usableModelIDs: Set<String>
     let modelIDsWithoutData: Set<String>
+    let onAddProviderKey: ((String) -> Void)?
     let onModelSelected: ([String]) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -25,6 +26,7 @@ public struct ForecastModelPicker: View {
         selectedModelIDs: Set<String>,
         usableModelIDs: Set<String> = [],
         modelIDsWithoutData: Set<String> = [],
+        onAddProviderKey: ((String) -> Void)? = nil,
         onModelSelected: @escaping ([String]) -> Void
     ) {
         _viewModel = StateObject(wrappedValue: ForecastModelPickerViewModel(selectedModelIDs: selectedModelIDs))
@@ -32,6 +34,7 @@ public struct ForecastModelPicker: View {
         self.selectedModelIDs = selectedModelIDs
         self.usableModelIDs = usableModelIDs
         self.modelIDsWithoutData = modelIDsWithoutData
+        self.onAddProviderKey = onAddProviderKey
         self.onModelSelected = onModelSelected
     }
 
@@ -127,6 +130,10 @@ public struct ForecastModelPicker: View {
                 modelSections(for: viewModel.models)
             }
 
+            if let onAddProviderKey, !providersNeedingKey.isEmpty {
+                moreProvidersSection(onAddProviderKey)
+            }
+
             Divider()
 
             Button {
@@ -157,6 +164,44 @@ public struct ForecastModelPicker: View {
             }
             .font(.headline)
 #endif
+        }
+    }
+
+    private var providersNeedingKey: [ForecastProviderOption] {
+        ForecastProviderRegistry.allowsChoosingProviders ? ForecastProviderRegistry.optionsNeedingKey() : []
+    }
+
+    private func moreProvidersSection(_ onAddProviderKey: @escaping (String) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("More providers".localized)
+                .font(.title3.weight(.semibold))
+            Text("Add a free API key in Settings to use their models.".localized)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            ForEach(providersNeedingKey) { option in
+                Button { onAddProviderKey(option.id) } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "key")
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: option.name)
+                                .font(.body.weight(.semibold))
+                            Text("Add a free key".localized)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .background(tileBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(theme.accentColor)
+            }
         }
     }
 

@@ -69,6 +69,7 @@ public class Forecast: Object, Mappable {
     var weathers: [String: TimeWeather]?
     var initdate: String?
     var model_name: String?
+    var retrievedAt: Date?
     public var gmtHourOffset: Int = 0
 
     required public convenience init?(map: [String: Any]?) throws {
@@ -81,8 +82,9 @@ public class Forecast: Object, Mappable {
         initStamp = map?["initstamp"] as? Int ?? 0
         initdate = map?["initdate"] as? String
         model_name = map?["model_name"] as? String
+        retrievedAt = (map?["retrieved_at"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue) }
         weathers = try map?
-            .filter {$0.key != "model_name" && $0.key != "initstamp" && $0.key != "initdate"}
+            .filter {$0.key != "model_name" && $0.key != "initstamp" && $0.key != "initdate" && $0.key != "retrieved_at"}
             .compactMapValues { try TimeWeather(map: $0 as? [String: Any]) }
     }
     

@@ -45,6 +45,21 @@ data class ProviderLogo(
 
 class ForecastUnavailableException(message: String) : IOException(message)
 
+class ForecastProviderLimitException(
+    val providerId: String,
+    val providerName: String,
+    val dailyLimit: Int,
+    val resetsAtMillis: Long
+) : IOException("$providerName has no calls left today") {
+    companion object {
+        fun nextUtcMidnight(nowMillis: Long = System.currentTimeMillis()): Long =
+            java.time.Instant.ofEpochMilli(nowMillis).atZone(java.time.ZoneOffset.UTC).toLocalDate().plusDays(1)
+                .atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+    }
+}
+
+data class ForecastProviderUsage(val calls: Int, val limit: Int)
+
 interface ForecastProvider {
     val id: String
     val name: String
@@ -64,6 +79,8 @@ interface ForecastProvider {
     val apiKeyUrl: String? get() = null
 
     val logo: ProviderLogo? get() = null
+
+    val usage: ForecastProviderUsage? get() = null
 
     val shortName: String get() = name.split(Regex("[^\\p{L}]+")).filter { it.isNotEmpty() }.joinToString("") { it.first().uppercase() }
 

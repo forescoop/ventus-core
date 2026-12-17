@@ -216,6 +216,7 @@ private enum ForecastCacheCodec {
         var payload: [String: Any] = ["initstamp": forecast.initStamp]
         if let initdate = forecast.initdate { payload["initdate"] = initdate }
         if let modelName = forecast.model_name { payload["model_name"] = modelName }
+        if let retrievedAt = forecast.retrievedAt { payload["retrieved_at"] = Int(retrievedAt.timeIntervalSince1970) }
         for (weather, values) in forecast.weathers ?? [:] {
             payload[weather] = values.info
         }

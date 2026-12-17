@@ -10,6 +10,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
     @Published var coordinateLocationRegion: String?
     @Published var lastUpdatedAt: Date?
     @Published var errorMessage: String?
+    @Published var providerLimit: ForecastProviderLimitError?
     @Published var isLoading = false
     @Published var selectedHour: String?
     @Published var selectedModelIDs = [String]()
@@ -419,6 +420,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
             let knownModelIDs = orderedUnique(configuredModelIDs.filter(provider.recognizes(modelID:)))
             requestedModelIDs = knownModelIDs.isEmpty ? provider.defaultModelIDs : knownModelIDs
             let load = try await provider.loadModelForecasts(at: openMeteoLocation, modelIDs: requestedModelIDs)
+            providerLimit = load.limits.first
             validForecasts = load.forecasts.filter { !$0.availableForecastHours.isEmpty }
             try Task.checkCancellation()
             guard let first = validForecasts.first else { throw CustomError.notMappeable }
@@ -460,6 +462,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
             return true
         } catch {
             guard !Task.isCancelled, !(error is CancellationError) else { return false }
+            providerLimit = error as? ForecastProviderLimitError
             errorMessage = forecastErrorMessage(for: error)
             analytics.log(.forecastLoadFailed(spotID: spotID, reason: "\(error)"))
             analytics.recordError(error)
@@ -502,6 +505,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
                 name: locationName ?? ""
             )
             let load = try await provider.loadModelForecasts(at: location, modelIDs: requestedModelIDs)
+            providerLimit = load.limits.first
             let coordinateForecasts = load.forecasts.filter { !$0.availableForecastHours.isEmpty }
             try Task.checkCancellation()
             guard !coordinateForecasts.isEmpty else { throw CustomError.notMappeable }
@@ -532,6 +536,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
             await resolveCoordinateRegion(coordinate, generation: generation)
         } catch {
             guard !Task.isCancelled, !(error is CancellationError) else { return }
+            providerLimit = error as? ForecastProviderLimitError
             errorMessage = forecastErrorMessage(for: error)
             analytics.log(.forecastLoadFailed(spotID: "coordinate", reason: "\(error)"))
             analytics.recordError(error)
@@ -554,8 +559,20 @@ public final class ForecastDashboardViewModel: ObservableObject {
         persistWidgetSnapshot()
     }
 
+    var modelUpdates: [ForecastModelUpdate] {
+        guard let lastUpdatedAt else { return [] }
+        return displayedModelForecasts.compactMap { spot in
+            guard let id = spot.model, id != SpotForecast.blendedModelID else { return nil }
+            let name = modelNamesByID[id] ?? spot.forecast?.model_name ?? id
+            return ForecastModelUpdate(id: id, name: name, updatedAt: min(spot.forecast?.retrievedAt ?? lastUpdatedAt, lastUpdatedAt))
+        }
+    }
+
     func forecastErrorMessage(for error: Error) -> String {
         if let error = error as? ForecastLocationError {
+            return error.message
+        }
+        if let error = error as? ForecastProviderLimitError {
             return error.message
         }
 #if DEBUG
