@@ -88,6 +88,7 @@ public struct ForecastDaylightSummary: View {
     private func phaseItem(_ moon: ForecastMoonInfo) -> some View {
         VStack(spacing: 3) {
             Image(systemName: moon.symbolName)
+                .moonPhaseMirrored(moon.isSouthernHemisphere)
                 .font(.title3)
                 .foregroundStyle(theme.accentColor)
                 .frame(height: 26)

@@ -83,6 +83,7 @@ struct ForecastGridHourHeader: View {
 struct ForecastGridHourCell: View {
     @Environment(\.ventusTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.mirrorsMoonPhase) private var mirrorsMoonPhase
     let hour: String
     let columnWidth: CGFloat
     let height: CGFloat
@@ -139,6 +140,7 @@ struct ForecastGridHourCell: View {
                     HStack(spacing: 2) {
                         if let daylightSymbol = daylightSymbol(hour) {
                             Image(systemName: daylightSymbol)
+                                .moonPhaseMirrored(mirrorsMoonPhase && daylightSymbol.hasPrefix("moonphase."))
                                 .font(isCompact ? .footnote : .title3)
                                 .foregroundStyle(daylightSymbol.hasPrefix("moon") ? .indigo : .orange)
                         }

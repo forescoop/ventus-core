@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import SwiftUI
 
 /// Shared, default-on preference for optional lunar data. It intentionally
 /// lives outside a view so every platform can avoid moon work when
@@ -32,6 +33,7 @@ public struct ForecastMoonInfo: Sendable {
     public let symbolName: String
     public let moonrise: Date?
     public let moonset: Date?
+    public let isSouthernHemisphere: Bool
 
     public var illuminationText: String { "\(Int((illumination * 100).rounded()))%" }
 }
@@ -68,7 +70,8 @@ enum ForecastMoonCalendar {
             illumination: MoonCalculator.illumination(phaseAngle: phaseAngle),
             symbolName: phaseSymbol(for: phaseAngle),
             moonrise: event(on: day, candidate: moonrise, calendar: calendar),
-            moonset: event(on: day, candidate: moonset, calendar: calendar)
+            moonset: event(on: day, candidate: moonset, calendar: calendar),
+            isSouthernHemisphere: forecast.latitude < 0
         )
         cache.setObject(Box(info), forKey: key)
         return info
@@ -171,4 +174,14 @@ private extension Double {
         let divisor = pow(10, Double(places))
         return (self * divisor).rounded() / divisor
     }
+}
+
+public extension View {
+    func moonPhaseMirrored(_ isMirrored: Bool) -> some View {
+        scaleEffect(x: isMirrored ? -1 : 1, y: 1)
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var mirrorsMoonPhase = false
 }
