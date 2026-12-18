@@ -94,6 +94,10 @@ struct ForecastMixInfoView: View {
         .sorted { ($0.share ?? 0) > ($1.share ?? 0) }
     }
 
+    private var marineSources: [String] {
+        models.compactMap { $0.forecast?.marineSource }.reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -134,6 +138,14 @@ struct ForecastMixInfoView: View {
                         Text("Each model has the same share. Hours where a model has no value are shared among the others.")
                             .fixedSize(horizontal: false, vertical: true)
                             .lineLimit(nil)
+                    }
+                }
+
+                if !marineSources.isEmpty {
+                    Section {
+                        Text("Waves, swell and water temperature come from \(marineSources.joined(separator: ", ")), a separate source, not from the models above.")
+                    } header: {
+                        Text("Waves")
                     }
                 }
 

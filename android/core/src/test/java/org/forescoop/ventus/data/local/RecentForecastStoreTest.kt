@@ -32,7 +32,7 @@ class RecentForecastStoreTest {
             ))),
             ForecastModel("45", Forecast(initStamp = 1_796_000_000, modelName = "ICON", weathers = mapOf(
                 "WINDSPD" to TimeWeather(mapOf("0" to 4.0, "3" to 6.0))
-            ), retrievedAt = 1_796_014_800))
+            ), retrievedAt = 1_796_014_800, marineSource = "Open-Meteo Marine"))
         )
     )
 
@@ -55,9 +55,12 @@ class RecentForecastStoreTest {
         assertEquals(7.5, gfs.weathers["WINDSPD"]?.value<Double>("3")!!, 0.0001)
         assertEquals(16.5, gfs.weathers["TMP"]?.value<Double>("3")!!, 0.0001)
         assertNull(gfs.retrievedAt)
+        assertNull(gfs.marineSource)
         val icon = loaded.forecasts.first { it.model == "45" }.info!!
         assertEquals(1_796_014_800L, icon.retrievedAt)
         assertNull(icon.weathers["RETRIEVED_AT"])
+        assertEquals("Open-Meteo Marine", icon.marineSource)
+        assertNull(icon.weathers["MARINE_SOURCE"])
         assertNull(store.load(RecentForecastCache.spotKey("117363")))
     }
 
