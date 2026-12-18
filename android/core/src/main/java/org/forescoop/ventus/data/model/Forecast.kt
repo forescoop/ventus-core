@@ -19,7 +19,7 @@ import kotlin.math.pow
 enum class TypeOfWeather {
     TMP, TCDC, HCDC, MCDC, LCDC, RH, GUST, SLP, FLHGT, APCP, APCP1,
     WINDSPD, WINDDIR, WINDIRNAME, TMPE, HTSGW, WVHGT, WVPER, WVDIR,
-    PERPW, DIRPW
+    PERPW, DIRPW, SWELLHGT, SWELLPER, SWELLDIR, WTMP
 }
 
 @JsonAdapter(ForecastDeserializer::class)
@@ -108,6 +108,14 @@ class Forecast(
 
     fun waveDirection(hh: String?): Double? =
         getWeatherValue<Double>(TypeOfWeather.DIRPW, hh) ?: getWeatherValue(TypeOfWeather.WVDIR, hh)
+
+    fun swellHeight(hh: String?): Double? = getWeatherValue(TypeOfWeather.SWELLHGT, hh)
+
+    fun swellPeriod(hh: String?): Double? = getWeatherValue(TypeOfWeather.SWELLPER, hh)
+
+    fun swellDirection(hh: String?): Double? = getWeatherValue(TypeOfWeather.SWELLDIR, hh)
+
+    fun waterTemperature(hh: String?): Double? = getWeatherValue(TypeOfWeather.WTMP, hh)
 
     override fun toString(): String {
         return "Forecast\n$initStamp\n$initDate\n$modelName\n" +

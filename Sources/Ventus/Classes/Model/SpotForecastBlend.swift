@@ -139,7 +139,8 @@ private let integerWeatherKeys: Set<String> = [
 private let circularDirectionWeatherKeys: Set<String> = [
     TypeOfWeather.WINDDIR.rawValue,
     TypeOfWeather.WVDIR.rawValue,
-    TypeOfWeather.DIRPW.rawValue
+    TypeOfWeather.DIRPW.rawValue,
+    TypeOfWeather.SWELLDIR.rawValue
 ]
 
 private let precipitationWeatherKeys: Set<String> = [

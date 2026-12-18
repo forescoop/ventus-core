@@ -9,7 +9,7 @@ import kotlin.math.sin
 
 const val MIX_MODEL_ID = "mix"
 
-private val directionKeys = setOf(TypeOfWeather.WINDDIR.name, TypeOfWeather.WVDIR.name, TypeOfWeather.DIRPW.name)
+private val directionKeys = setOf(TypeOfWeather.WINDDIR.name, TypeOfWeather.WVDIR.name, TypeOfWeather.DIRPW.name, TypeOfWeather.SWELLDIR.name)
 private val precipitationKeys = setOf(TypeOfWeather.APCP.name, TypeOfWeather.APCP1.name)
 private val integerKeys = setOf(
     TypeOfWeather.TCDC.name, TypeOfWeather.HCDC.name, TypeOfWeather.MCDC.name,

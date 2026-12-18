@@ -363,6 +363,12 @@ public struct WindguruForecastGridView: View {
     private var hasWaveData: Bool {
         hours.contains { weather?.waveHeight(hh: $0) != nil }
     }
+    private var hasSwellData: Bool {
+        hours.contains { weather?.swellHeight(hh: $0) != nil }
+    }
+    private var hasWaterTemperatureData: Bool {
+        hours.contains { weather?.waterTemperature(hh: $0) != nil }
+    }
     private var hasWindChillData: Bool {
         forecast.availableForecastHours.contains { weather?.windChill(hh: $0) != nil }
     }
@@ -525,6 +531,12 @@ public struct WindguruForecastGridView: View {
         ]
         if hasWaveData {
             ids.formUnion(["waveHeight", "wavePeriod", "waveDirection"])
+        }
+        if hasSwellData {
+            ids.formUnion(["swellHeight", "swellPeriod", "swellDirection"])
+        }
+        if hasWaterTemperatureData {
+            ids.insert("waterTemperature")
         }
         return ids
     }
@@ -741,6 +753,14 @@ public struct WindguruForecastGridView: View {
             gridRow(id: "waveHeight", label: unitLabel("Wave (\(viewModel.waveHeightUnit.label))", icon: "water.waves", selection: $viewModel.waveHeightUnit, unitLabel: \.label), values: { waveHeight($0) }, comparisonValues: { waveHeight($1, source: $0) }, background: waveColor, in: column)
             gridRow(id: "wavePeriod", label: rowLabel("Wave period (s)", icon: "waveform"), values: { wavePeriod($0) }, comparisonValues: { wavePeriod($1, source: $0) }, background: wavePeriodColor, in: column)
             gridRow(id: "waveDirection", label: rowLabel("Wave direction", icon: "location.north.line"), values: { waveDirection($0) }, comparisonValues: { waveDirection($1, source: $0) }, in: column)
+        }
+        if hasSwellData {
+            gridRow(id: "swellHeight", label: unitLabel("Swell (\(viewModel.waveHeightUnit.label))", icon: "water.waves", selection: $viewModel.waveHeightUnit, unitLabel: \.label), values: { swellHeight($0) }, comparisonValues: { swellHeight($1, source: $0) }, background: waveColor, in: column)
+            gridRow(id: "swellPeriod", label: rowLabel("Swell period (s)", icon: "waveform"), values: { swellPeriod($0) }, comparisonValues: { swellPeriod($1, source: $0) }, background: wavePeriodColor, in: column)
+            gridRow(id: "swellDirection", label: rowLabel("Swell direction", icon: "location.north.line"), values: { swellDirection($0) }, comparisonValues: { swellDirection($1, source: $0) }, in: column)
+        }
+        if hasWaterTemperatureData {
+            gridRow(id: "waterTemperature", label: unitLabel("Water temperature (\(viewModel.temperatureUnit.label))", icon: "thermometer.and.liquid.waves", selection: $viewModel.temperatureUnit, unitLabel: \.label), values: { waterTemperature($0) }, comparisonValues: { waterTemperature($1, source: $0) }, background: temperatureColor, in: column)
         }
     }
 
@@ -1328,6 +1348,14 @@ public struct WindguruForecastGridView: View {
         return raw(hh(hour, source: source))
     }
 
+    private func averagedDirection(_ hour: String, source: SpotForecast?, raw: (String) -> Double?) -> Double? {
+        guard let event = ForecastEventKey.decode(hour) else { return raw(hh(hour, source: source)) }
+        let radians = [event.previousHour, event.nextHour].compactMap { raw(hh($0, source: source)) }.map { $0 * .pi / 180 }
+        guard !radians.isEmpty else { return nil }
+        let degrees = atan2(radians.map(sin).reduce(0, +), radians.map(cos).reduce(0, +)) * 180 / .pi
+        return degrees < 0 ? degrees + 360 : degrees
+    }
+
     private func windSpeed(_ hour: String, source: SpotForecast? = nil) -> GridCell {
         guard let value = averagedRaw(hour, source: source, raw: { weather(for: source)?.windSpeed(hh: $0) }),
               let converted = Knots(value).value(in: viewModel.windSpeedUnit) else { return .empty }
@@ -1340,7 +1368,7 @@ public struct WindguruForecastGridView: View {
     }
 
     private func windDirection(_ hour: String, source: SpotForecast? = nil) -> GridCell {
-        guard let direction = averagedRaw(hour, source: source, raw: { weather(for: source)?.windDirection(hh: $0) }) else { return .empty }
+        guard let direction = averagedDirection(hour, source: source, raw: { weather(for: source)?.windDirection(hh: $0) }) else { return .empty }
         return GridCell(value: direction, text: windDirectionText(direction), isDirection: windDirectionDisplayMode == .arrow)
     }
 
@@ -1472,8 +1500,30 @@ public struct WindguruForecastGridView: View {
     }
 
     private func waveDirection(_ hour: String, source: SpotForecast? = nil) -> GridCell {
-        guard let value = averagedRaw(hour, source: source, raw: { weather(for: source)?.waveDirection(hh: $0) }) else { return .empty }
+        guard let value = averagedDirection(hour, source: source, raw: { weather(for: source)?.waveDirection(hh: $0) }) else { return .empty }
         return GridCell(value: value, text: WindDirectionDisplayMode.arrow(forTravelToward: value), isDirection: true)
+    }
+
+    private func swellHeight(_ hour: String, source: SpotForecast? = nil) -> GridCell {
+        guard let value = averagedRaw(hour, source: source, raw: { weather(for: source)?.swellHeight(hh: $0) }) else { return .empty }
+        let converted = WaveHeight(meters: value).value(in: viewModel.waveHeightUnit)
+        return GridCell(value: converted, text: number(converted, precision: viewModel.waveHeightUnit == .meters ? 1 : 0))
+    }
+
+    private func swellPeriod(_ hour: String, source: SpotForecast? = nil) -> GridCell {
+        guard let value = averagedRaw(hour, source: source, raw: { weather(for: source)?.swellPeriod(hh: $0) }) else { return .empty }
+        return GridCell(value: value, text: number(value))
+    }
+
+    private func swellDirection(_ hour: String, source: SpotForecast? = nil) -> GridCell {
+        guard let value = averagedDirection(hour, source: source, raw: { weather(for: source)?.swellDirection(hh: $0) }) else { return .empty }
+        return GridCell(value: value, text: WindDirectionDisplayMode.arrow(forTravelToward: value), isDirection: true)
+    }
+
+    private func waterTemperature(_ hour: String, source: SpotForecast? = nil) -> GridCell {
+        guard let value = averagedRaw(hour, source: source, raw: { weather(for: source)?.waterTemperature(hh: $0) }) else { return .empty }
+        let converted = Temperature(celsius: value).value(in: viewModel.temperatureUnit)
+        return GridCell(value: converted, text: number(converted), colorValue: value)
     }
 
     private func percentageText(_ value: Double) -> String {
