@@ -84,11 +84,10 @@ struct ForecastMixInfoView: View {
         let total = weights.reduce(0, +)
         return models.enumerated().map { index, source in
             let name = source.model.flatMap { modelNamesByID[$0] } ?? source.forecast?.modelName ?? "Model \(source.model ?? "")"
-            let stamp = source.forecast?.initStamp ?? 0
             return Row(
                 id: index,
                 name: name,
-                runDate: stamp > 0 ? Date(timeIntervalSince1970: TimeInterval(stamp)) : nil,
+                runDate: source.forecast?.runDate,
                 share: total > 0 ? weights[index] / total : nil
             )
         }
