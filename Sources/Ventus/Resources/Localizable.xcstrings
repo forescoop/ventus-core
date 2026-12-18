@@ -19229,6 +19229,34 @@
         }
       }
     },
+    "Waves, swell and water temperature come from %@, a separate source, not from the models above." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wellen, Dünung und Wassertemperatur kommen von %@, einer eigenen Quelle, nicht von den Modellen oben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las olas, el mar de fondo y la temperatura del agua vienen de %@, una fuente aparte, no de los modelos de arriba."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les vagues, la houle et la température de l'eau viennent de %@, une source distincte, et non des modèles ci-dessus."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As ondas, o swell e a temperatura da água vêm de %@, uma fonte separada, e não dos modelos acima."
+          }
+        }
+      }
+    },
     "Waxing Crescent" : {
       "extractionState" : "stale",
       "localizations" : {
