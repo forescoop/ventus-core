@@ -21,16 +21,19 @@ public struct ForecastDaylightSummary: View {
     }
 
     public var body: some View {
-        if let sunrise = forecast.sunrise,
-           let sunset = forecast.sunset {
-            let day = forecast.forecastDate(hour: selectedHour) ?? .now
-            let moon = ForecastMoonCalendar.info(for: forecast, on: day)
+        let day = forecast.forecastDate(hour: selectedHour) ?? .now
+        let sunrise = forecast.sunriseText(on: day, locale: locale)
+        let sunset = forecast.sunsetText(on: day, locale: locale)
+        let moon = ForecastMoonCalendar.info(for: forecast, on: day)
+        if moon != nil || (sunrise != nil && sunset != nil) {
             HStack(alignment: .top, spacing: 0) {
-                item(symbol: "sunrise.fill", value: forecast.sunriseText(on: day, locale: locale) ?? sunrise, caption: "Sunrise")
-                separator
-                item(symbol: "sunset.fill", value: forecast.sunsetText(on: day, locale: locale) ?? sunset, caption: "Sunset")
-                if let moon {
+                if let sunrise, let sunset {
+                    item(symbol: "sunrise.fill", value: sunrise, caption: "Sunrise")
                     separator
+                    item(symbol: "sunset.fill", value: sunset, caption: "Sunset")
+                    if moon != nil { separator }
+                }
+                if let moon {
                     phaseItem(moon)
                     if let moonrise = moon.moonrise {
                         separator

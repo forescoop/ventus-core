@@ -117,6 +117,9 @@ class Forecast(
 
     fun waterTemperature(hh: String?): Double? = getWeatherValue(TypeOfWeather.WTMP, hh)
 
+    val runStamp: Long?
+        get() = initStamp.takeIf { it > 0 && !initDate.isNullOrEmpty() }
+
     override fun toString(): String {
         return "Forecast\n$initStamp\n$initDate\n$modelName\n" +
                 weathers.entries.joinToString("\n") { "${it.key}: {${it.value}}" }

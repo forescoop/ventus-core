@@ -161,20 +161,19 @@ public extension SpotInfo {
               let sunset = daylightDate(from: sunset, on: date) else {
             return true
         }
-        return date >= sunrise && date <= sunset
+        if sunrise == sunset { return false }
+        return sunrise < sunset
+            ? date >= sunrise && date <= sunset
+            : date >= sunrise || date <= sunset
     }
 
     func daylightPhase(at date: Date) -> ForecastDaylightPhase {
-        guard let sunrise = daylightDate(from: sunrise, on: date),
-              let sunset = daylightDate(from: sunset, on: date) else {
-            return .daylight
-        }
-        return date >= sunrise && date <= sunset ? .daylight : .night
+        isDaylight(at: date) ? .daylight : .night
     }
 
     func daylightTransition(at date: Date) -> ForecastDaylightTransition? {
-        guard let sunrise = daylightDate(from: sunrise, on: date),
-              let sunset = daylightDate(from: sunset, on: date) else {
+        guard let sunrise = sunriseDate(on: date),
+              let sunset = sunsetDate(on: date) else {
             return nil
         }
         let transitionWindow: TimeInterval = 60 * 60
@@ -185,8 +184,8 @@ public extension SpotInfo {
 
     func daylightTransition(from start: Date, until end: Date) -> ForecastDaylightTransition? {
         guard start < end,
-              let sunrise = daylightDate(from: sunrise, on: start),
-              let sunset = daylightDate(from: sunset, on: start) else {
+              let sunrise = sunriseDate(on: start),
+              let sunset = sunsetDate(on: start) else {
             return nil
         }
         if start <= sunrise && sunrise < end { return .sunrise }
@@ -196,12 +195,12 @@ public extension SpotInfo {
 
     /// Sunrise, as a real `Date`, on the same calendar day as `date`.
     func sunriseDate(on date: Date) -> Date? {
-        daylightDate(from: sunrise, on: date)
+        sunrise == sunset ? nil : daylightDate(from: sunrise, on: date)
     }
 
     /// Sunset, as a real `Date`, on the same calendar day as `date`.
     func sunsetDate(on date: Date) -> Date? {
-        daylightDate(from: sunset, on: date)
+        sunrise == sunset ? nil : daylightDate(from: sunset, on: date)
     }
     
     var countryIdentifier: Int {
@@ -229,11 +228,11 @@ public extension SpotInfo {
     }
 
     func sunriseText(on date: Date, locale: Locale = AppLanguageStore.currentLocale) -> String? {
-        sunriseDate(on: date).map { $0.forecastTime(locale: locale, timeZone: daylightTimeZone) } ?? sunrise
+        sunriseDate(on: date).map { $0.forecastTime(locale: locale, timeZone: daylightTimeZone) }
     }
 
     func sunsetText(on date: Date, locale: Locale = AppLanguageStore.currentLocale) -> String? {
-        sunsetDate(on: date).map { $0.forecastTime(locale: locale, timeZone: daylightTimeZone) } ?? sunset
+        sunsetDate(on: date).map { $0.forecastTime(locale: locale, timeZone: daylightTimeZone) }
     }
 
     var currentModels: [Int] {

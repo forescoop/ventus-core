@@ -94,7 +94,9 @@ class SpotForecast(
         val sunriseDate = daylightDate(sunrise, date)
         val sunsetDate = daylightDate(sunset, date)
         if (sunriseDate == null || sunsetDate == null) return true
-        return date >= sunriseDate && date <= sunsetDate
+        if (sunriseDate == sunsetDate) return false
+        return if (sunriseDate < sunsetDate) date >= sunriseDate && date <= sunsetDate
+        else date >= sunriseDate || date <= sunsetDate
     }
 
     private fun daylightDate(time: String?, date: Date): Date? {
@@ -136,8 +138,8 @@ class SpotForecast(
         return calendar.time
     }
 
-    fun sunriseDate(onDate: Date): Date? = daylightEventDate(sunrise, onDate)
-    fun sunsetDate(onDate: Date): Date? = daylightEventDate(sunset, onDate)
+    fun sunriseDate(onDate: Date): Date? = if (sunrise == sunset) null else daylightEventDate(sunrise, onDate)
+    fun sunsetDate(onDate: Date): Date? = if (sunrise == sunset) null else daylightEventDate(sunset, onDate)
 
     private fun daylightEventDate(time: String?, referenceDate: Date): Date? {
         if (time == null) return null

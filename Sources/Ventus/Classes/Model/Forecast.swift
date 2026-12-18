@@ -285,6 +285,10 @@ public extension Forecast {
     var initializationStamp: Int {
         initStamp
     }
+    var runDate: Date? {
+        guard initStamp > 0, initdate?.isEmpty == false else { return nil }
+        return Date(timeIntervalSince1970: TimeInterval(initStamp))
+    }
     var initializationDate: Date? {
         DateTime(initdate, gmtHourOffset: gmtHourOffset)?.asDate
     }
