@@ -16,9 +16,13 @@ public enum ForecastWidgetEntryBuilder {
         useDetailedInsight: Bool = false,
         hourlyLimit: Int = 10,
         sources: [String] = ["OM"],
-        environment: AppEnvironment
+        environment: AppEnvironment,
+        locationName: String? = nil,
+        locationSubtitle: String? = nil,
+        date: Date? = nil
     ) -> ForecastWidgetEntry {
-        let hour = forecast.currentForecastHour
+        let now = date ?? .now
+        let hour = date.map(forecast.forecastHour(at:)) ?? forecast.currentForecastHour
         let units = environment.ventusForecastUnitStore.load(fallback: DeviceForecastPreferenceProvider().forecastUnitPreferences)
         let temperature = forecast.forecast?.temperature(hh: hour) ?? forecast.forecast?.temperatureReal(hh: hour) ?? 0
         let rawTemperature = forecast.forecast?.temperature(hh: hour)
@@ -32,13 +36,14 @@ public enum ForecastWidgetEntryBuilder {
         let wave = forecast.forecast?.waveHeight(hh: hour)
         let windChill = forecast.forecast?.windChill(hh: hour)
         let hourly = hourlyForecast(for: forecast, currentHour: hour, unit: units.temperatureUnit, limit: hourlyLimit, environment: environment)
-        let daily = dailyForecast(for: forecast, temperatureUnit: units.temperatureUnit, windSpeedUnit: units.windSpeedUnit)
+        let daily = dailyForecast(for: forecast, temperatureUnit: units.temperatureUnit, windSpeedUnit: units.windSpeedUnit, currentHour: hour, now: now)
         let today = daily.first
         let dailyRange = forecast.dailyTemperatureRange(hour: hour)
 
         return ForecastWidgetEntry(
-            date: .now,
-            locationName: forecast.locationDisplayName(coordinateLocationName: coordinateLocationName),
+            date: now,
+            locationName: locationName ?? forecast.locationDisplayName(coordinateLocationName: coordinateLocationName),
+            locationSubtitle: locationSubtitle,
             temperature: temperatureText(temperature, unit: units.temperatureUnit),
             temperatureCelsius: temperature,
             temperatureUnitLabel: units.temperatureUnit.label,
@@ -70,7 +75,8 @@ public enum ForecastWidgetEntryBuilder {
                     windSpeedUnit: units.windSpeedUnit,
                     precipitationUnit: units.precipitationUnit,
                     freezingLevelUnit: units.freezingLevelUnit,
-                    pressureUnit: units.pressureUnit
+                    pressureUnit: units.pressureUnit,
+                    now: now
                 )
                 : ForecastIntelligenceText.summary(
                     forecast: forecast,
@@ -79,13 +85,59 @@ public enum ForecastWidgetEntryBuilder {
                     windSpeedUnit: units.windSpeedUnit,
                     precipitationUnit: units.precipitationUnit,
                     freezingLevelUnit: units.freezingLevelUnit,
-                    pressureUnit: units.pressureUnit
+                    pressureUnit: units.pressureUnit,
+                    now: now
                 ),
             hourly: hourly,
             daily: daily,
             sources: sources,
             errorMessage: nil
         )
+    }
+
+    public static func snapshot(
+        from forecast: SpotForecast,
+        coordinateLocationName: String?,
+        replacing previous: SharedForecastSnapshot?,
+        environment: AppEnvironment
+    ) -> SharedForecastSnapshot {
+        let name = forecast.locationDisplayName(coordinateLocationName: coordinateLocationName)
+        return .make(
+            from: forecast,
+            units: environment.ventusForecastUnitStore.load(fallback: DeviceForecastPreferenceProvider().forecastUnitPreferences),
+            gridHourStepStore: environment.gridHourStepStore,
+            coordinateLocationName: coordinateLocationName,
+            locationSubtitle: previous?.locationName == name ? previous?.locationSubtitle : nil
+        )
+    }
+
+    public static func timeline(
+        from snapshot: SharedForecastSnapshot,
+        sources: [String] = ["OM"],
+        environment: AppEnvironment,
+        now: Date = .now,
+        hours: Int = 24
+    ) -> [ForecastWidgetEntry] {
+        guard let forecast = snapshot.forecast.flatMap(ForecastCacheCodec.decode),
+              let initStamp = forecast.forecast?.initStamp, initStamp > 0 else {
+            return [entry(from: snapshot, sources: sources)]
+        }
+        let end = now.addingTimeInterval(TimeInterval(hours) * 3_600)
+        let upcoming = forecast.availableForecastHours
+            .compactMap { forecast.forecastDate(hour: $0) }
+            .filter { $0 > now && $0 <= end }
+            .sorted()
+        return ([now] + upcoming).map { date in
+            entry(
+                from: forecast,
+                coordinateLocationName: nil,
+                sources: sources,
+                environment: environment,
+                locationName: snapshot.locationName,
+                locationSubtitle: snapshot.locationSubtitle,
+                date: date
+            )
+        }
     }
 
     public static func entry(from snapshot: SharedForecastSnapshot, sources: [String] = ["OM"]) -> ForecastWidgetEntry {
@@ -307,17 +359,17 @@ public enum ForecastWidgetEntryBuilder {
         ).map(\.hour)
     }
 
-    private static func dailyForecast(for forecast: SpotForecast, temperatureUnit: TemperatureUnit, windSpeedUnit: WindSpeedUnit) -> [ForecastWidgetDay] {
+    private static func dailyForecast(for forecast: SpotForecast, temperatureUnit: TemperatureUnit, windSpeedUnit: WindSpeedUnit, currentHour: String?, now: Date) -> [ForecastWidgetDay] {
         let calendar = spotCalendar(for: forecast)
-        let currentOffset = Int(forecast.currentForecastHour ?? "") ?? 0
+        let currentOffset = Int(currentHour ?? "") ?? 0
         let grouped = Dictionary(grouping: forecast.availableForecastHours) { hour in
             calendar.startOfDay(for: forecast.forecastDate(hour: hour) ?? .now)
         }
-        let today = calendar.startOfDay(for: .now)
+        let today = calendar.startOfDay(for: now)
         let dates = grouped.keys.filter { $0 >= today }.sorted().prefix(10)
         return dates.compactMap { date in
             guard let allHours = grouped[date] else { return nil }
-            let hours = calendar.isDateInToday(date)
+            let hours = calendar.isDate(date, inSameDayAs: now)
                 ? allHours.filter { (Int($0) ?? 0) >= currentOffset }
                 : allHours
             guard !hours.isEmpty else { return nil }
@@ -326,7 +378,7 @@ public enum ForecastWidgetEntryBuilder {
             }
             guard let low = temperatures.min(), let high = temperatures.max() else { return nil }
             let representativeHour = representativeHour(among: hours, forecast: forecast)
-            let label = calendar.isDateInToday(date)
+            let label = calendar.isDate(date, inSameDayAs: now)
                 ? "\("today".localized) \(calendar.component(.day, from: date))"
                 : date.forecastShortWeekdayAndDay(timeZone: calendar.timeZone)
             let icon = forecast.widgetConditionIcon(hours: hours)

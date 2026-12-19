@@ -102,7 +102,7 @@ extension ForecastCacheStore {
         guard let forecast = ForecastCacheCodec.encode(recent.forecast) else { return }
         let payload = RecentPayload(
             forecast: forecast,
-            models: recent.modelForecasts.compactMap(ForecastCacheCodec.encode),
+            models: recent.modelForecasts.compactMap { ForecastCacheCodec.encode($0) },
             available: recent.availableModelIDs,
             selected: recent.selectedModelIDs
         )
@@ -170,9 +170,9 @@ extension ForecastCacheStore {
     }
 }
 
-private enum ForecastCacheCodec {
-    static func encode(_ forecast: SpotForecast) -> Data? {
-        let encodedModels = forecast.forecasts.reduce(into: [String: Any]()) { models, model in
+enum ForecastCacheCodec {
+    static func encode(_ forecast: SpotForecast, onlyCurrentModel: Bool = false) -> Data? {
+        let encodedModels = forecast.forecasts.filter { !onlyCurrentModel || $0.model == forecast.currentModel }.reduce(into: [String: Any]()) { models, model in
             guard let identifier = model.model, let info = model.info else { return }
             models[identifier] = forecastPayload(info)
         }
