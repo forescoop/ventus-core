@@ -28,6 +28,7 @@ public struct SettingsView: View {
     private let isSettingsWindow: Bool
 #if os(macOS)
     @AppStorage(MacSettingsTab.storageKey) private var macSettingsTab: MacSettingsTab = .general
+    @AppStorage(VentusMenuBarExtra.isShownKey) private var showsMenuBarExtra = VentusMenuBarExtra.isShownByDefault
 #endif
     @State private var navigationPath = NavigationPath()
     @State private var notificationsEnabled: Bool
@@ -243,6 +244,7 @@ public struct SettingsView: View {
             macTab {
                 macLayoutGroup
                 macForecastHoursGroup
+                macMenuBarGroup
                 macAstronomyGroup
                 macRainGroup
                 macLanguageGroup
@@ -305,6 +307,12 @@ public struct SettingsView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(24)
+        }
+    }
+
+    private var macMenuBarGroup: some View {
+        macGroup(header: "Menu bar".localized, footer: "Wind and temperature for the place open in Ventus, one click away.".localized) {
+            Toggle("Show Ventus in the menu bar".localized, isOn: $showsMenuBarExtra)
         }
     }
 
