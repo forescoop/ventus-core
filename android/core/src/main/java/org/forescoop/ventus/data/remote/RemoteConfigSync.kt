@@ -1,6 +1,7 @@
 package org.forescoop.ventus.data.remote
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import androidx.core.content.edit
 import com.google.firebase.FirebaseApp
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
@@ -30,7 +31,7 @@ object RemoteConfigSync {
         }.getOrNull() ?: return
         val config = runCatching { FirebaseRemoteConfig.getInstance(app) }.getOrNull() ?: return
         config.setConfigSettingsAsync(
-            FirebaseRemoteConfigSettings.Builder().setMinimumFetchIntervalInSeconds(FETCH_INTERVAL_SECONDS).build()
+            FirebaseRemoteConfigSettings.Builder().setMinimumFetchIntervalInSeconds(fetchIntervalSeconds(appContext)).build()
         )
         config.fetchAndActivate().addOnCompleteListener {
             val values = RemoteSettings.KEYS.associateWith { config.getString(it) }.filterValues { it.isNotBlank() }
@@ -38,6 +39,9 @@ object RemoteConfigSync {
             RemoteSettings.publish(RemoteSettings.current.withImmediateValues(RemoteSettings.parse(values)))
         }
     }
+
+    private fun fetchIntervalSeconds(context: Context): Long =
+        if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) 0L else FETCH_INTERVAL_SECONDS
 
     private fun storedValues(context: Context): Map<String, String> {
         val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_VALUES, null) ?: return emptyMap()
