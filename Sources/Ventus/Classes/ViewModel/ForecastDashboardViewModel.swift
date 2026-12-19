@@ -418,7 +418,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
             }
             let provider = forecastProvider
             let knownModelIDs = orderedUnique(configuredModelIDs.filter(provider.recognizes(modelID:)))
-            requestedModelIDs = knownModelIDs.isEmpty ? provider.defaultModelIDs : knownModelIDs
+            requestedModelIDs = knownModelIDs.isEmpty ? provider.startingModelIDs : knownModelIDs
             let load = try await provider.loadModelForecasts(at: openMeteoLocation, modelIDs: requestedModelIDs)
             providerLimit = load.limits.first
             validForecasts = load.forecasts.filter { !$0.availableForecastHours.isEmpty }
@@ -497,7 +497,7 @@ public final class ForecastDashboardViewModel: ObservableObject {
         do {
             let provider = forecastProvider
             let knownModelIDs = orderedUnique((modelIDs ?? []).filter(provider.recognizes(modelID:)))
-            let requestedModelIDs = knownModelIDs.isEmpty ? provider.defaultModelIDs : knownModelIDs
+            let requestedModelIDs = knownModelIDs.isEmpty ? provider.startingModelIDs : knownModelIDs
             let availableCoordinateModelIDs = orderedUnique(requestedModelIDs + provider.availableModelIDs)
             let location = ForecastLocation(
                 latitude: coordinate.latitude,

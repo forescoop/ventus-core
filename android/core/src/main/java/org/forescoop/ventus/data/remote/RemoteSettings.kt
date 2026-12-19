@@ -34,8 +34,10 @@ data class RemoteSettings(
     val banner: RemoteBanner? = null,
     val skippedModelIds: Set<String> = emptySet(),
     val defaultModelId: String = "9001",
+    val mixModelIds: List<String> = emptyList(),
     val hiddenModelIds: Set<String> = emptySet(),
     val ventusMixEnabled: Boolean = true,
+    val disabledProviderIds: Set<String> = emptySet(),
     val forecastFreshnessMinutes: Int = 30,
     val storedMaxAgeHours: Int = 24,
     val recentForecastsKept: Int = 20,
@@ -54,10 +56,11 @@ data class RemoteSettings(
     fun bannerFor(version: String): RemoteBanner? = banner?.takeIf { it.appliesTo(PLATFORM, version) }
 
     fun withImmediateValues(from: RemoteSettings): RemoteSettings =
-        copy(minimumVersion = from.minimumVersion, banner = from.banner)
+        copy(minimumVersion = from.minimumVersion, banner = from.banner, disabledProviderIds = from.disabledProviderIds)
 
     companion object {
         const val PLATFORM = "android"
+        const val ALWAYS_ON_PROVIDER = "open-meteo"
         const val KEY_MINIMUM_VERSION = "minimum_version"
         const val KEY_MESSAGE_BANNER = "message_banner"
         const val KEY_FORECAST_MODELS = "forecast_models"
@@ -91,8 +94,10 @@ data class RemoteSettings(
                 banner = json(values[KEY_MESSAGE_BANNER])?.let(::banner),
                 skippedModelIds = models?.ids("skip") ?: defaults.skippedModelIds,
                 defaultModelId = models?.string("default")?.takeIf(::isModelId) ?: defaults.defaultModelId,
-                hiddenModelIds = models?.ids("hidden") ?: defaults.hiddenModelIds,
+                mixModelIds = models?.ids("mix", ::isAnyModelId)?.toList() ?: defaults.mixModelIds,
+                hiddenModelIds = models?.ids("hidden", ::isAnyModelId) ?: defaults.hiddenModelIds,
                 ventusMixEnabled = features?.boolean("ventusMix") ?: defaults.ventusMixEnabled,
+                disabledProviderIds = features?.disabledIds("providers").orEmpty() - ALWAYS_ON_PROVIDER,
                 forecastFreshnessMinutes = tuning?.int("forecastFreshnessMinutes", 5..240) ?: defaults.forecastFreshnessMinutes,
                 storedMaxAgeHours = tuning?.int("storedMaxAgeHours", 1..168) ?: defaults.storedMaxAgeHours,
                 recentForecastsKept = tuning?.int("recentForecastsKept", 1..100) ?: defaults.recentForecastsKept,
@@ -152,13 +157,19 @@ data class RemoteSettings(
             primitive(key)?.asJsonPrimitive?.takeIf { it.isNumber }?.asDouble
                 ?.takeIf { it % 1.0 == 0.0 }?.toInt()?.takeIf { it in range }
 
-        private fun JsonObject.ids(key: String): Set<String>? {
+        private fun JsonObject.disabledIds(key: String): Set<String> {
+            val flags = get(key) as? JsonObject ?: return emptySet()
+            return flags.keySet().filter { flags.boolean(it) == false }.toSet()
+        }
+
+        private fun JsonObject.ids(key: String, isValid: (String) -> Boolean = ::isModelId): Set<String>? {
             val array = get(key) as? JsonArray ?: return null
             val ids = array.mapNotNull { runCatching { it.asString }.getOrNull() }
-            return if (ids.all(::isModelId)) ids.toSet() else null
+            return if (ids.all(isValid)) ids.toSet() else null
         }
 
         private fun isModelId(value: String) = value.matches(Regex("[0-9]{1,5}"))
+        private fun isAnyModelId(value: String) = value.matches(Regex("[A-Za-z0-9._-]{1,40}"))
         private fun isVersion(value: String) = value.matches(Regex("[0-9]+(\\.[0-9]+){0,3}"))
         private fun isWebsite(value: String) =
             isHttps(value) && value.toHttpUrlOrNull()?.let { it.username.isEmpty() && it.password.isEmpty() } == true

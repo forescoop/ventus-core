@@ -1,9 +1,10 @@
 import Foundation
 
 enum ForecastFreshness {
-    static let maxAge: TimeInterval = 30 * 60
-    static let storedMaxAge: TimeInterval = 24 * 60 * 60
-    static let storedLimit = 20
+    static var maxAge: TimeInterval { TimeInterval(RemoteSettings.current.forecastFreshnessMinutes) * 60 }
+    static var backgroundInterval: TimeInterval { max(30 * 60, maxAge) }
+    static var storedMaxAge: TimeInterval { TimeInterval(RemoteSettings.current.storedMaxAgeHours) * 3_600 }
+    static var storedLimit: Int { RemoteSettings.current.recentForecastsKept }
     static let watchStoredLimit = 5
 }
 

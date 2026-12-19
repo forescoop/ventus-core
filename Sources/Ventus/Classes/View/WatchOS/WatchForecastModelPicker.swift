@@ -20,7 +20,7 @@ struct WatchForecastModelPicker: View {
         self.choose = choose
         let provider = ForecastProviderRegistry.current
         let known = chosenModelIDs.filter(provider.recognizes(modelID:))
-        let start = Set(known.isEmpty ? provider.defaultModelIDs : known)
+        let start = Set(known.isEmpty ? provider.startingModelIDs : known)
         _chosen = State(initialValue: start)
         initial = start
     }
@@ -67,7 +67,7 @@ struct WatchForecastModelPicker: View {
     }
 
     private var groups: [ForecastModelGroup] {
-        ForecastProviderRegistry.current.modelGroups.filter { !$0.models.isEmpty }
+        ForecastProviderRegistry.current.visibleModelGroups.filter { !$0.models.isEmpty }
     }
 
     private var shownModels: [(identifier: String, name: String)] {

@@ -9,7 +9,7 @@ import Foundation
 
 public enum ForecastAlertBackgroundRefresh {
     public static let taskIdentifier = "org.forescoop.alerts.refresh"
-    private static let refreshInterval: TimeInterval = 30 * 60
+    private static var refreshInterval: TimeInterval { ForecastFreshness.backgroundInterval }
 
     public static func register() {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: taskIdentifier, using: nil) { task in

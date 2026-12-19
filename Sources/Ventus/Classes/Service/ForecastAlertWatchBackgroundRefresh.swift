@@ -4,7 +4,7 @@ import WatchKit
 
 @MainActor
 public enum ForecastAlertWatchBackgroundRefresh {
-    private static let refreshInterval: TimeInterval = 30 * 60
+    private static var refreshInterval: TimeInterval { ForecastFreshness.backgroundInterval }
 
     public static func schedule() {
         guard FeatureFlags.forecastAlerts else { return }

@@ -9,7 +9,7 @@ import Foundation
 @MainActor
 public enum ForecastAlertMacBackgroundRefresh {
     private static let activityIdentifier = "org.forescoop.alerts.refresh"
-    private static let refreshInterval: TimeInterval = 30 * 60
+    private static var refreshInterval: TimeInterval { ForecastFreshness.backgroundInterval }
     private static var scheduler: NSBackgroundActivityScheduler?
 
     public static func start() {

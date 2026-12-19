@@ -106,7 +106,9 @@ public final class AppEnvironment: Sendable {
     public func syncRemoteConfig() {
         guard let provider = analytics as? RemoteConfigProviding else { return }
         Task.detached(priority: .utility) {
-            VentusStoreLinks.applyRemoteLinks(await provider.fetchValue(forKey: "links"))
+            guard let values = await provider.fetchValues(forKeys: RemoteSettings.keys) else { return }
+            VentusStoreLinks.applyRemoteLinks(values["links"].map { Data($0.utf8) })
+            await MainActor.run { RemoteSettings.apply(values) }
         }
     }
 

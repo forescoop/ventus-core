@@ -21,7 +21,7 @@ struct ForecastModelSummary: View {
     init(
         title: String,
         isActive: Bool = false,
-        modelInfoURL: URL = URL(string: "https://open-meteo.com/en/docs")!,
+        modelInfoURL: URL = RemoteSettings.current.modelsHelpURL,
         models: [SpotForecast] = [],
         modelNamesByID: [String: String] = [:],
         onSelect: @escaping () -> Void
