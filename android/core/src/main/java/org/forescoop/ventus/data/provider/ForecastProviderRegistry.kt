@@ -22,6 +22,13 @@ object ForecastProviderRegistry {
     fun isMixable(modelId: String): Boolean =
         providers.filter { !it.isMixable }.none { it.recognizes(modelId) }
 
+    fun reachedLimit(modelId: String, nowMillis: Long = System.currentTimeMillis()): ForecastProviderLimitException? =
+        providers.firstNotNullOfOrNull { provider ->
+            provider.usage?.takeIf { it.limit > 0 && it.calls >= it.limit && provider.recognizes(modelId) }?.let {
+                ForecastProviderLimitException(provider.id, provider.name, it.limit, ForecastProviderLimitException.nextUtcMidnight(nowMillis))
+            }
+        }
+
     fun logoProviders(modelIds: Collection<String>): List<ForecastProvider> =
         providers.filter { provider -> provider.logo != null && modelIds.any { provider.recognizes(it) } }
 

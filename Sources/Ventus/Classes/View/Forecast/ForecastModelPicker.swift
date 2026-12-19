@@ -246,7 +246,8 @@ public struct ForecastModelPicker: View {
                         ForecastModelTile(
                             model: model,
                             isSelected: viewModel.selectedIDs.contains(model.identifier),
-                            hasNoData: modelIDsWithoutData.contains(model.identifier)
+                            hasNoData: modelIDsWithoutData.contains(model.identifier),
+                            limit: modelIDsWithoutData.contains(model.identifier) ? ForecastProviderRegistry.reachedLimit(forModelID: model.identifier) : nil
                         ) {
                             withAnimation(.easeInOut(duration: 0.15)) { viewModel.toggle(model.identifier) }
                         }
@@ -301,6 +302,7 @@ private struct ForecastModelTile: View {
     let model: ForecastModelOption
     let isSelected: Bool
     var hasNoData = false
+    var limit: ForecastProviderLimitError?
     let action: () -> Void
 
     @Environment(\.ventusTheme) private var theme
@@ -329,7 +331,16 @@ private struct ForecastModelTile: View {
                             .lineLimit(3)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if hasNoData {
+                    if let limit {
+                        Label {
+                            Text(verbatim: limit.message)
+                        } icon: {
+                            Image(systemName: "key")
+                        }
+                            .font(.footnote)
+                            .foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else if hasNoData {
                         Label("This model has no forecast for this place right now.", systemImage: "icloud.slash")
                             .font(.footnote)
                             .foregroundStyle(.orange)

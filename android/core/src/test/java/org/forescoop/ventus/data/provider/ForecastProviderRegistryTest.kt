@@ -4,11 +4,12 @@ import kotlinx.coroutines.runBlocking
 import org.forescoop.ventus.data.model.SpotForecast
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
 
 class ForecastProviderRegistryTest {
-    private class FakeProvider(override val id: String, override val name: String = id) : ForecastProvider {
+    private class FakeProvider(override val id: String, override val name: String = id, override val usage: ForecastProviderUsage? = null) : ForecastProvider {
         override val models = listOf(ForecastModelInfo("$id-1", "One", "Lab"), ForecastModelInfo("$id-2", "Two", "Lab"), ForecastModelInfo("$id-3", "Three", "Lab"))
         override val defaultModelIds = listOf("$id-1", "$id-2")
         override suspend fun forecast(location: ForecastLocation, modelIds: List<String>): SpotForecast = throw UnsupportedOperationException()
@@ -46,6 +47,20 @@ class ForecastProviderRegistryTest {
         assertEquals("", ForecastModelSelection.stored(setOf("p-1", "p-2"), provider))
         assertEquals("p-1,p-3", ForecastModelSelection.stored(setOf("p-3", "p-1", "x"), provider))
         assertEquals(setOf("p-3"), ForecastModelSelection.defaults(listOf("p-3"), provider))
+    }
+
+    @Test
+    fun aUsedUpProviderExplainsItsLimit() {
+        val now = 1_797_672_600_000L
+        ForecastProviderRegistry.register(FakeProvider("free"))
+        ForecastProviderRegistry.register(FakeProvider("limited", "Limited", ForecastProviderUsage(9, 10)))
+        assertNull(ForecastProviderRegistry.reachedLimit("limited-1", now))
+        ForecastProviderRegistry.register(FakeProvider("limited", "Limited", ForecastProviderUsage(13, 10)))
+        val limit = ForecastProviderRegistry.reachedLimit("limited-1", now)!!
+        assertEquals("Limited", limit.providerName)
+        assertEquals(10, limit.dailyLimit)
+        assertEquals(ForecastProviderLimitException.nextUtcMidnight(now), limit.resetsAtMillis)
+        assertNull(ForecastProviderRegistry.reachedLimit("free-1", now))
     }
 
     @Test
