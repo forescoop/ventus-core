@@ -242,7 +242,7 @@ public struct SettingsView: View {
                         }
                     }
                     if ForecastProviderRegistry.allowsChoosingProviders {
-                        macGroup(header: "Forecast providers", footer: Self.forecastProviderFooter) {
+                        macGroup(header: "Forecast providers".localized, footer: Self.forecastProviderFooter) {
                             forecastProviderToggles
                         }
                     }
@@ -359,7 +359,7 @@ public struct SettingsView: View {
                 }
 
                 if ForecastProviderRegistry.allowsChoosingProviders {
-                    tvSettingsSection("Forecast providers") {
+                    tvSettingsSection("Forecast providers".localized) {
                         ForEach(ForecastProviderRegistry.options) { option in
                             Button {
                                 toggleProvider(option.id)
@@ -921,7 +921,7 @@ public struct SettingsView: View {
         Section {
             forecastProviderToggles
         } header: {
-            Text(verbatim: "Forecast providers")
+            Text(verbatim: "Forecast providers".localized)
         } footer: {
             Text(verbatim: Self.forecastProviderFooter)
         }
