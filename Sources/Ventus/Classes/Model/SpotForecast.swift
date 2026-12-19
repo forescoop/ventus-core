@@ -111,6 +111,13 @@ public extension SpotForecast {
         return hours.last(where: { $0.1 <= currentHourInt })?.0 ?? hours.first?.0
     }
 
+    func forecastHour(at date: Date) -> String? {
+        guard let initStamp = forecast?.initStamp, initStamp > 0 else { return currentForecastHour }
+        let elapsedHours = date.timeIntervalSince(Date(timeIntervalSince1970: TimeInterval(initStamp))) / 3_600
+        return availableForecastHours.last { hour in Int(hour).map { Double($0) <= elapsedHours } ?? false }
+            ?? availableForecastHours.first
+    }
+
     func steppedForecastHours(anchorHour: String?, step: Int, includingPast: Bool = true) -> [String] {
         var allHours = availableForecastHours
         if !includingPast, let anchorHour, let anchorOffset = Int(anchorHour) {

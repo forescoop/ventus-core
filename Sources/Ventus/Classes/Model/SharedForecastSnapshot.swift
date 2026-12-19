@@ -90,6 +90,7 @@ public struct SharedForecastSnapshot: Codable, Sendable {
     public let insight: String
     public let hourly: [Hour]
     public let daily: [Day]
+    public let forecast: Data?
 
     public init(
         date: Date,
@@ -120,7 +121,8 @@ public struct SharedForecastSnapshot: Codable, Sendable {
         lowCelsius: Double,
         insight: String,
         hourly: [Hour],
-        daily: [Day]
+        daily: [Day],
+        forecast: Data? = nil
     ) {
         self.date = date
         self.locationName = locationName
@@ -151,6 +153,7 @@ public struct SharedForecastSnapshot: Codable, Sendable {
         self.insight = insight
         self.hourly = hourly
         self.daily = daily
+        self.forecast = forecast
     }
 }
 
@@ -210,7 +213,8 @@ public extension SharedForecastSnapshot {
                 pressureUnit: units.pressureUnit
             ),
             hourly: hourly,
-            daily: daily
+            daily: daily,
+            forecast: ForecastCacheCodec.encode(forecast, onlyCurrentModel: true)
         )
     }
 
@@ -341,8 +345,13 @@ public extension SharedForecastSnapshot {
 
 public protocol SharedForecastSnapshotStoring: Sendable {
     func save(_ snapshot: SharedForecastSnapshot)
+    func saveWithoutReloadingWidgets(_ snapshot: SharedForecastSnapshot)
     func load() -> SharedForecastSnapshot?
     func clear()
+}
+
+public extension SharedForecastSnapshotStoring {
+    func saveWithoutReloadingWidgets(_ snapshot: SharedForecastSnapshot) { save(snapshot) }
 }
 
 public final class SharedForecastSnapshotStore: SharedForecastSnapshotStoring {
@@ -357,11 +366,13 @@ public final class SharedForecastSnapshotStore: SharedForecastSnapshotStoring {
     }
 
     public func save(_ snapshot: SharedForecastSnapshot) {
+        saveWithoutReloadingWidgets(snapshot)
+        Self.reloadWidgets()
+    }
+
+    public func saveWithoutReloadingWidgets(_ snapshot: SharedForecastSnapshot) {
         guard let fileURL, let data = try? JSONEncoder().encode(snapshot) else { return }
         try? data.write(to: fileURL, options: .atomic)
-#if canImport(WidgetKit)
-        WidgetCenter.shared.reloadAllTimelines()
-#endif
     }
 
     public func load() -> SharedForecastSnapshot? {

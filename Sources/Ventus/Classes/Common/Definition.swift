@@ -18,21 +18,10 @@ public class Definition {
 
     public init() {}
 
-    public var conversionDict: [String: Double?]? {
-        guard let info = info else {
-            return nil
-        }
-        return info["conversion"] as? [String: Double?]
-    }
-    
-    public var beaufortArray: Array<[String: Any?]>? {
-        guard let info = info,
-            let bft = info["bft"] as? Array<[String: Any?]> else {
-                return nil
-        }
-        return bft
-    }
-    
+    public var conversionDict: [String: Double?]? { Self.sharedConversion }
+
+    public var beaufortArray: Array<[String: Any?]>? { Self.sharedBeaufort }
+
     public var definitionArray: Array<[String: Any?]>? {
         guard let info = info,
             let definition = info["definition"] as? Array<[String: Any?]> else {
@@ -62,13 +51,15 @@ public class Definition {
         return try? JSONSerialization.jsonObject(with: data, options: .allowFragments) as? [String: Any]
     }
 
-    private lazy var info: [String : AnyObject]? = {
-        guard let bundle = self.fwkBundle,
-            let path = bundle.path(forResource: Constants.plist, ofType: "plist"),
-            let dict = NSDictionary.init(contentsOfFile: path) as? [String: AnyObject] else {
-                return nil
-        }
-        return dict
+    private var info: [String: AnyObject]? { Self.sharedInfo }
+
+    private static let sharedConversion = sharedInfo?["conversion"] as? [String: Double?]
+
+    nonisolated(unsafe) private static let sharedBeaufort = sharedInfo?["bft"] as? Array<[String: Any?]>
+
+    nonisolated(unsafe) private static let sharedInfo: [String: AnyObject]? = {
+        guard let path = Bundle.module.path(forResource: Constants.plist, ofType: "plist") else { return nil }
+        return NSDictionary(contentsOfFile: path) as? [String: AnyObject]
     }()
 }
 

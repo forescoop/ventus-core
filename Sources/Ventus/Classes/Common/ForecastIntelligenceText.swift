@@ -38,7 +38,8 @@ public enum ForecastIntelligenceText {
         freezingLevelUnit: FreezingLevelUnit = DeviceForecastPreferences.freezingLevelUnit,
         pressureUnit: PressureUnit = DeviceForecastPreferences.pressureUnit,
         waveHeightUnit: WaveHeightUnit = DeviceForecastPreferences.waveHeightUnit,
-        locale: Locale = AppLanguageStore.currentLocale
+        locale: Locale = AppLanguageStore.currentLocale,
+        now: Date = .now
     ) -> String {
         ForecastIntelligenceSnapshot(
             forecast: forecast,
@@ -50,7 +51,8 @@ public enum ForecastIntelligenceText {
             freezingLevelUnit: freezingLevelUnit,
             pressureUnit: pressureUnit,
             waveHeightUnit: waveHeightUnit,
-            locale: locale
+            locale: locale,
+            now: now
         ).deterministicSummary
     }
 
@@ -64,7 +66,8 @@ public enum ForecastIntelligenceText {
         freezingLevelUnit: FreezingLevelUnit = DeviceForecastPreferences.freezingLevelUnit,
         pressureUnit: PressureUnit = DeviceForecastPreferences.pressureUnit,
         waveHeightUnit: WaveHeightUnit = DeviceForecastPreferences.waveHeightUnit,
-        locale: Locale = AppLanguageStore.currentLocale
+        locale: Locale = AppLanguageStore.currentLocale,
+        now: Date = .now
     ) -> String {
         ForecastIntelligenceSnapshot(
             forecast: forecast,
@@ -76,7 +79,8 @@ public enum ForecastIntelligenceText {
             freezingLevelUnit: freezingLevelUnit,
             pressureUnit: pressureUnit,
             waveHeightUnit: waveHeightUnit,
-            locale: locale
+            locale: locale,
+            now: now
         ).structuredOverview
     }
 }
@@ -114,13 +118,14 @@ struct ForecastIntelligenceSnapshot: Hashable, Sendable {
         freezingLevelUnit: FreezingLevelUnit,
         pressureUnit: PressureUnit,
         waveHeightUnit: WaveHeightUnit,
-        locale: Locale
+        locale: Locale,
+        now: Date = .now
     ) {
         let hour = hour ?? forecast.currentForecastHour ?? "0"
         let source = forecast.forecast
         self.locale = locale
         locationName = forecast.locationDisplayName(coordinateLocationName: coordinateLocationName)
-        hourLabel = Self.hourLabel(for: hour, forecast: forecast, locale: locale)
+        hourLabel = Self.hourLabel(for: hour, forecast: forecast, locale: locale, now: now)
         let realTemperatureCelsius = source?.temperatureReal(hh: hour)
         let temperatureCelsius = realTemperatureCelsius ?? source?.temperature(hh: hour) ?? 0
         isRealTemperature = realTemperatureCelsius != nil
@@ -153,11 +158,11 @@ struct ForecastIntelligenceSnapshot: Hashable, Sendable {
         let nextDay = futureHours.filter { $0.offset <= currentOffset + 24 }
         let nextTwoDays = futureHours.filter { $0.offset <= currentOffset + 48 }
 
-        let windOutlook = Self.windOutlook(nextDay, forecast: forecast, unit: windSpeedUnit, locale: locale)
-        let temperatureOutlook = Self.temperatureOutlook(nextTwoDays, forecast: forecast, unit: temperatureUnit, locale: locale)
-        let precipitationOutlook = Self.precipitationOutlook(nextDay, forecast: forecast, unit: precipitationUnit, locale: locale)
-        let waveOutlook = Self.waveOutlook(nextTwoDays, forecast: forecast, unit: waveHeightUnit, locale: locale)
-        let days = Self.dayDetails(futureHours, forecast: forecast, locale: locale)
+        let windOutlook = Self.windOutlook(nextDay, forecast: forecast, unit: windSpeedUnit, locale: locale, now: now)
+        let temperatureOutlook = Self.temperatureOutlook(nextTwoDays, forecast: forecast, unit: temperatureUnit, locale: locale, now: now)
+        let precipitationOutlook = Self.precipitationOutlook(nextDay, forecast: forecast, unit: precipitationUnit, locale: locale, now: now)
+        let waveOutlook = Self.waveOutlook(nextTwoDays, forecast: forecast, unit: waveHeightUnit, locale: locale, now: now)
+        let days = Self.dayDetails(futureHours, forecast: forecast, locale: locale, now: now)
         self.windOutlook = windOutlook
         self.temperatureOutlook = temperatureOutlook
         self.precipitationOutlook = precipitationOutlook
@@ -237,7 +242,8 @@ struct ForecastIntelligenceSnapshot: Hashable, Sendable {
         _ hours: [(hour: String, offset: Int)],
         forecast: SpotForecast,
         unit: WindSpeedUnit,
-        locale: Locale
+        locale: Locale,
+        now: Date
     ) -> String? {
         guard let source = forecast.forecast else { return nil }
         var peakBeaufort = 0
@@ -254,7 +260,7 @@ struct ForecastIntelligenceSnapshot: Hashable, Sendable {
             peakHour = item.hour
         }
         guard peakBeaufort >= SpotForecast.strongWindBeaufortThreshold, let peakHour else { return nil }
-        let label = hourLabel(for: peakHour, forecast: forecast, locale: locale)
+        let label = hourLabel(for: peakHour, forecast: forecast, locale: locale, now: now)
         return "strong wind expected, up to %@ (Beaufort %@) around %@".localized(
             locale: locale,
             formatArguments: [wind(peakKnots, unit: unit, locale: locale), "\(peakBeaufort)", label]
@@ -265,7 +271,8 @@ struct ForecastIntelligenceSnapshot: Hashable, Sendable {
         _ hours: [(hour: String, offset: Int)],
         forecast: SpotForecast,
         unit: TemperatureUnit,
-        locale: Locale
+        locale: Locale,
+        now: Date
     ) -> String? {
         guard let source = forecast.forecast else { return nil }
         var coldest: (celsius: Double, hour: String)?
@@ -276,14 +283,14 @@ struct ForecastIntelligenceSnapshot: Hashable, Sendable {
             if hottest == nil || celsius > hottest!.celsius { hottest = (celsius, item.hour) }
         }
         if let coldest, coldest.celsius <= -5 {
-            let label = hourLabel(for: coldest.hour, forecast: forecast, locale: locale)
+            let label = hourLabel(for: coldest.hour, forecast: forecast, locale: locale, now: now)
             return "very cold, dropping to %@ around %@".localized(
                 locale: locale,
                 formatArguments: [temperature(coldest.celsius, unit: unit, locale: locale), label]
             )
         }
         if let hottest, hottest.celsius >= 32 {
-            let label = hourLabel(for: hottest.hour, forecast: forecast, locale: locale)
+            let label = hourLabel(for: hottest.hour, forecast: forecast, locale: locale, now: now)
             return "very hot, reaching %@ around %@".localized(
                 locale: locale,
                 formatArguments: [temperature(hottest.celsius, unit: unit, locale: locale), label]
@@ -296,7 +303,8 @@ struct ForecastIntelligenceSnapshot: Hashable, Sendable {
         _ hours: [(hour: String, offset: Int)],
         forecast: SpotForecast,
         unit: PrecipitationUnit,
-        locale: Locale
+        locale: Locale,
+        now: Date
     ) -> String? {
         guard let source = forecast.forecast else { return nil }
         var total = 0.0
@@ -318,7 +326,7 @@ struct ForecastIntelligenceSnapshot: Hashable, Sendable {
         let kind = (isSnow ? "snow" : "rain").localized(locale: locale)
         let base: String
         if let onsetHour {
-            let label = hourLabel(for: onsetHour, forecast: forecast, locale: locale)
+            let label = hourLabel(for: onsetHour, forecast: forecast, locale: locale, now: now)
             base = "%@ of %@ expected, starting around %@".localized(locale: locale, formatArguments: [amountText, kind, label])
         } else {
             base = "%@ of %@ expected".localized(locale: locale, formatArguments: [amountText, kind])
@@ -331,7 +339,8 @@ struct ForecastIntelligenceSnapshot: Hashable, Sendable {
         _ hours: [(hour: String, offset: Int)],
         forecast: SpotForecast,
         unit: WaveHeightUnit,
-        locale: Locale
+        locale: Locale,
+        now: Date
     ) -> String? {
         guard let source = forecast.forecast else { return nil }
         var peakMeters = 0.0
@@ -342,7 +351,7 @@ struct ForecastIntelligenceSnapshot: Hashable, Sendable {
             peakHour = item.hour
         }
         guard peakMeters >= 2.5, let peakHour else { return nil }
-        let label = hourLabel(for: peakHour, forecast: forecast, locale: locale)
+        let label = hourLabel(for: peakHour, forecast: forecast, locale: locale, now: now)
         return "large swell expected, up to %@ around %@".localized(
             locale: locale,
             formatArguments: [waveHeight(peakMeters, unit: unit, locale: locale), label]
@@ -362,7 +371,8 @@ struct ForecastIntelligenceSnapshot: Hashable, Sendable {
     private static func dayDetails(
         _ hours: [(hour: String, offset: Int)],
         forecast: SpotForecast,
-        locale: Locale
+        locale: Locale,
+        now: Date
     ) -> [DayDetail] {
         guard let source = forecast.forecast else { return [] }
         var calendar = Calendar.current
@@ -393,7 +403,7 @@ struct ForecastIntelligenceSnapshot: Hashable, Sendable {
 
             let representativeHour = dayHours.sorted { $0.offset < $1.offset }[dayHours.count / 2].hour
             let condition = conditionWord(for: forecast, hour: representativeHour, locale: locale)
-            let label = calendar.isDateInToday(day)
+            let label = calendar.isDate(day, inSameDayAs: now)
                 ? "today".localized(locale: locale)
                 : day.forecastShortWeekday(locale: locale, timeZone: calendar.timeZone)
 
@@ -545,13 +555,13 @@ struct ForecastIntelligenceSnapshot: Hashable, Sendable {
         return word.localized(locale: locale)
     }
 
-    private static func hourLabel(for hour: String, forecast: SpotForecast, locale: Locale) -> String {
+    private static func hourLabel(for hour: String, forecast: SpotForecast, locale: Locale, now: Date) -> String {
         guard let date = forecast.forecastDate(hour: hour) else {
             return String(format: "%02d:00", (Int(hour) ?? 0) % 24)
         }
         var calendar = Calendar.current
         calendar.timeZone = forecast.daylightTimeZone
-        let day = calendar.isDateInToday(date)
+        let day = calendar.isDate(date, inSameDayAs: now)
             ? "today".localized(locale: locale)
             : date.forecastShortWeekdayAndDay(locale: locale, timeZone: calendar.timeZone)
         return "\(day), \(date.forecastTime(locale: locale, timeZone: calendar.timeZone))"
