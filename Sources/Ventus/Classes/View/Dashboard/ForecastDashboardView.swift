@@ -56,6 +56,12 @@ public struct ForecastDashboardView: View {
     @Namespace private var tvDashboardFocus
     @State private var showsTVMenu = false
 #endif
+#if os(macOS)
+    /// What the Mac window shows: one of the forecast views, or the map (#578).
+    @State private var macSection: MacForecastSection
+    @AppStorage("mac.inspector.isPresented") private var isMacInspectorPresented = true
+    @State private var macSidebarVisibility: NavigationSplitViewVisibility = .all
+#endif
 
     public init(
         initialViewMode: ForecastViewMode? = nil,
@@ -77,7 +83,11 @@ public struct ForecastDashboardView: View {
             initialValue: initialWeatherBackgroundStyle ?? environment.weatherBackgroundStyleStore.load()
         )
         _theme = State(initialValue: environment.ventusThemeStore.load())
-        _content = State(initialValue: initialViewMode ?? environment.forecastViewModeStore.load())
+        let initialContent = initialViewMode ?? environment.forecastViewModeStore.load()
+        _content = State(initialValue: initialContent)
+#if os(macOS)
+        _macSection = State(initialValue: MacForecastSection(initialContent))
+#endif
         _gridHourStep = State(initialValue: environment.gridHourStepStore.load())
         _appLanguage = State(initialValue: environment.appLanguageStore.load())
         _appAppearanceMode = State(initialValue: environment.appAppearanceModeStore.load())
@@ -273,9 +283,54 @@ public struct ForecastDashboardView: View {
     }
 
     public var body: some View {
+        rootContent
+#if !os(watchOS)
+            .overlay {
+                if !usesPreviewForecast { RemoteNoticesView(environment: environment) }
+            }
+#endif
+            .modifier(VentusThemeModifier(theme: theme))
+            .onReceive(NotificationCenter.default.publisher(for: NSLocale.currentLocaleDidChangeNotification)) { _ in
+                SharedForecastSnapshotStore.reloadWidgets()
+            }
+            .preferredReadingSize(preferredReadingSize)
+            .appLanguage(appLanguage)
+            .appAppearance(appAppearanceMode)
+            .id(appLanguage)
+            .environment(\.appEnvironment, environment)
+            .forecastAccessibilityContainer(
+                "Ventus forecast dashboard",
+                hint: "Choose a location, forecast hour, view mode, or settings.",
+                identifier: "forecast.dashboard"
+            )
+#if !os(watchOS)
+            .launchIntro(onFinish: presentInitialTutorialIfNeeded)
+#endif
+    }
+
+    @ViewBuilder
+    private var rootContent: some View {
+#if os(macOS)
+        NavigationSplitView(columnVisibility: $macSidebarVisibility) {
+            macSidebar
+        } detail: {
+            dashboardStack
+        }
+        .focusedSceneValue(\.macForecastActions, macActions)
+        .onChange(of: content) { _, mode in
+            if macSection != .map { macSection = MacForecastSection(mode) }
+        }
+#else
+        dashboardStack
+#endif
+    }
+
+    private var dashboardStack: some View {
         NavigationStack {
             Group {
-                if let forecast {
+                if showsMacMap {
+                    macMap
+                } else if let forecast {
                     Group {
                         if content == .grid {
                             forecastGridContent(for: forecast)
@@ -363,8 +418,12 @@ public struct ForecastDashboardView: View {
             }
             .toolbar {
 #if os(macOS)
-                ToolbarItem(placement: .navigation) {
-                    accountMenu
+                // Views, Settings, Guide, Tutorial, Help and About live in the
+                // sidebar and the menu bar on the Mac (#578).
+                if let forecast {
+                    ToolbarItem(placement: .principal) {
+                        MacHourStepper(forecast: forecast, selectedHour: selectedHourBinding, hourStep: gridHourStep)
+                    }
                 }
 #elseif os(tvOS)
                 ToolbarItem(placement: .topBarLeading) {
@@ -429,8 +488,21 @@ public struct ForecastDashboardView: View {
                         }
 #if !os(tvOS)
                         Button("Forecast models", systemImage: "cpu") { activeSheet = .modelPicker }
+#if os(macOS)
+                        Button("Search places", systemImage: "magnifyingglass") { activeSheet = .spotPicker }
+                            .help("Search places (⌘F)".localized)
+                        Button(
+                            isMacInspectorPresented ? "Hide Inspector".localized : "Show Inspector".localized,
+                            systemImage: "sidebar.trailing"
+                        ) {
+                            isMacInspectorPresented.toggle()
+                        }
+                        .help("Show or hide the hour details (⌥⌘I)".localized)
+                        .disabled(forecast == nil)
+#else
                         VentusGuideButton(VentusGuideChapter(viewMode: content))
                             .labelStyle(.iconOnly)
+#endif
 #endif
                     }
                 }
@@ -445,6 +517,12 @@ public struct ForecastDashboardView: View {
             }
             .onChange(of: selectedSpotID) { _, spotID in environment.selectedSpotStore.save(spotID) }
             .onChange(of: content) { _, mode in environment.forecastViewModeStore.save(mode) }
+#if os(macOS)
+            .inspector(isPresented: macInspectorBinding) {
+                macInspector
+                    .inspectorColumnWidth(min: 240, ideal: 280, max: 380)
+            }
+#endif
 #if os(tvOS)
             .sheet(isPresented: $showsTVMenu) {
                 tvMenu
@@ -592,28 +670,6 @@ public struct ForecastDashboardView: View {
             }
 #endif
         }
-#if !os(watchOS)
-        .overlay {
-            if !usesPreviewForecast { RemoteNoticesView(environment: environment) }
-        }
-#endif
-        .modifier(VentusThemeModifier(theme: theme))
-        .onReceive(NotificationCenter.default.publisher(for: NSLocale.currentLocaleDidChangeNotification)) { _ in
-            SharedForecastSnapshotStore.reloadWidgets()
-        }
-        .preferredReadingSize(preferredReadingSize)
-        .appLanguage(appLanguage)
-        .appAppearance(appAppearanceMode)
-        .id(appLanguage)
-        .environment(\.appEnvironment, environment)
-        .forecastAccessibilityContainer(
-            "Ventus forecast dashboard",
-            hint: "Choose a location, forecast hour, view mode, or settings.",
-            identifier: "forecast.dashboard"
-        )
-#if !os(watchOS)
-        .launchIntro(onFinish: presentInitialTutorialIfNeeded)
-#endif
     }
 
     private func presentInitialTutorialIfNeeded() {
@@ -746,12 +802,15 @@ public struct ForecastDashboardView: View {
     ) -> some View {
         ScrollView {
             VStack(spacing: 28) {
+#if !os(macOS)
+                // The Mac window keeps the hour picker in its toolbar (#578).
                 ForecastHourSelector(
                     forecast: forecast,
                     selectedHour: selectedHourBinding
                 )
 #if os(tvOS)
                 .prefersDefaultFocus(true, in: tvDashboardFocus)
+#endif
 #endif
                 ForecastDaylightSummary(forecast: forecast, selectedHour: selectedHour)
 
@@ -762,13 +821,15 @@ public struct ForecastDashboardView: View {
                         }
                         .frame(maxWidth: .infinity)
 
-                        VStack(alignment: .leading, spacing: 28) {
-                            ForecastDetailCard {
-                                ForecastWindDetails(forecast: forecast, selectedHour: selectedHour, windSpeedUnit: $viewModel.windSpeedUnit, windDirectionDisplayMode: $windDirectionDisplayMode, temperatureUnit: $viewModel.temperatureUnit, modelForecasts: displayedModelForecasts, modelNamesByID: modelNamesByID, isModelComparisonEnabled: showsDashboardModelComparison)
-                                ForecastWeatherDetails(forecast: forecast, selectedHour: selectedHour, waveHeightUnit: $viewModel.waveHeightUnit, precipitationUnit: $viewModel.precipitationUnit, freezingLevelUnit: $viewModel.freezingLevelUnit, pressureUnit: $viewModel.pressureUnit, modelForecasts: displayedModelForecasts, modelNamesByID: modelNamesByID, isModelComparisonEnabled: showsDashboardModelComparison)
+                        if showsDetailsInDashboard {
+                            VStack(alignment: .leading, spacing: 28) {
+                                ForecastDetailCard {
+                                    ForecastWindDetails(forecast: forecast, selectedHour: selectedHour, windSpeedUnit: $viewModel.windSpeedUnit, windDirectionDisplayMode: $windDirectionDisplayMode, temperatureUnit: $viewModel.temperatureUnit, modelForecasts: displayedModelForecasts, modelNamesByID: modelNamesByID, isModelComparisonEnabled: showsDashboardModelComparison)
+                                    ForecastWeatherDetails(forecast: forecast, selectedHour: selectedHour, waveHeightUnit: $viewModel.waveHeightUnit, precipitationUnit: $viewModel.precipitationUnit, freezingLevelUnit: $viewModel.freezingLevelUnit, pressureUnit: $viewModel.pressureUnit, modelForecasts: displayedModelForecasts, modelNamesByID: modelNamesByID, isModelComparisonEnabled: showsDashboardModelComparison)
+                                }
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
 
 
@@ -1185,6 +1246,156 @@ public struct ForecastDashboardView: View {
             VentusSpotlightIndexer.index(forecast: forecast, savedLocations: savedMapLocations, temperatureUnit: viewModel.temperatureUnit, windSpeedUnit: viewModel.windSpeedUnit)
         }
     }
+
+    /// True while the Mac window shows the map instead of a forecast view.
+    private var showsMacMap: Bool {
+#if os(macOS)
+        macSection == .map
+#else
+        false
+#endif
+    }
+
+    /// On the Mac the inspector shows the hour details, so the Dashboard
+    /// leaves them out while it is open.
+    private var showsDetailsInDashboard: Bool {
+#if os(macOS)
+        !isMacInspectorPresented || forecast == nil
+#else
+        true
+#endif
+    }
+
+    @ViewBuilder
+    private var macMap: some View {
+#if os(macOS)
+        MapLocationPicker(
+            initialCoordinate: forecast?.location?.coordinate,
+            isSelectionEnabled: true,
+            savedLocations: savedMapLocations,
+            forecast: forecast,
+            selectedForecastHour: selectedHour,
+            isEmbedded: true,
+            environment: environment,
+            onSelection: { coordinate in
+                setMacSection(MacForecastSection(content))
+                environment.selectedSpotStore.saveUsesCurrentLocation(false)
+                startForecastLoad {
+                    let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+                    let placeName = try? await resolvePlaceDescription(for: location)
+                    await loadForecast(coordinate: coordinate, locationName: placeName)
+                }
+            }
+        )
+        .id(displayedForecastSpotID ?? selectedCoordinate.map { "\($0.latitude),\($0.longitude)" })
+#endif
+    }
+
+#if os(macOS)
+    private func setMacSection(_ section: MacForecastSection) {
+        macSection = section
+        if let mode = section.viewMode, mode != content {
+            setContent(mode)
+        }
+    }
+
+    private var macInspectorBinding: Binding<Bool> {
+        Binding(
+            get: { isMacInspectorPresented && forecast != nil },
+            set: { isMacInspectorPresented = $0 }
+        )
+    }
+
+    @ViewBuilder
+    private var macInspector: some View {
+        if let forecast {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Selected hour".localized)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    ForecastWindDetails(forecast: forecast, selectedHour: selectedHour, windSpeedUnit: $viewModel.windSpeedUnit, windDirectionDisplayMode: $windDirectionDisplayMode, temperatureUnit: $viewModel.temperatureUnit, modelForecasts: displayedModelForecasts, modelNamesByID: modelNamesByID, isModelComparisonEnabled: displayedModelForecasts.count > 1)
+                    ForecastWeatherDetails(forecast: forecast, selectedHour: selectedHour, waveHeightUnit: $viewModel.waveHeightUnit, precipitationUnit: $viewModel.precipitationUnit, freezingLevelUnit: $viewModel.freezingLevelUnit, pressureUnit: $viewModel.pressureUnit, modelForecasts: displayedModelForecasts, modelNamesByID: modelNamesByID, isModelComparisonEnabled: showsDashboardModelComparison)
+                }
+                .padding()
+            }
+            .accessibilityIdentifier("mac.inspector")
+        }
+    }
+
+    private var macSidebar: some View {
+        MacForecastSidebar(
+            section: Binding(get: { macSection }, set: { setMacSection($0) }),
+            savedLocations: savedMapLocations,
+            selectedLocationID: savedMapLocations.first(where: isShowing)?.id,
+            onSelectLocation: selectSavedLocation,
+            onSearchPlaces: { activeSheet = .spotPicker },
+            modelSummary: macModelSummary,
+            onShowModels: { activeSheet = .modelPicker }
+        )
+    }
+
+    private var macModelSummary: String? {
+        guard forecast != nil else { return nil }
+        let count = displayedModelForecasts.compactMap(\.model).filter { $0 != SpotForecast.blendedModelID }.count
+        guard count > 0 else { return nil }
+        return String(format: "Average of %lld models".localized, count)
+    }
+
+    private func isShowing(_ location: SavedMapLocation) -> Bool {
+        if let spotID = location.spotID, spotID != "0" {
+            return selectedCoordinate == nil && spotID == (displayedForecastSpotID ?? selectedSpotID)
+        }
+        guard let selectedCoordinate else { return false }
+        return abs(selectedCoordinate.latitude - location.latitude) < 0.0005
+            && abs(selectedCoordinate.longitude - location.longitude) < 0.0005
+    }
+
+    /// Same as choosing the place in the location picker.
+    private func selectSavedLocation(_ location: SavedMapLocation) {
+        if macSection == .map { setMacSection(MacForecastSection(content)) }
+        environment.selectedSpotStore.saveUsesCurrentLocation(false)
+        if let spotID = location.spotID, spotID != "0" {
+            startForecastLoad { await selectSpot(spotID) }
+        } else {
+            startForecastLoad {
+                await loadForecast(
+                    coordinate: location.coordinate,
+                    locationName: location.placeDescription?.isEmpty == false ? location.placeDescription : location.name
+                )
+            }
+        }
+    }
+
+    private var macActions: MacForecastActions {
+        MacForecastActions(
+            section: macSection,
+            isInspectorPresented: isMacInspectorPresented,
+            isModelComparisonEnabled: showsDashboardModelComparison,
+            canCompareModels: content == .dashboard && macSection != .map && displayedModelForecasts.count > 1,
+            hasForecast: forecast != nil,
+            show: { setMacSection($0) },
+            toggleInspector: { isMacInspectorPresented.toggle() },
+            toggleModelComparison: { showsDashboardModelComparison.toggle() },
+            refresh: { startForecastRefresh() },
+            showModels: { presentFromMenu(.modelPicker) },
+            moveHour: { offset in
+                guard let forecast,
+                      let hour = MacHourStepper.hour(selectedHour, movedBy: offset, in: forecast, step: gridHourStep) else { return }
+                selectedHour = hour
+            },
+            goToNow: {
+                if let hour = forecast?.currentForecastHour { selectedHour = hour }
+            },
+            searchPlaces: { presentFromMenu(.spotPicker) },
+            openSettings: { openSettings() },
+            showGuide: { presentFromMenu(.guide) },
+            showTutorial: { presentFromMenu(.tutorial) },
+            showHelp: { presentFromMenu(.help) },
+            showAbout: { presentFromMenu(.about) }
+        )
+    }
+#endif
 
     private func unavailableForecastContent(errorMessage: String) -> some View {
         ForecastOfflineView(retry: {

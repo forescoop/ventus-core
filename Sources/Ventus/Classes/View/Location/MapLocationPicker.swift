@@ -42,6 +42,9 @@ public struct MapLocationPicker: View {
     let favoriteLocations: [SavedMapLocation]
     let forecast: SpotForecast?
     let selectedForecastHour: String?
+    /// True when the map is a view in the Mac window rather than a sheet:
+    /// no navigation stack of its own and no Cancel button (#578).
+    let isEmbedded: Bool
     @Environment(\.dismiss) private var dismiss
     @State private var selectedCoordinate: CLLocationCoordinate2D?
     @State private var position: MapCameraPosition = .automatic
@@ -55,6 +58,7 @@ public struct MapLocationPicker: View {
         favoriteLocations: [SavedMapLocation] = [],
         forecast: SpotForecast? = nil,
         selectedForecastHour: String? = nil,
+        isEmbedded: Bool = false,
         environment: AppEnvironment,
         onSelection: @escaping (CLLocationCoordinate2D) -> Void
     ) {
@@ -68,6 +72,7 @@ public struct MapLocationPicker: View {
         }
         self.forecast = forecast
         self.selectedForecastHour = selectedForecastHour
+        self.isEmbedded = isEmbedded
         self.onSelection = onSelection
         _selectedCoordinate = State(initialValue: initialCoordinate)
         let startCoordinate = initialCoordinate
@@ -84,16 +89,26 @@ public struct MapLocationPicker: View {
     }
 
     public var body: some View {
-        NavigationStack {
-            MapReader { proxy in
-                map
-                .onTapGesture { point in
-                    guard isSelectionEnabled else { return }
-                    selectedCoordinate = proxy.convert(point, from: .local)
-                }
+        if isEmbedded {
+            pickerContent
+        } else {
+            NavigationStack {
+                pickerContent
             }
-            .navigationTitle(isSelectionEnabled ? "Pick location".localized : "")
-            .toolbar {
+        }
+    }
+
+    private var pickerContent: some View {
+        MapReader { proxy in
+            map
+            .onTapGesture { point in
+                guard isSelectionEnabled else { return }
+                selectedCoordinate = proxy.convert(point, from: .local)
+            }
+        }
+        .navigationTitle(isSelectionEnabled ? "Pick location".localized : "")
+        .toolbar {
+            if !isEmbedded {
                 ToolbarItem(placement: .cancellationAction) {
 #if os(macOS)
                     Button("Cancel") { dismiss() }
@@ -102,27 +117,27 @@ public struct MapLocationPicker: View {
                         .labelStyle(.iconOnly)
 #endif
                 }
-                if isSelectionEnabled {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Use Location") {
-                            if let selectedCoordinate {
-                                onSelection(selectedCoordinate)
-                            }
+            }
+            if isSelectionEnabled {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Use Location") {
+                        if let selectedCoordinate {
+                            onSelection(selectedCoordinate)
                         }
-                        .disabled(selectedCoordinate == nil)
                     }
+                    .disabled(selectedCoordinate == nil)
                 }
-                ToolbarItem(placement: .primaryAction) {
-                    Menu {
-                        Picker("Map style", selection: $displayStyle) {
-                            ForEach(MapDisplayStyle.allCases) { style in
-                                Label(style.label, systemImage: style.symbolName).tag(style)
-                            }
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Picker("Map style", selection: $displayStyle) {
+                        ForEach(MapDisplayStyle.allCases) { style in
+                            Label(style.label, systemImage: style.symbolName).tag(style)
                         }
-                    } label: {
-                        Label("Map style", systemImage: displayStyle.symbolName)
-                            .labelStyle(.iconOnly)
                     }
+                } label: {
+                    Label("Map style", systemImage: displayStyle.symbolName)
+                        .labelStyle(.iconOnly)
                 }
             }
         }
