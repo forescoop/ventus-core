@@ -208,6 +208,20 @@ public enum ForecastProviderRegistry {
         return !unmixable.contains { $0.make().recognizes(modelID: modelID) }
     }
 
+    public static func reachedLimit(forModelID modelID: String, now: Date = .now) -> ForecastProviderLimitError? {
+        for option in options {
+            guard let usage = option.usage?(), usage.limit > 0, usage.calls >= usage.limit,
+                  option.make().recognizes(modelID: modelID) else { continue }
+            return ForecastProviderLimitError(
+                providerID: option.id,
+                providerName: option.name,
+                dailyLimit: usage.limit,
+                resetsAt: ForecastProviderLimitError.nextUTCMidnight(after: now)
+            )
+        }
+        return nil
+    }
+
     public static func logoOptions(forModelIDs modelIDs: [String]) -> [ForecastProviderOption] {
         let ids = Set(modelIDs)
         guard !ids.isEmpty else { return [] }

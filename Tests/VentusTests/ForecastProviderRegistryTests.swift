@@ -19,6 +19,23 @@ final class ForecastProviderRegistryTests: XCTestCase {
         super.tearDown()
     }
 
+    func testAUsedUpProviderExplainsItsLimit() {
+        func register(calls: Int) {
+            ForecastProviderRegistry.register(.init(id: "limited", name: "Limited", usage: { ForecastProviderUsage(calls: calls, limit: 10) }) {
+                StubProvider(name: "Limited", ids: ["201"], defaults: ["201"])
+            })
+        }
+        let now = Date(timeIntervalSince1970: 1_797_672_600)
+        register(calls: 9)
+        XCTAssertNil(ForecastProviderRegistry.reachedLimit(forModelID: "201", now: now))
+        register(calls: 13)
+        XCTAssertEqual(
+            ForecastProviderRegistry.reachedLimit(forModelID: "201", now: now),
+            ForecastProviderLimitError(providerID: "limited", providerName: "Limited", dailyLimit: 10, resetsAt: ForecastProviderLimitError.nextUTCMidnight(after: now))
+        )
+        XCTAssertNil(ForecastProviderRegistry.reachedLimit(forModelID: "101", now: now))
+    }
+
     func testAnAppThatRegisteredNothingGetsNoModels() async {
         ForecastProviderRegistry.removeAllProviders()
         XCTAssertTrue(ForecastProviderRegistry.current is UnavailableForecastProvider)
