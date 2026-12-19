@@ -24,7 +24,6 @@ struct MacForecastActions {
     var moveHour: @MainActor (Int) -> Void
     var goToNow: @MainActor () -> Void
     var searchPlaces: @MainActor () -> Void
-    var openSettings: @MainActor () -> Void
     var showGuide: @MainActor () -> Void
     var showTutorial: @MainActor () -> Void
     var showHelp: @MainActor () -> Void
@@ -51,12 +50,6 @@ public struct VentusMacCommands: Commands {
     public var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button("About Ventus".localized) { actions?.showAbout() }
-                .disabled(actions == nil)
-        }
-
-        CommandGroup(replacing: .appSettings) {
-            Button("Settings…".localized) { actions?.openSettings() }
-                .keyboardShortcut(",", modifiers: .command)
                 .disabled(actions == nil)
         }
 

@@ -61,6 +61,7 @@ public struct ForecastDashboardView: View {
     @State private var macSection: MacForecastSection
     @AppStorage("mac.inspector.isPresented") private var isMacInspectorPresented = true
     @State private var macSidebarVisibility: NavigationSplitViewVisibility = .all
+    @Environment(\.openSettings) private var openSettingsWindow
 #endif
 
     public init(
@@ -265,6 +266,13 @@ public struct ForecastDashboardView: View {
 #endif
 
     private func openSettings(providerID: String? = nil) {
+#if os(macOS)
+        // The Mac app has a Settings window (⌘,) instead of the sheet (#578).
+        if providerID != nil {
+            UserDefaults.standard.set(MacSettingsTab.providers.rawValue, forKey: MacSettingsTab.storageKey)
+        }
+        openSettingsWindow()
+#else
         settingsProviderID = providerID
         guard activeSheet != nil else {
             activeSheet = .weatherBackgroundSettings
@@ -275,7 +283,23 @@ public struct ForecastDashboardView: View {
             try? await Task.sleep(for: .milliseconds(450))
             activeSheet = .weatherBackgroundSettings
         }
+#endif
     }
+
+#if os(macOS)
+    /// Reads back what the Settings window saved, so this window follows it.
+    private func reloadSettingsFromStores() {
+        weatherBackgroundStyle = environment.weatherBackgroundStyleStore.load()
+        theme = environment.ventusThemeStore.load()
+        appLanguage = environment.appLanguageStore.load()
+        appAppearanceMode = environment.appAppearanceModeStore.load()
+        preferredReadingSize = environment.preferredReadingSizeStore.load()
+        gridHourStep = environment.gridHourStepStore.load()
+        viewModel.applyPersistedUnitPreferences()
+        let mode = environment.forecastViewModeStore.load()
+        if mode != content { setContent(mode) }
+    }
+#endif
 
     private func setContent(_ mode: ForecastViewMode) {
         content = mode
@@ -317,6 +341,9 @@ public struct ForecastDashboardView: View {
             dashboardStack
         }
         .focusedSceneValue(\.macForecastActions, macActions)
+        .onReceive(NotificationCenter.default.publisher(for: .ventusSettingsDidChange)) { _ in
+            reloadSettingsFromStores()
+        }
         .onChange(of: content) { _, mode in
             if macSection != .map { macSection = MacForecastSection(mode) }
         }
@@ -1388,7 +1415,6 @@ public struct ForecastDashboardView: View {
                 if let hour = forecast?.currentForecastHour { selectedHour = hour }
             },
             searchPlaces: { presentFromMenu(.spotPicker) },
-            openSettings: { openSettings() },
             showGuide: { presentFromMenu(.guide) },
             showTutorial: { presentFromMenu(.tutorial) },
             showHelp: { presentFromMenu(.help) },

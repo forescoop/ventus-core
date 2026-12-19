@@ -24,6 +24,11 @@ public struct SettingsView: View {
     @Binding private var preferredReadingSize: PreferredReadingSize
     private var units: Binding<ForecastUnitPreferences>?
     private let focusedProviderID: String?
+    /// True in the Mac app's Settings window (⌘,): tabs, and no Done button (#578).
+    private let isSettingsWindow: Bool
+#if os(macOS)
+    @AppStorage(MacSettingsTab.storageKey) private var macSettingsTab: MacSettingsTab = .general
+#endif
     @State private var navigationPath = NavigationPath()
     @State private var notificationsEnabled: Bool
     @State private var enabledProviderIDs = ForecastProviderRegistry.toggledOnIDs()
@@ -47,10 +52,12 @@ public struct SettingsView: View {
         gridHourStep: Binding<Int>,
         units: Binding<ForecastUnitPreferences>? = nil,
         focusedProviderID: String? = nil,
+        isSettingsWindow: Bool = false,
         environment: AppEnvironment
     ) {
         self.units = units
         self.focusedProviderID = focusedProviderID
+        self.isSettingsWindow = isSettingsWindow
         _weatherBackgroundStyle = weatherBackgroundStyle
         _forecastViewMode = forecastViewMode
         _theme = theme
@@ -73,6 +80,7 @@ public struct SettingsView: View {
         environment: AppEnvironment
     ) {
         self.focusedProviderID = focusedProviderID
+        self.isSettingsWindow = false
         _weatherBackgroundStyle = weatherBackgroundStyle
         _forecastViewMode = forecastViewMode
         _theme = theme
@@ -88,7 +96,11 @@ public struct SettingsView: View {
         NavigationStack(path: $navigationPath) {
             Group {
 #if os(macOS)
-                macColumnsBody
+                if isSettingsWindow {
+                    macTabsBody
+                } else {
+                    macColumnsBody
+                }
 #elseif os(tvOS)
                 tvSettingsBody
 #else
@@ -136,13 +148,15 @@ public struct SettingsView: View {
             .onAppear(perform: enableFocusedProvider)
             .navigationTitle("Settings".localized)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done".localized) { dismiss() }
+                if !isSettingsWindow {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done".localized) { dismiss() }
+                    }
                 }
             }
         }
 #if os(macOS)
-        .frame(minWidth: 720, idealWidth: 760, minHeight: 480, idealHeight: 560)
+        .frame(minWidth: isSettingsWindow ? 560 : 720, idealWidth: isSettingsWindow ? 620 : 760, minHeight: 420, idealHeight: 560)
 #endif
         .onChange(of: weatherBackgroundStyle) { _, style in
             environment.weatherBackgroundStyleStore.save(style)
@@ -200,56 +214,178 @@ public struct SettingsView: View {
         ScrollView {
             HStack(alignment: .top, spacing: 28) {
                 VStack(alignment: .leading, spacing: 22) {
-                    macGroup(header: "Layout".localized, footer: "Choose the default presentation for forecasts on this device.".localized) {
-                        layoutPicker
-                    }
-                    macGroup(header: "Forecast hours".localized, footer: "How many hours apart forecast columns and hour pickers are, across the app and other devices.".localized) {
-                        forecastHourStepControl
-                    }
-                    if units != nil {
-                        macGroup(header: "Units".localized, footer: Self.unitsFooter) {
-                            unitPickers
-                        }
-                    }
-                    macGroup(header: "Animations".localized, footer: "The selected animation is used as the forecast background on this device.".localized) {
-                        weatherBackgroundPicker
-                    }
+                    macLayoutGroup
+                    macForecastHoursGroup
+                    macUnitsGroup
+                    macAnimationsGroup
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 VStack(alignment: .leading, spacing: 22) {
-                    macGroup(header: "Display".localized, footer: "System follows this device's Light or Dark appearance setting.".localized) {
-                        appearanceModePicker
-                    }
-                    macGroup(header: "System".localized, footer: "Choose a comfortable reading size for Ventus. Semantic text still follows Dynamic Type.".localized) {
-                        readingSizeControl
-                    }
-                    macGroup(header: "Astronomy".localized, footer: "Show moon phases, illumination, moonrise, and moonset across forecasts.".localized) {
-                        moonPhasesToggle
-                    }
-                    macGroup(header: "Rain".localized, footer: rainFooter) {
-                        rainControls
-                    }
-                    macGroup(header: "Appearance".localized, footer: "Themes change colors and font design without changing text sizes. System Default follows the current device appearance.".localized) {
-                        themePicker
-                    }
-                    macGroup(header: "Language".localized, footer: "System follows the device's language. Choosing a language overrides it for Ventus only.".localized) {
-                        languagePicker
-                    }
-                    if FeatureFlags.severeWeatherAlerts {
-                        macGroup(header: "Notifications".localized, footer: "Get notified about heavy snow, extreme cold, or extreme heat forecast near your selected location, or set up your own push alerts for specific spots, models, and conditions.".localized) {
-                            notificationsControls
-                        }
-                    }
-                    if ForecastProviderRegistry.allowsChoosingProviders {
-                        macGroup(header: "Forecast providers", footer: Self.forecastProviderFooter) {
-                            forecastProviderToggles
-                        }
-                    }
+                    macDisplayGroup
+                    macSystemGroup
+                    macAstronomyGroup
+                    macRainGroup
+                    macAppearanceGroup
+                    macLanguageGroup
+                    macNotificationsGroup
+                    macProvidersGroup
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(24)
+        }
+    }
+
+    /// The Settings window splits the same groups into tabs (#578).
+    private var macTabsBody: some View {
+        TabView(selection: macTabSelection) {
+            macTab {
+                macLayoutGroup
+                macForecastHoursGroup
+                macAstronomyGroup
+                macRainGroup
+                macLanguageGroup
+            }
+            .tabItem { Label("General".localized, systemImage: "gearshape") }
+            .tag(MacSettingsTab.general)
+
+            if units != nil {
+                macTab { macUnitsGroup }
+                    .tabItem { Label("Units".localized, systemImage: "ruler") }
+                    .tag(MacSettingsTab.units)
+            }
+
+            if ForecastProviderRegistry.allowsChoosingProviders {
+                macTab { macProvidersGroup }
+                    .tabItem { Label("Providers".localized, systemImage: "cpu") }
+                    .tag(MacSettingsTab.providers)
+            }
+
+            if FeatureFlags.severeWeatherAlerts {
+                macTab { macNotificationsGroup }
+                    .tabItem { Label("Alerts".localized, systemImage: "bell") }
+                    .tag(MacSettingsTab.alerts)
+            }
+
+            macTab {
+                macDisplayGroup
+                macAppearanceGroup
+                macSystemGroup
+                macAnimationsGroup
+            }
+            .tabItem { Label("Appearance".localized, systemImage: "paintpalette") }
+            .tag(MacSettingsTab.appearance)
+        }
+    }
+
+    private var availableMacTabs: [MacSettingsTab] {
+        MacSettingsTab.allCases.filter { tab in
+            switch tab {
+            case .general, .appearance: true
+            case .units: units != nil
+            case .providers: ForecastProviderRegistry.allowsChoosingProviders
+            case .alerts: FeatureFlags.severeWeatherAlerts
+            }
+        }
+    }
+
+    /// A tab remembered from an earlier launch may be hidden now; show General then.
+    private var macTabSelection: Binding<MacSettingsTab> {
+        Binding(
+            get: { availableMacTabs.contains(macSettingsTab) ? macSettingsTab : .general },
+            set: { macSettingsTab = $0 }
+        )
+    }
+
+    private func macTab<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                content()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(24)
+        }
+    }
+
+    private var macLayoutGroup: some View {
+        macGroup(header: "Layout".localized, footer: "Choose the default presentation for forecasts on this device.".localized) {
+            layoutPicker
+        }
+    }
+
+    private var macForecastHoursGroup: some View {
+        macGroup(header: "Forecast hours".localized, footer: "How many hours apart forecast columns and hour pickers are, across the app and other devices.".localized) {
+            forecastHourStepControl
+        }
+    }
+
+    @ViewBuilder
+    private var macUnitsGroup: some View {
+        if units != nil {
+            macGroup(header: "Units".localized, footer: Self.unitsFooter) {
+                unitPickers
+            }
+        }
+    }
+
+    private var macAnimationsGroup: some View {
+        macGroup(header: "Animations".localized, footer: "The selected animation is used as the forecast background on this device.".localized) {
+            weatherBackgroundPicker
+        }
+    }
+
+    private var macDisplayGroup: some View {
+        macGroup(header: "Display".localized, footer: "System follows this device's Light or Dark appearance setting.".localized) {
+            appearanceModePicker
+        }
+    }
+
+    private var macSystemGroup: some View {
+        macGroup(header: "System".localized, footer: "Choose a comfortable reading size for Ventus. Semantic text still follows Dynamic Type.".localized) {
+            readingSizeControl
+        }
+    }
+
+    private var macAstronomyGroup: some View {
+        macGroup(header: "Astronomy".localized, footer: "Show moon phases, illumination, moonrise, and moonset across forecasts.".localized) {
+            moonPhasesToggle
+        }
+    }
+
+    private var macRainGroup: some View {
+        macGroup(header: "Rain".localized, footer: rainFooter) {
+            rainControls
+        }
+    }
+
+    private var macAppearanceGroup: some View {
+        macGroup(header: "Appearance".localized, footer: "Themes change colors and font design without changing text sizes. System Default follows the current device appearance.".localized) {
+            themePicker
+        }
+    }
+
+    private var macLanguageGroup: some View {
+        macGroup(header: "Language".localized, footer: "System follows the device's language. Choosing a language overrides it for Ventus only.".localized) {
+            languagePicker
+        }
+    }
+
+    @ViewBuilder
+    private var macNotificationsGroup: some View {
+        if FeatureFlags.severeWeatherAlerts {
+            macGroup(header: "Notifications".localized, footer: "Get notified about heavy snow, extreme cold, or extreme heat forecast near your selected location, or set up your own push alerts for specific spots, models, and conditions.".localized) {
+                notificationsControls
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var macProvidersGroup: some View {
+        if ForecastProviderRegistry.allowsChoosingProviders {
+            macGroup(header: "Forecast providers", footer: Self.forecastProviderFooter) {
+                forecastProviderToggles
+            }
         }
     }
 
@@ -965,3 +1101,15 @@ public struct SettingsView: View {
 }
 #endif
 
+#if os(macOS)
+/// The tabs of the Mac app's Settings window (#578), remembered between launches.
+enum MacSettingsTab: String, CaseIterable, Hashable {
+    case general
+    case units
+    case providers
+    case alerts
+    case appearance
+
+    static let storageKey = "mac.settings.tab"
+}
+#endif
