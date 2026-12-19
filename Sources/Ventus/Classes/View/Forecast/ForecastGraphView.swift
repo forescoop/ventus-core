@@ -173,6 +173,7 @@ public struct ForecastGraphView: View {
     }
 
     public var body: some View {
+        let points = self.points
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 if showsLocationHeader {

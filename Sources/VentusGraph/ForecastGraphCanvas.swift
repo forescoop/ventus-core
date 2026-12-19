@@ -6,6 +6,7 @@
 //  Copyright © 2026 Mobile Patagonia. All rights reserved.
 //
 
+import Observation
 import SwiftUI
 
 public struct ForecastGraphCanvas: View {
@@ -29,6 +30,8 @@ public struct ForecastGraphCanvas: View {
     private let events: [ForecastGraphPoint]
     private let startDate: Date
     private let endDate: Date
+    private let typicalStep: Double
+    private let labelAnchor: Int
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
@@ -38,9 +41,7 @@ public struct ForecastGraphCanvas: View {
     @State private var scrollPosition = ScrollPosition(edge: .leading)
     @State private var didScrollToSelection = false
     @State private var showsInspector = false
-    @State private var scrollOffset: CGFloat = 0
-    @State private var scrollTracker = ForecastGraphScrollTracker()
-    @State private var viewportWidth: CGFloat = 0
+    @State private var scroll = ForecastGraphScrollState()
     @AppStorage("graph.hiddenLayers") private var hiddenLayersRaw = ""
 
     public init(
@@ -67,6 +68,10 @@ public struct ForecastGraphCanvas: View {
         self.events = points.filter(\.isAstronomyEvent)
         self.startDate = samples.first?.date ?? .now
         self.endDate = samples.last?.date ?? .now
+        self.typicalStep = Self.typicalStep(of: samples)
+        var calendar = Calendar.autoupdatingCurrent
+        calendar.timeZone = timeZone
+        self.labelAnchor = samples.firstIndex { calendar.component(.hour, from: $0.date) % 3 == 0 } ?? 0
         _selectedID = selectedID
         self.windUnitLabel = windUnitLabel
         self.windToKnots = windToKnots
@@ -134,7 +139,7 @@ public struct ForecastGraphCanvas: View {
                 })
 #endif
                 .overlay(alignment: .topLeading) {
-                    inspector
+                    ForecastGraphScrollReader { inspector }
                 }
             }
             .overlay(alignment: .topLeading) {
@@ -156,14 +161,13 @@ public struct ForecastGraphCanvas: View {
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 geometry.containerSize.width
             } action: { _, viewportWidth in
-                self.viewportWidth = viewportWidth
+                scroll.viewportWidth = viewportWidth
                 scrollToSelection(viewportWidth: viewportWidth)
             }
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 geometry.contentOffset.x
             } action: { _, offset in
-                scrollTracker.offset = offset
-                if showsInspector { scrollOffset = offset }
+                scroll.offset = offset
             }
         }
         .onChange(of: selectedID) { _, _ in
@@ -194,11 +198,13 @@ public struct ForecastGraphCanvas: View {
         }
     }
 
-    private var usesWrappingLegend: Bool {
+    private var usesWrappingLegend: Bool { !isCompactWidth }
+
+    private var isCompactWidth: Bool {
 #if os(iOS) || os(visionOS)
-        horizontalSizeClass != .compact
+        horizontalSizeClass == .compact
 #else
-        true
+        false
 #endif
     }
 
@@ -257,7 +263,8 @@ public struct ForecastGraphCanvas: View {
             let cardWidth: CGFloat = 236
             let gap: CGFloat = 14
             let selectedX = x(for: sample.date)
-            let visibleRight = scrollOffset + (viewportWidth > 0 ? viewportWidth : width)
+            let scrollOffset = scroll.offset
+            let visibleRight = scrollOffset + (scroll.viewportWidth > 0 ? scroll.viewportWidth : width)
             let fitsRight = selectedX + gap + cardWidth <= visibleRight
             let proposed = fitsRight ? selectedX + gap : selectedX - gap - cardWidth
             let cardX = min(max(proposed, scrollOffset + 4), max(visibleRight - cardWidth - 4, scrollOffset + 4))
@@ -295,11 +302,11 @@ public struct ForecastGraphCanvas: View {
     private func offscreenChip(for sample: ForecastGraphPoint, isLeading: Bool, visibleRight: CGFloat) -> some View {
         let wind = sample.wind.map { " · \(Int($0.rounded())) \(windUnitLabel)" } ?? ""
         let label = "\(sample.date.formatted(Date.FormatStyle(timeZone: timeZone).weekday(.abbreviated))) \(hourLabel(for: sample.date))\(wind)"
-        let leadingEdge = scrollOffset + 4
+        let leadingEdge = scroll.offset + 4
         let trailingEdge = visibleRight - 4
         return Button {
-            let target = x(for: sample.date) - (viewportWidth > 0 ? viewportWidth : width) / 3
-            withAnimation(.snappy) { scrollPosition.scrollTo(x: min(max(target, 0), max(width - viewportWidth, 0))) }
+            let target = x(for: sample.date) - (scroll.viewportWidth > 0 ? scroll.viewportWidth : width) / 3
+            withAnimation(.snappy) { scrollPosition.scrollTo(x: min(max(target, 0), max(width - scroll.viewportWidth, 0))) }
         } label: {
             Label(label, systemImage: isLeading ? "chevron.left" : "chevron.right")
                 .labelStyle(ForecastGraphChipLabelStyle(isLeading: isLeading))
@@ -324,7 +331,6 @@ public struct ForecastGraphCanvas: View {
             return
         }
         selectSample(at: locationX)
-        scrollOffset = scrollTracker.offset
         withAnimation(.snappy(duration: 0.25)) { showsInspector = true }
     }
 
@@ -343,8 +349,8 @@ public struct ForecastGraphCanvas: View {
         let maximum = max(width - viewportWidth, 0)
         let offset = min(max(target, 0), maximum)
         scrollPosition.scrollTo(x: offset)
-        scrollOffset = offset
-        showsInspector = true
+        scroll.offset = offset
+        showsInspector = !isCompactWidth
     }
 
     private struct Layout {
@@ -368,7 +374,7 @@ public struct ForecastGraphCanvas: View {
         return Layout(axis: axis, wind: wind, weather: weather, wave: wave)
     }
 
-    private var typicalStep: Double {
+    private static func typicalStep(of samples: [ForecastGraphPoint]) -> Double {
         guard samples.count > 1 else { return 1 }
         let steps = zip(samples, samples.dropFirst()).map { $1.date.timeIntervalSince($0.date) / 3_600 }.sorted()
         return max(steps[steps.count / 2], 0.25)
@@ -380,9 +386,8 @@ public struct ForecastGraphCanvas: View {
 
     private func labelIndices(offset: Int = 0, every multiplier: Int = 1) -> [Int] {
         let stride = labelStride * multiplier
-        let anchor = samples.firstIndex { calendar.component(.hour, from: $0.date) % 3 == 0 } ?? 0
         return samples.indices.filter { index in
-            let distance = index - anchor - offset * labelStride
+            let distance = index - labelAnchor - offset * labelStride
             return distance >= 0 && distance % stride == 0
         }
     }
@@ -582,15 +587,16 @@ public struct ForecastGraphCanvas: View {
             drawClouds(in: &context, rect: rect, xs: xs)
         }
 
+        let barWidth = max(Self.hourWidth * CGFloat(typicalStep) - 3, 3)
+        let rainLabelIndices = Set(labelIndices(every: 2))
         for (index, sample) in samples.enumerated() where shows(.rain) {
             guard let precipitation = sample.precipitation, precipitation > 0.05 else { continue }
             let barHeight = min(CGFloat(precipitation) * 14, rect.height * 0.4)
-            let barWidth = max(Self.hourWidth * CGFloat(typicalStep) - 3, 3)
             context.fill(
                 Path(roundedRect: CGRect(x: xs[index] - barWidth / 2, y: rect.maxY - barHeight, width: barWidth, height: barHeight), cornerRadius: 1),
                 with: .color(.blue.opacity(0.55))
             )
-            if precipitation >= 1, labelIndices(every: 2).contains(index) {
+            if precipitation >= 1, rainLabelIndices.contains(index) {
                 context.draw(
                     Text(precipitationFromMillimeters(precipitation), format: .number.precision(.fractionLength(0...precipitationFractionDigits)))
                         .font(.caption2.monospacedDigit())
@@ -805,8 +811,17 @@ public struct ForecastGraphCanvas: View {
     }
 }
 
-final class ForecastGraphScrollTracker {
+@MainActor
+@Observable
+final class ForecastGraphScrollState {
     var offset: CGFloat = 0
+    var viewportWidth: CGFloat = 0
+}
+
+private struct ForecastGraphScrollReader<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View { content() }
 }
 
 private struct ForecastGraphChipLabelStyle: LabelStyle {
