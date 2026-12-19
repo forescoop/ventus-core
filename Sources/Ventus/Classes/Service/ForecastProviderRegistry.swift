@@ -136,6 +136,22 @@ public enum ForecastProviderRegistry {
 #endif
 
     public static var options: [ForecastProviderOption] {
+        let disabled = RemoteSettings.live.disabledProviderIDs
+        return disabled.isEmpty ? allOptions : allOptions.filter { !disabled.contains($0.id) }
+    }
+
+    static func remotelyDisabledOptions(in defaults: UserDefaults = store) -> [ForecastProviderOption] {
+        let remote = RemoteSettings.live.disabledProviderIDs
+        let off = Set(defaults.stringArray(forKey: disabledKey) ?? [])
+        let optedIn = Set(defaults.stringArray(forKey: enabledKey) ?? [])
+        return allOptions.filter { option in
+            remote.contains(option.id) && (option.requiresAPIKey
+                ? optedIn.contains(option.id) && ForecastProviderKeys.hasAPIKey(for: option.id)
+                : !off.contains(option.id))
+        }
+    }
+
+    static var allOptions: [ForecastProviderOption] {
         let regular = registered.withLock { $0 }
 #if DEBUG
         let development = developmentOptions.withLock { $0 }.filter { option in !regular.contains { $0.id == option.id } }
@@ -203,13 +219,13 @@ public enum ForecastProviderRegistry {
     }
 
     public static func isMixable(modelID: String) -> Bool {
-        let unmixable = options.filter { !$0.isMixable }
+        let unmixable = allOptions.filter { !$0.isMixable }
         guard !unmixable.isEmpty else { return true }
         return !unmixable.contains { $0.make().recognizes(modelID: modelID) }
     }
 
     public static func reachedLimit(forModelID modelID: String, now: Date = .now) -> ForecastProviderLimitError? {
-        for option in options {
+        for option in allOptions {
             guard let usage = option.usage?(), usage.limit > 0, usage.calls >= usage.limit,
                   option.make().recognizes(modelID: modelID) else { continue }
             return ForecastProviderLimitError(
@@ -225,7 +241,7 @@ public enum ForecastProviderRegistry {
     public static func logoOptions(forModelIDs modelIDs: [String]) -> [ForecastProviderOption] {
         let ids = Set(modelIDs)
         guard !ids.isEmpty else { return [] }
-        return options.filter { option in
+        return allOptions.filter { option in
             guard option.logo != nil else { return false }
             let provider = option.make()
             return ids.contains { provider.recognizes(modelID: $0) }
@@ -236,7 +252,8 @@ public enum ForecastProviderRegistry {
         let disabled = Set(defaults.stringArray(forKey: disabledKey) ?? [])
         let regular = all.filter { !$0.requiresAPIKey }.map(\.id)
         let enabled = regular.filter { !disabled.contains($0) }
-        return enabled.isEmpty ? regular : enabled
+        guard enabled.isEmpty else { return enabled }
+        return regular.contains(RemoteSettings.alwaysOnProviderID) ? [RemoteSettings.alwaysOnProviderID] : regular
     }
 
     public static func current(in defaults: UserDefaults) -> any ForecastProviding {

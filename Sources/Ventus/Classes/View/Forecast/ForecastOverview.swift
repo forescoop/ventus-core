@@ -40,7 +40,7 @@ public struct ForecastOverview: View {
         showsLocationHeader: Bool = true,
         showsModelSummary: Bool = true,
         isCompact: Bool = false,
-        modelInfoURL: URL = URL(string: "https://open-meteo.com/en/docs")!,
+        modelInfoURL: URL = RemoteSettings.current.modelsHelpURL,
         onSelectLocation: @escaping () -> Void,
         onSelectModel: @escaping () -> Void,
         onShowMap: @escaping () -> Void = {},

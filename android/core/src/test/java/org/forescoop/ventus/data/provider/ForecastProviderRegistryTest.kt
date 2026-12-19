@@ -2,6 +2,7 @@ package org.forescoop.ventus.data.provider
 
 import kotlinx.coroutines.runBlocking
 import org.forescoop.ventus.data.model.SpotForecast
+import org.forescoop.ventus.data.remote.RemoteSettings
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -17,7 +18,11 @@ class ForecastProviderRegistryTest {
     }
 
     @After
-    fun tearDown() = ForecastProviderRegistry.removeAll()
+    fun tearDown() {
+        ForecastProviderRegistry.removeAll()
+        RemoteSettings.publish(RemoteSettings())
+        RemoteSettings.current = RemoteSettings()
+    }
 
     @Test
     fun withoutProvidersTheCurrentOneIsUnavailable() {
@@ -69,5 +74,24 @@ class ForecastProviderRegistryTest {
         assertEquals("-41.1281, -71.3480", location.id)
         assertEquals("Río Negro, Argentina", location.subtitle)
         assertEquals("", ForecastLocation(0.0, 0.0).subtitle)
+    }
+
+    @Test
+    fun aProviderTurnedOffRemotelyIsLeftOut() {
+        ForecastProviderRegistry.register(FakeProvider("a"))
+        ForecastProviderRegistry.register(FakeProvider("b"))
+        RemoteSettings.publish(RemoteSettings(disabledProviderIds = setOf("b")))
+        assertEquals(listOf("a"), ForecastProviderRegistry.providers.map { it.id })
+        assertEquals("a", ForecastProviderRegistry.current.id)
+        assertEquals(setOf("a-1", "a-2"), ForecastModelSelection.selection("b-1"))
+        RemoteSettings.publish(RemoteSettings())
+        assertEquals(listOf("a", "b"), ForecastProviderRegistry.providers.map { it.id })
+    }
+
+    @Test
+    fun remoteMixReplacesTheDefaultModels() {
+        RemoteSettings.current = RemoteSettings(mixModelIds = listOf("a-2", "unknown"))
+        assertEquals(setOf("a-2"), ForecastModelSelection.selection("", FakeProvider("a")))
+        assertEquals(setOf("b-1", "b-2"), ForecastModelSelection.selection("", FakeProvider("b")))
     }
 }

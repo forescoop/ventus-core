@@ -1,12 +1,19 @@
 package org.forescoop.ventus.data.provider
 
 import org.forescoop.ventus.data.model.SpotForecast
+import org.forescoop.ventus.data.remote.RemoteSettings
 
 object ForecastProviderRegistry {
     private val registered = mutableListOf<ForecastProvider>()
 
-    val providers: List<ForecastProvider>
+    val allProviders: List<ForecastProvider>
         get() = synchronized(registered) { registered.toList() }
+
+    val providers: List<ForecastProvider>
+        get() {
+            val disabled = RemoteSettings.live.value.disabledProviderIds
+            return allProviders.filter { it.id !in disabled }
+        }
 
     fun register(provider: ForecastProvider) {
         synchronized(registered) {
@@ -20,17 +27,17 @@ object ForecastProviderRegistry {
     }
 
     fun isMixable(modelId: String): Boolean =
-        providers.filter { !it.isMixable }.none { it.recognizes(modelId) }
+        allProviders.filter { !it.isMixable }.none { it.recognizes(modelId) }
 
     fun reachedLimit(modelId: String, nowMillis: Long = System.currentTimeMillis()): ForecastProviderLimitException? =
-        providers.firstNotNullOfOrNull { provider ->
+        allProviders.firstNotNullOfOrNull { provider ->
             provider.usage?.takeIf { it.limit > 0 && it.calls >= it.limit && provider.recognizes(modelId) }?.let {
                 ForecastProviderLimitException(provider.id, provider.name, it.limit, ForecastProviderLimitException.nextUtcMidnight(nowMillis))
             }
         }
 
     fun logoProviders(modelIds: Collection<String>): List<ForecastProvider> =
-        providers.filter { provider -> provider.logo != null && modelIds.any { provider.recognizes(it) } }
+        allProviders.filter { provider -> provider.logo != null && modelIds.any { provider.recognizes(it) } }
 
     val current: ForecastProvider
         get() = providers.let {

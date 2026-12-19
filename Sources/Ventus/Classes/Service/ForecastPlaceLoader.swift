@@ -42,7 +42,7 @@ public enum ForecastPlaceLoader {
 
     static func requestedModelIDs(_ modelIDs: [String], provider: any ForecastProviding) -> [String] {
         let known = modelIDs.filter(provider.recognizes(modelID:))
-        return known.isEmpty ? provider.defaultModelIDs : known
+        return known.isEmpty ? provider.startingModelIDs : known
     }
 
     public static func forecastWithModels(
@@ -71,7 +71,7 @@ public enum ForecastPlaceLoader {
         }
         func wanted(_ alert: ForecastAlert) -> [String] {
             let known = Set(alert.modelIDs.filter(provider.recognizes(modelID:)))
-            return known.isEmpty ? provider.defaultModelIDs : ordered(known, extra: alert.modelIDs)
+            return known.isEmpty ? provider.startingModelIDs : ordered(known, extra: alert.modelIDs)
         }
         let groups = Dictionary(grouping: alerts, by: wanted)
         let requested = ordered(Set(groups.keys.flatMap { $0 }), extra: alerts.flatMap(wanted))

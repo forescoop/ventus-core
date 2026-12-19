@@ -52,12 +52,12 @@ final class ForecastModelPickerViewModel: ObservableObject {
         isLoading = false
         errorMessage = nil
         let provider = ForecastProviderRegistry.current
-        groups = provider.modelGroups.map { group in
+        groups = provider.visibleModelGroups.map { group in
             ForecastModelOptionGroup(name: group.name, models: group.models.map { ForecastModelOption(identifier: $0.id, name: $0.name, summary: $0.summary) })
         }
         models = groups.flatMap(\.models)
         let available = Set(models.map(\.identifier))
-        defaultIDs = Set(provider.defaultModelIDs).intersection(available)
+        defaultIDs = Set(provider.startingModelIDs).intersection(available)
         let validSelection = selectedIDs.intersection(available)
         selectedIDs = validSelection.isEmpty ? defaultIDs : validSelection
         initialIDs = selectedIDs

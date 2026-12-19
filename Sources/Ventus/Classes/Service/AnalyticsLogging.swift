@@ -25,7 +25,7 @@ public protocol AnalyticsLogging: Sendable {
 }
 
 public protocol RemoteConfigProviding: Sendable {
-    func fetchValue(forKey key: String) async -> Data?
+    func fetchValues(forKeys keys: [String]) async -> [String: String]?
 }
 
 public extension AnalyticsLogging {

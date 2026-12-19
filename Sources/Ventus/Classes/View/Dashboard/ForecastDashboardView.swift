@@ -592,6 +592,11 @@ public struct ForecastDashboardView: View {
             }
 #endif
         }
+#if !os(watchOS)
+        .overlay {
+            if !usesPreviewForecast { RemoteNoticesView(environment: environment) }
+        }
+#endif
         .modifier(VentusThemeModifier(theme: theme))
         .onReceive(NotificationCenter.default.publisher(for: NSLocale.currentLocaleDidChangeNotification)) { _ in
             SharedForecastSnapshotStore.reloadWidgets()

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.content.edit
 import com.google.firebase.FirebaseApp
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
+import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import java.io.File
@@ -11,6 +12,7 @@ import java.io.File
 object RemoteConfigSync {
     private const val PREFS = "remote_settings"
     private const val KEY_VALUES = "values"
+    private const val FETCH_INTERVAL_SECONDS = 3_600L
 
     fun start(context: Context) {
         val appContext = context.applicationContext
@@ -18,10 +20,18 @@ object RemoteConfigSync {
         val cached = RemoteSettings.parse(storedValues(appContext))
         RemoteSettings.current = cached
         RemoteSettings.publish(cached)
+        refresh(appContext)
+    }
+
+    fun refresh(context: Context) {
+        val appContext = context.applicationContext
         val app = runCatching {
             FirebaseApp.getApps(appContext).firstOrNull() ?: FirebaseApp.initializeApp(appContext)
         }.getOrNull() ?: return
         val config = runCatching { FirebaseRemoteConfig.getInstance(app) }.getOrNull() ?: return
+        config.setConfigSettingsAsync(
+            FirebaseRemoteConfigSettings.Builder().setMinimumFetchIntervalInSeconds(FETCH_INTERVAL_SECONDS).build()
+        )
         config.fetchAndActivate().addOnCompleteListener {
             val values = RemoteSettings.KEYS.associateWith { config.getString(it) }.filterValues { it.isNotBlank() }
             store(appContext, values)

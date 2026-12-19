@@ -140,6 +140,20 @@ public extension ForecastProviding {
 
     var availableModelIDs: [String] { availableModels.map(\.id) }
 
+    var startingModelIDs: [String] {
+        let remote = RemoteSettings.current.mixModelIDs.filter { model(id: $0) != nil }
+        return remote.isEmpty ? defaultModelIDs : remote
+    }
+
+    var visibleModelGroups: [ForecastModelGroup] {
+        let hidden = RemoteSettings.current.hiddenModelIDs
+        guard !hidden.isEmpty else { return modelGroups }
+        return modelGroups.compactMap { group in
+            let models = group.models.filter { !hidden.contains($0.id) }
+            return models.isEmpty ? nil : ForecastModelGroup(name: group.name, shortName: group.shortName, models: models)
+        }
+    }
+
     func recognizes(modelID: String) -> Bool { model(id: modelID) != nil }
 
     var providerShortName: String { ForecastModelGroup.initials(of: providerName) }

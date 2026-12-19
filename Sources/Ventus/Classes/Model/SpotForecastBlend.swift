@@ -8,6 +8,7 @@ public extension SpotForecast {
         precipitationMode: PrecipitationMixMode = ForecastPrecipitationPreferences.mixMode,
         isMixable: (String) -> Bool = ForecastProviderRegistry.isMixable(modelID:)
     ) throws -> SpotForecast? {
+        guard RemoteSettings.current.isVentusMixEnabled else { return forecasts.first }
         let mixable = forecasts.filter { forecast in forecast.model.map(isMixable) ?? true }
         guard !mixable.isEmpty else { return forecasts.first }
         return try blendedMixable(mixable, precipitationMode: precipitationMode)

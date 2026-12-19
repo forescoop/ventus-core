@@ -22,8 +22,8 @@ class RemoteSettingsTest {
     fun validValuesOverrideDefaults() {
         val settings = RemoteSettings.parse(mapOf(
             RemoteSettings.KEY_MINIMUM_VERSION to """{"android":"0.2","ios":"1.1"}""",
-            RemoteSettings.KEY_FORECAST_MODELS to """{"skip":["100","101"],"default":"45","hidden":["69"]}""",
-            RemoteSettings.KEY_FEATURES to """{"ventusMix":false}""",
+            RemoteSettings.KEY_FORECAST_MODELS to """{"skip":["100","101"],"default":"45","mix":["9001","accuweather"],"hidden":["69"]}""",
+            RemoteSettings.KEY_FEATURES to """{"ventusMix":false,"providers":{"accuweather":false,"metno":true}}""",
             RemoteSettings.KEY_TUNING to """{"forecastFreshnessMinutes":15,"storedMaxAgeHours":12,"recentForecastsKept":10}""",
             RemoteSettings.KEY_LINKS to """{"help":"https://example.com/help","playStore":"https://example.com/store"}"""
         ))
@@ -32,6 +32,8 @@ class RemoteSettingsTest {
         assertEquals("45", settings.defaultModelId)
         assertEquals(setOf("69"), settings.hiddenModelIds)
         assertFalse(settings.ventusMixEnabled)
+        assertEquals(listOf("9001", "accuweather"), settings.mixModelIds)
+        assertEquals(setOf("accuweather"), settings.disabledProviderIds)
         assertEquals(15, settings.forecastFreshnessMinutes)
         assertEquals(12, settings.storedMaxAgeHours)
         assertEquals(10, settings.recentForecastsKept)
@@ -65,8 +67,8 @@ class RemoteSettingsTest {
     fun invalidValuesAreIgnored() {
         val settings = RemoteSettings.parse(mapOf(
             RemoteSettings.KEY_MINIMUM_VERSION to """{"android":"latest"}""",
-            RemoteSettings.KEY_FORECAST_MODELS to """{"skip":["abc"],"default":"","hidden":"69"}""",
-            RemoteSettings.KEY_FEATURES to """{"ventusMix":"no"}""",
+            RemoteSettings.KEY_FORECAST_MODELS to """{"skip":["abc"],"default":"","mix":["a b"],"hidden":"69"}""",
+            RemoteSettings.KEY_FEATURES to """{"ventusMix":"no","providers":{"accuweather":"off","metno":0,"open-meteo":false}}""",
             RemoteSettings.KEY_TUNING to """{"forecastFreshnessMinutes":0,"storedMaxAgeHours":1000,"recentForecastsKept":2.5}""",
             RemoteSettings.KEY_LINKS to """{"help":"javascript:alert(1)"}""",
             RemoteSettings.KEY_MESSAGE_BANNER to "not json"
@@ -114,10 +116,11 @@ class RemoteSettingsTest {
     }
 
     @Test
-    fun immediateValuesOnlyCopyBannerAndMinimumVersion() {
-        val fetched = RemoteSettings(minimumVersion = "9.0", defaultModelId = "45")
+    fun immediateValuesOnlyCopyTheUrgentOnes() {
+        val fetched = RemoteSettings(minimumVersion = "9.0", defaultModelId = "45", disabledProviderIds = setOf("metno"))
         val merged = defaults.withImmediateValues(fetched)
         assertEquals("9.0", merged.minimumVersion)
+        assertEquals(setOf("metno"), merged.disabledProviderIds)
         assertEquals("9001", merged.defaultModelId)
     }
 }

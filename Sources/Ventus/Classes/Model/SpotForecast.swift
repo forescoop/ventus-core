@@ -53,7 +53,7 @@ public class SpotForecast: SpotInfo, @unchecked Sendable {
             return try ForecastModel(map: ["model": model, "info": info, "gmt_hour_offset": gmtHourOffset])
         }
         .sorted { ($0.model.flatMap(order.firstIndex) ?? order.count, $0.model ?? "") < ($1.model.flatMap(order.firstIndex) ?? order.count, $1.model ?? "") }
-        let preferred = [Model.defaultModel] + ForecastProviderRegistry.current.defaultModelIDs
+        let preferred = [RemoteSettings.current.defaultModelID, Model.defaultModel].compactMap { $0 } + ForecastProviderRegistry.current.startingModelIDs
         currentModel = preferred.lazy.compactMap { id in self.forecasts.first(where: { $0.model == id })?.model }.first
             ?? forecasts.first?.model
     }

@@ -11,7 +11,7 @@ import SwiftUI
 public struct VentusHelpView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showsGuide = false
-    private let modelsGuideURL = URL(string: "https://open-meteo.com/en/docs")!
+    private let modelsGuideURL = RemoteSettings.current.modelsHelpURL
 
     public init() {}
 
