@@ -12,6 +12,7 @@ final class RemoteSettingsTests: XCTestCase {
         suiteName = "RemoteSettingsTests.\(UUID().uuidString)"
         RemoteSettings.store = UserDefaults(suiteName: suiteName)!
         RemoteSettings.reload()
+        ForecastProviderRegistry.resetForTesting()
     }
 
     override func tearDown() {
