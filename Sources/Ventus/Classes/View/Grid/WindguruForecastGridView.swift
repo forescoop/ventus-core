@@ -974,6 +974,11 @@ public struct WindguruForecastGridView: View {
                     .frame(width: 1)
             }
         }
+        .overlay {
+            if viewModel.selectedHour == hour {
+                ForecastGridSelectionOutline(color: gridAccentColor, showsTop: includesHeader)
+            }
+        }
     }
 
     private func forecastValueCell(

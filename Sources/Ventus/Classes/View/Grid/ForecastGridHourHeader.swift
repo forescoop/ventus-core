@@ -48,7 +48,8 @@ struct ForecastGridHourHeader: View {
                     isSelected: selectedHour == hour,
                     onSelect: onSelectHour,
                     focusedHour: $focusedHour,
-                    isFirstHourOfDay: firstHoursOfDay.contains(hour)
+                    isFirstHourOfDay: firstHoursOfDay.contains(hour),
+                    showsSelectionOutline: true
                 )
 #else
                 ForecastGridHourCell(
@@ -66,7 +67,8 @@ struct ForecastGridHourHeader: View {
                     onSelect: onSelectHour,
                     isCompact: isCompact,
                     showsSymbols: showsSymbols,
-                    isFirstHourOfDay: firstHoursOfDay.contains(hour)
+                    isFirstHourOfDay: firstHoursOfDay.contains(hour),
+                    showsSelectionOutline: true
                 )
 #endif
             }
@@ -77,6 +79,28 @@ struct ForecastGridHourHeader: View {
             onSelectHour(hour)
         }
 #endif
+    }
+}
+
+struct ForecastGridSelectionOutline: View {
+    static let lineWidth: CGFloat = 2
+
+    let color: Color
+    var showsTop = true
+    var showsBottom = true
+
+    var body: some View {
+        color.opacity(0.1)
+            .overlay(alignment: .leading) { color.frame(width: Self.lineWidth) }
+            .overlay(alignment: .trailing) { color.frame(width: Self.lineWidth) }
+            .overlay(alignment: .top) {
+                if showsTop { color.frame(height: Self.lineWidth) }
+            }
+            .overlay(alignment: .bottom) {
+                if showsBottom { color.frame(height: Self.lineWidth) }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
@@ -102,6 +126,7 @@ struct ForecastGridHourCell: View {
     var isCompact = false
     var showsSymbols = true
     var isFirstHourOfDay = false
+    var showsSelectionOutline = false
 
     private var timeRowHeight: CGFloat {
 #if os(tvOS)
@@ -225,6 +250,11 @@ struct ForecastGridHourCell: View {
                     Rectangle()
                         .fill(accentColor.opacity(0.45))
                         .frame(width: 1)
+                }
+            }
+            .overlay {
+                if isSelected, showsSelectionOutline {
+                    ForecastGridSelectionOutline(color: accentColor, showsBottom: false)
                 }
             }
             .animation(.snappy(duration: 0.2), value: isSelected)
