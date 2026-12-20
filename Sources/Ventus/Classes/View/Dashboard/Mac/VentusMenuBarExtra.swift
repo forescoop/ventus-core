@@ -9,23 +9,26 @@ public enum VentusMenuBarExtra {
 
 public struct VentusMenuBarLabel: View {
     private let environment: AppEnvironment
+    private let refreshTimer = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
+    @State private var snapshot: SharedForecastSnapshot?
 
     public init(environment: AppEnvironment) {
         self.environment = environment
+        _snapshot = State(initialValue: VentusMenuBarSnapshot.current(in: environment))
     }
 
     public var body: some View {
-        TimelineView(.periodic(from: .now, by: 60)) { _ in
-            let snapshot = VentusMenuBarSnapshot.current(in: environment)
-            HStack(spacing: 4) {
-                Image(systemName: "wind")
-                if let snapshot {
-                    Text(snapshot.wind)
-                        .monospacedDigit()
-                }
+        HStack(spacing: 4) {
+            Image(systemName: "wind")
+            if let snapshot {
+                Text(snapshot.wind)
+                    .monospacedDigit()
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(snapshot.map { "\($0.locationName), \($0.wind)" } ?? "Ventus")
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(snapshot.map { "\($0.locationName), \($0.wind)" } ?? "Ventus")
+        .onReceive(refreshTimer) { _ in
+            snapshot = VentusMenuBarSnapshot.current(in: environment)
         }
     }
 }

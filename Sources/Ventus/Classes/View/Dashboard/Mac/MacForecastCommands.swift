@@ -1,7 +1,7 @@
 #if os(macOS)
 import SwiftUI
 
-struct MacForecastActions {
+struct MacForecastActions: Equatable {
     var section: MacForecastSection
     var isInspectorPresented: Bool
     var isModelComparisonEnabled: Bool
@@ -19,6 +19,14 @@ struct MacForecastActions {
     var showTutorial: @MainActor () -> Void
     var showHelp: @MainActor () -> Void
     var showAbout: @MainActor () -> Void
+
+    nonisolated static func == (lhs: MacForecastActions, rhs: MacForecastActions) -> Bool {
+        lhs.section == rhs.section
+            && lhs.isInspectorPresented == rhs.isInspectorPresented
+            && lhs.isModelComparisonEnabled == rhs.isModelComparisonEnabled
+            && lhs.canCompareModels == rhs.canCompareModels
+            && lhs.hasForecast == rhs.hasForecast
+    }
 }
 
 private struct MacForecastActionsKey: FocusedValueKey {
