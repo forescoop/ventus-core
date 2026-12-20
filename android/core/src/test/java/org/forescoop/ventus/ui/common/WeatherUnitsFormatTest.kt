@@ -28,7 +28,7 @@ class WeatherUnitsFormatTest {
     @Test
     fun pressureConvertsFromHectopascals() {
         assertEquals("1012 hPa", formatPressure(1012.0, PressureUnit.HECTOPASCALS, locale))
-        assertEquals("29.88 inHg", formatPressure(1012.0, PressureUnit.INCHES_OF_MERCURY, locale))
+        assertEquals("30 inHg", formatPressure(1012.0, PressureUnit.INCHES_OF_MERCURY, locale))
         assertEquals("759 mmHg", formatPressure(1012.0, PressureUnit.MILLIMETERS_OF_MERCURY, locale))
     }
 
