@@ -1,21 +1,10 @@
-//
-//  VentusSettingsWindow.swift
-//  Ventus package
-//
-//  The Mac app's Settings window (⌘,), with tabs (#578). It edits the same
-//  stores as the Settings sheet on the other platforms and tells every open
-//  forecast window to reload them.
-//
-
 #if os(macOS)
 import SwiftUI
 
 public extension Notification.Name {
-    /// Posted by the Mac Settings window after it saves a setting.
     static let ventusSettingsDidChange = Notification.Name("org.forescoop.ventus.settingsDidChange")
 }
 
-/// Add to the Mac app with `Settings { VentusSettingsWindow(environment: environment) }`.
 public struct VentusSettingsWindow: View {
     private let environment: AppEnvironment
     @State private var weatherBackgroundStyle: WeatherBackgroundStyle
@@ -61,8 +50,6 @@ public struct VentusSettingsWindow: View {
         .id(appLanguage)
     }
 
-    /// Saves the new value first, then tells the forecast windows, so they
-    /// read the saved value when they reload.
     private func changed<Value: Equatable & Sendable>(
         _ binding: Binding<Value>,
         save: @escaping @MainActor (Value) -> Void

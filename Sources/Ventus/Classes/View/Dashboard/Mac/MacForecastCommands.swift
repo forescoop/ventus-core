@@ -1,12 +1,3 @@
-//
-//  MacForecastCommands.swift
-//  Ventus package
-//
-//  View, Forecast and Location menus for the Mac app (#578). The front
-//  window's dashboard publishes its actions as a focused scene value, so the
-//  menu items always act on the window the person is using.
-//
-
 #if os(macOS)
 import SwiftUI
 
@@ -41,7 +32,6 @@ extension FocusedValues {
     }
 }
 
-/// Add to the Mac app's `WindowGroup` with `.commands { VentusMacCommands() }`.
 public struct VentusMacCommands: Commands {
     @FocusedValue(\.macForecastActions) private var actions
 

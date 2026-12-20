@@ -1,12 +1,3 @@
-//
-//  MacHourStepper.swift
-//  Ventus package
-//
-//  The hour picker in the Mac window's toolbar (#578). Every view reads the
-//  same selected hour, so changing it here moves the dashboard, grid, graph,
-//  map and inspector together.
-//
-
 #if os(macOS)
 import SwiftUI
 
@@ -20,7 +11,6 @@ struct MacHourStepper: View {
         forecast.steppedForecastHours(anchorHour: forecast.currentForecastHour, step: step, includingPast: false)
     }
 
-    /// The hour `offset` steps away from `hour`, or nil at either end.
     static func hour(_ hour: String?, movedBy offset: Int, in forecast: SpotForecast, step: Int) -> String? {
         let hours = hours(in: forecast, step: step)
         let current = hour.flatMap { hours.firstIndex(of: $0) }

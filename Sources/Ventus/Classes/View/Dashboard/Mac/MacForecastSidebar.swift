@@ -1,10 +1,3 @@
-//
-//  MacForecastSidebar.swift
-//  Ventus package
-//
-//  The Mac window's sidebar: forecast views and saved places (#578).
-//
-
 #if os(macOS)
 import SwiftUI
 

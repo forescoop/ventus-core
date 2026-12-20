@@ -57,7 +57,6 @@ public struct ForecastDashboardView: View {
     @State private var showsTVMenu = false
 #endif
 #if os(macOS)
-    /// What the Mac window shows: one of the forecast views, or the map (#578).
     @State private var macSection: MacForecastSection
     @AppStorage("mac.inspector.isPresented") private var isMacInspectorPresented = true
     @State private var macSidebarVisibility: NavigationSplitViewVisibility = .all
@@ -267,7 +266,6 @@ public struct ForecastDashboardView: View {
 
     private func openSettings(providerID: String? = nil) {
 #if os(macOS)
-        // The Mac app has a Settings window (⌘,) instead of the sheet (#578).
         if providerID != nil {
             UserDefaults.standard.set(MacSettingsTab.providers.rawValue, forKey: MacSettingsTab.storageKey)
         }
@@ -287,7 +285,6 @@ public struct ForecastDashboardView: View {
     }
 
 #if os(macOS)
-    /// Reads back what the Settings window saved, so this window follows it.
     private func reloadSettingsFromStores() {
         weatherBackgroundStyle = environment.weatherBackgroundStyleStore.load()
         theme = environment.ventusThemeStore.load()
@@ -445,8 +442,6 @@ public struct ForecastDashboardView: View {
             }
             .toolbar {
 #if os(macOS)
-                // Views, Settings, Guide, Tutorial, Help and About live in the
-                // sidebar and the menu bar on the Mac (#578).
                 if let forecast {
                     ToolbarItem(placement: .principal) {
                         MacHourStepper(forecast: forecast, selectedHour: selectedHourBinding, hourStep: gridHourStep)
@@ -830,7 +825,6 @@ public struct ForecastDashboardView: View {
         ScrollView {
             VStack(spacing: 28) {
 #if !os(macOS)
-                // The Mac window keeps the hour picker in its toolbar (#578).
                 ForecastHourSelector(
                     forecast: forecast,
                     selectedHour: selectedHourBinding
@@ -1274,7 +1268,6 @@ public struct ForecastDashboardView: View {
         }
     }
 
-    /// True while the Mac window shows the map instead of a forecast view.
     private var showsMacMap: Bool {
 #if os(macOS)
         macSection == .map
@@ -1283,8 +1276,6 @@ public struct ForecastDashboardView: View {
 #endif
     }
 
-    /// On the Mac the inspector shows the hour details, so the Dashboard
-    /// leaves them out while it is open.
     private var showsDetailsInDashboard: Bool {
 #if os(macOS)
         !isMacInspectorPresented || forecast == nil
@@ -1378,7 +1369,6 @@ public struct ForecastDashboardView: View {
             && abs(selectedCoordinate.longitude - location.longitude) < 0.0005
     }
 
-    /// Same as choosing the place in the location picker.
     private func selectSavedLocation(_ location: SavedMapLocation) {
         if macSection == .map { setMacSection(MacForecastSection(content)) }
         environment.selectedSpotStore.saveUsesCurrentLocation(false)

@@ -1,23 +1,12 @@
-//
-//  VentusMenuBarExtra.swift
-//  Ventus package
-//
-//  The Mac app's menu bar extra (#578): the wind and temperature for the
-//  place open in Ventus, one click away. It reads the same forecast snapshot
-//  the widgets use, so it makes no forecast requests of its own.
-//
-
 #if os(macOS)
 import AppKit
 import SwiftUI
 
 public enum VentusMenuBarExtra {
-    /// UserDefaults key for the "Show Ventus in the menu bar" setting.
     public static let isShownKey = "mac.menuBarExtra.isShown"
     public static let isShownByDefault = true
 }
 
-/// The text in the menu bar: a wind symbol and the current wind.
 public struct VentusMenuBarLabel: View {
     private let environment: AppEnvironment
 
@@ -41,14 +30,11 @@ public struct VentusMenuBarLabel: View {
     }
 }
 
-/// The panel that opens from the menu bar.
 public struct VentusMenuBarContent: View {
     private let environment: AppEnvironment
     private let windowID: String
     @Environment(\.openWindow) private var openWindow
 
-    /// - Parameter windowID: the id of the app's forecast `WindowGroup`, used
-    ///   to open a window when none is open.
     public init(environment: AppEnvironment, windowID: String) {
         self.environment = environment
         self.windowID = windowID
@@ -151,8 +137,6 @@ public struct VentusMenuBarContent: View {
 }
 
 enum VentusMenuBarSnapshot {
-    /// Today's forecast snapshot, or nil when there is none: a forecast from
-    /// an earlier day must never be shown as current.
     static func current(in environment: AppEnvironment, now: Date = .now) -> SharedForecastSnapshot? {
         guard let snapshot = environment.sharedForecastSnapshotStore.load(),
               Calendar.autoupdatingCurrent.isDate(snapshot.date, inSameDayAs: now) else { return nil }

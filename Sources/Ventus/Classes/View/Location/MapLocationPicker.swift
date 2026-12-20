@@ -42,8 +42,6 @@ public struct MapLocationPicker: View {
     let favoriteLocations: [SavedMapLocation]
     let forecast: SpotForecast?
     let selectedForecastHour: String?
-    /// True when the map is a view in the Mac window rather than a sheet:
-    /// no navigation stack of its own and no Cancel button (#578).
     let isEmbedded: Bool
     @Environment(\.dismiss) private var dismiss
     @State private var selectedCoordinate: CLLocationCoordinate2D?

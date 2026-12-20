@@ -24,7 +24,6 @@ public struct SettingsView: View {
     @Binding private var preferredReadingSize: PreferredReadingSize
     private var units: Binding<ForecastUnitPreferences>?
     private let focusedProviderID: String?
-    /// True in the Mac app's Settings window (⌘,): tabs, and no Done button (#578).
     private let isSettingsWindow: Bool
 #if os(macOS)
     @AppStorage(MacSettingsTab.storageKey) private var macSettingsTab: MacSettingsTab = .general
@@ -238,7 +237,6 @@ public struct SettingsView: View {
         }
     }
 
-    /// The Settings window splits the same groups into tabs (#578).
     private var macTabsBody: some View {
         TabView(selection: macTabSelection) {
             macTab {
@@ -292,7 +290,6 @@ public struct SettingsView: View {
         }
     }
 
-    /// A tab remembered from an earlier launch may be hidden now; show General then.
     private var macTabSelection: Binding<MacSettingsTab> {
         Binding(
             get: { availableMacTabs.contains(macSettingsTab) ? macSettingsTab : .general },
@@ -1110,7 +1107,6 @@ public struct SettingsView: View {
 #endif
 
 #if os(macOS)
-/// The tabs of the Mac app's Settings window (#578), remembered between launches.
 enum MacSettingsTab: String, CaseIterable, Hashable {
     case general
     case units
