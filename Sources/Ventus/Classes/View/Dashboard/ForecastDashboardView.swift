@@ -293,6 +293,9 @@ public struct ForecastDashboardView: View {
         preferredReadingSize = environment.preferredReadingSizeStore.load()
         gridHourStep = environment.gridHourStepStore.load()
         viewModel.applyPersistedUnitPreferences()
+    }
+
+    private func applyDefaultViewFromStore() {
         let mode = environment.forecastViewModeStore.load()
         if mode != content { setContent(mode) }
     }
@@ -340,6 +343,9 @@ public struct ForecastDashboardView: View {
         .focusedSceneValue(\.macForecastActions, macActions)
         .onReceive(NotificationCenter.default.publisher(for: .ventusSettingsDidChange)) { _ in
             reloadSettingsFromStores()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .ventusDefaultViewDidChange)) { _ in
+            applyDefaultViewFromStore()
         }
         .onChange(of: content) { _, mode in
             if macSection != .map { macSection = MacForecastSection(mode) }

@@ -1,66 +1,89 @@
 #if os(macOS)
+import AppKit
 import SwiftUI
 
 public extension Notification.Name {
     static let ventusSettingsDidChange = Notification.Name("org.forescoop.ventus.settingsDidChange")
+    static let ventusDefaultViewDidChange = Notification.Name("org.forescoop.ventus.defaultViewDidChange")
+}
+
+struct VentusSettingsValues: Equatable {
+    var weatherBackgroundStyle: WeatherBackgroundStyle
+    var forecastViewMode: ForecastViewMode
+    var theme: VentusTheme
+    var appLanguage: AppLanguage
+    var appAppearanceMode: AppAppearanceMode
+    var preferredReadingSize: PreferredReadingSize
+    var gridHourStep: Int
+    var units: ForecastUnitPreferences
+
+    @MainActor
+    init(environment: AppEnvironment) {
+        weatherBackgroundStyle = environment.weatherBackgroundStyleStore.load()
+        forecastViewMode = environment.forecastViewModeStore.load()
+        theme = environment.ventusThemeStore.load()
+        appLanguage = environment.appLanguageStore.load()
+        appAppearanceMode = environment.appAppearanceModeStore.load()
+        preferredReadingSize = environment.preferredReadingSizeStore.load()
+        gridHourStep = environment.gridHourStepStore.load()
+        units = environment.ventusForecastUnitStore.load(
+            fallback: DeviceForecastPreferenceProvider().forecastUnitPreferences
+        )
+    }
 }
 
 public struct VentusSettingsWindow: View {
     private let environment: AppEnvironment
-    @State private var weatherBackgroundStyle: WeatherBackgroundStyle
-    @State private var forecastViewMode: ForecastViewMode
-    @State private var theme: VentusTheme
-    @State private var appLanguage: AppLanguage
-    @State private var appAppearanceMode: AppAppearanceMode
-    @State private var preferredReadingSize: PreferredReadingSize
-    @State private var gridHourStep: Int
-    @State private var units: ForecastUnitPreferences
+    @State private var values: VentusSettingsValues
 
     public init(environment: AppEnvironment) {
         self.environment = environment
-        _weatherBackgroundStyle = State(initialValue: environment.weatherBackgroundStyleStore.load())
-        _forecastViewMode = State(initialValue: environment.forecastViewModeStore.load())
-        _theme = State(initialValue: environment.ventusThemeStore.load())
-        _appLanguage = State(initialValue: environment.appLanguageStore.load())
-        _appAppearanceMode = State(initialValue: environment.appAppearanceModeStore.load())
-        _preferredReadingSize = State(initialValue: environment.preferredReadingSizeStore.load())
-        _gridHourStep = State(initialValue: environment.gridHourStepStore.load())
-        _units = State(initialValue: environment.ventusForecastUnitStore.load(
-            fallback: DeviceForecastPreferenceProvider().forecastUnitPreferences
-        ))
+        _values = State(initialValue: VentusSettingsValues(environment: environment))
     }
 
     public var body: some View {
         SettingsView(
-            weatherBackgroundStyle: changed($weatherBackgroundStyle) { environment.weatherBackgroundStyleStore.save($0) },
-            forecastViewMode: changed($forecastViewMode) { environment.forecastViewModeStore.save($0) },
-            theme: changed($theme) { environment.ventusThemeStore.save($0) },
-            appLanguage: changed($appLanguage) { environment.appLanguageStore.save($0) },
-            appAppearanceMode: changed($appAppearanceMode) { environment.appAppearanceModeStore.save($0) },
-            preferredReadingSize: changed($preferredReadingSize) { environment.preferredReadingSizeStore.save($0) },
-            gridHourStep: changed($gridHourStep) { environment.gridHourStepStore.save($0) },
-            units: changed($units) { environment.ventusForecastUnitStore.save($0) },
+            weatherBackgroundStyle: changed(\.weatherBackgroundStyle) { environment.weatherBackgroundStyleStore.save($0) },
+            forecastViewMode: changed(\.forecastViewMode, notification: .ventusDefaultViewDidChange) {
+                environment.forecastViewModeStore.save($0)
+            },
+            theme: changed(\.theme) { environment.ventusThemeStore.save($0) },
+            appLanguage: changed(\.appLanguage) { environment.appLanguageStore.save($0) },
+            appAppearanceMode: changed(\.appAppearanceMode) { environment.appAppearanceModeStore.save($0) },
+            preferredReadingSize: changed(\.preferredReadingSize) { environment.preferredReadingSizeStore.save($0) },
+            gridHourStep: changed(\.gridHourStep) { environment.gridHourStepStore.save($0) },
+            units: changed(\.units) { environment.ventusForecastUnitStore.save($0) },
             isSettingsWindow: true,
             environment: environment
         )
         .environment(\.appEnvironment, environment)
-        .modifier(VentusThemeModifier(theme: theme))
-        .appLanguage(appLanguage)
-        .appAppearance(appAppearanceMode)
-        .id(appLanguage)
+        .modifier(VentusThemeModifier(theme: values.theme))
+        .appLanguage(values.appLanguage)
+        .appAppearance(values.appAppearanceMode)
+        .id(values.appLanguage)
+        .onAppear(perform: reload)
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+            reload()
+        }
+    }
+
+    private func reload() {
+        let stored = VentusSettingsValues(environment: environment)
+        if stored != values { values = stored }
     }
 
     private func changed<Value: Equatable & Sendable>(
-        _ binding: Binding<Value>,
+        _ keyPath: WritableKeyPath<VentusSettingsValues, Value>,
+        notification: Notification.Name = .ventusSettingsDidChange,
         save: @escaping @MainActor (Value) -> Void
     ) -> Binding<Value> {
         Binding(
-            get: { binding.wrappedValue },
+            get: { values[keyPath: keyPath] },
             set: { newValue in
-                guard newValue != binding.wrappedValue else { return }
-                binding.wrappedValue = newValue
+                guard newValue != values[keyPath: keyPath] else { return }
+                values[keyPath: keyPath] = newValue
                 save(newValue)
-                NotificationCenter.default.post(name: .ventusSettingsDidChange, object: nil)
+                NotificationCenter.default.post(name: notification, object: nil)
             }
         )
     }
