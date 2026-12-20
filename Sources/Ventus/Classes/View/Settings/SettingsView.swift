@@ -163,6 +163,7 @@ public struct SettingsView: View {
             environment.analytics.log(.weatherBackgroundChanged(style.rawValue))
         }
         .onChange(of: forecastViewMode) { _, mode in
+            if isSettingsWindow { return }
             environment.forecastViewModeStore.save(mode)
             environment.analytics.log(.viewModeChanged(mode.rawValue))
         }
