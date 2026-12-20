@@ -356,7 +356,7 @@ public struct WatchForecastView: View {
     }
     private func percentage(_ value: Int?) -> String { value.map { "\($0)%" } ?? "—" }
     private func pressure(_ value: Double?) -> String {
-        value.map { "\(AtmosphericPressure(hectopascals: $0).value(in: pressureUnit).formatted(.number.precision(.fractionLength(pressureUnit == .inchesOfMercury ? 2 : 0)))) \(pressureUnit.label)" } ?? "—"
+        value.map { "\(AtmosphericPressure(hectopascals: $0).value(in: pressureUnit).formatted(.number.precision(.fractionLength(0)))) \(pressureUnit.label)" } ?? "—"
     }
     private func freezingLevel(_ value: Double?) -> String {
         value.map { "\(FreezingLevel(meters: $0).value(in: freezingLevelUnit).formatted(.number.precision(.fractionLength(0)))) \(freezingLevelUnit.label)" } ?? "—"
