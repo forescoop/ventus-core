@@ -979,7 +979,7 @@ public struct LocationPicker: View {
             } else {
                 location = PendingLocation(
                     place: CLLocationCoordinate2D(latitude: coordinate.latitude, longitude: coordinate.longitude),
-                    name: coordinate.locationName ?? String(localized: "Selected map location"),
+                    name: coordinate.locationName ?? "Selected map location".localized,
                     subtitle: ""
                 )
             }
@@ -1032,7 +1032,7 @@ public struct LocationPicker: View {
         case .currentLocation(let coordinate, let name):
             if savesNewLocation && status(of: pending) == .new {
                 appendSavedLocation(SavedMapLocation(
-                    name: name ?? String(localized: "Selected map location"),
+                    name: name ?? "Selected map location".localized,
                     coordinate: coordinate
                 ))
             }
@@ -1143,7 +1143,7 @@ public struct LocationPicker: View {
         let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
         let mapItem = try? await reverseGeocodedItem(for: location)
         let savedLocation = SavedMapLocation(
-            name: name ?? mapItem.flatMap(placeName(of:)) ?? String(localized: "Selected map location"),
+            name: name ?? mapItem.flatMap(placeName(of:)) ?? "Selected map location".localized,
             coordinate: coordinate,
             spotID: nil,
             placeDescription: region ?? mapItem.flatMap(placeRegion(of:))
@@ -1276,7 +1276,7 @@ private struct PendingLocation: Identifiable {
     init(currentLocation coordinate: CLLocationCoordinate2D, name: String?) {
         placeDescription = nil
         key = Self.coordinateKey(latitude: coordinate.latitude, longitude: coordinate.longitude)
-        title = String(localized: "Current location")
+        title = "Current location".localized
         subtitle = name ?? ""
         self.coordinate = coordinate
         spotID = nil

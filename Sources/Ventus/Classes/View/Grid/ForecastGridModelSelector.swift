@@ -272,7 +272,7 @@ struct ForecastGridModelSelector: View {
             if modelsWithoutData.contains(identifier) {
                 let name = options.first { $0.identifier == identifier }?.fullName ?? identifier
                 withAnimation {
-                    noDataMessage = String(localized: "There’s no forecast data from \(name) for this location right now.")
+                    noDataMessage = "There’s no forecast data from %@ for this location right now.".localized(formatArguments: [name])
                 }
                 return
             }
@@ -317,7 +317,7 @@ struct ForecastGridModelSelector: View {
                     .contextMenu {
                         Text(option.fullName)
                     }
-                    .accessibilityLabel(noDataModelIDs.contains(option.identifier) ? String(localized: "\(option.fullName), no data") : option.fullName)
+                    .accessibilityLabel(noDataModelIDs.contains(option.identifier) ? "%@, no data".localized(formatArguments: [option.fullName]) : option.fullName)
                 }
     }
 
@@ -326,7 +326,7 @@ struct ForecastGridModelSelector: View {
             ForEach(options) { option in
                 ForecastModelTile(
                     title: option.shortName,
-                    subtitle: noDataModelIDs.contains(option.identifier) ? String(localized: "No data") : option.resolution ?? "",
+                    subtitle: noDataModelIDs.contains(option.identifier) ? "No data".localized : option.resolution ?? "",
                     isSelected: isSelected(option.identifier),
                     isLocked: isLocked(option.identifier),
                     accentColor: theme.accentColor

@@ -246,9 +246,9 @@ struct ForecastContextHeader: View {
     }
 
     private func updatedText(_ date: Date, now: Date, short: Bool) -> String {
-        guard short else { return String(localized: "Updated \(Self.relative(date, now: now))") }
+        guard short else { return "Updated %@".localized(formatArguments: [Self.relative(date, now: now)]) }
         let elapsed = Self.shortElapsed(max(0, now.timeIntervalSince(date)))
-        return String(localized: "Updated \(elapsed) ago")
+        return "Updated %@ ago".localized(formatArguments: [elapsed])
     }
 
     static func shortElapsed(_ seconds: TimeInterval) -> String {
