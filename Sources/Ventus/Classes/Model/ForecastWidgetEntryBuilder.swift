@@ -436,7 +436,7 @@ public enum ForecastWidgetEntryBuilder {
 
     private static func pressureText(_ hectopascals: Double, unit: PressureUnit) -> String {
         let value = AtmosphericPressure(hectopascals: hectopascals).value(in: unit)
-        return "\(value.formatted(.number.precision(.fractionLength(unit == .inchesOfMercury ? 2 : 0)))) \(unit.label)"
+        return "\(value.formatted(.number.precision(.fractionLength(0)))) \(unit.label)"
     }
 
     private static func waveHeightText(_ meters: Double, unit: WaveHeightUnit) -> String {

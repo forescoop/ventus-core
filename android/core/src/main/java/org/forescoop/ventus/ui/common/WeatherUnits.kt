@@ -52,8 +52,7 @@ fun formatWindSpeed(knots: Double, unit: WindSpeedUnit, locale: Locale = Locale.
     String.format(locale, "%.0f %s", Knots(knots).value(unit), unit.label(locale))
 
 fun formatPressure(hectopascals: Double, unit: PressureUnit, locale: Locale = Locale.getDefault()): String {
-    val precision = if (unit == PressureUnit.INCHES_OF_MERCURY) 2 else 0
-    return String.format(locale, "%.${precision}f %s", AtmosphericPressure(hectopascals).value(unit), unit.label)
+    return String.format(locale, "%.0f %s", AtmosphericPressure(hectopascals).value(unit), unit.label)
 }
 
 fun formatPrecipitation(millimeters: Double, unit: PrecipitationUnit, locale: Locale = Locale.getDefault()): String {

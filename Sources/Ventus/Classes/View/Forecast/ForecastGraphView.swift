@@ -200,7 +200,6 @@ public struct ForecastGraphView: View {
                         waveUnitLabel: waveHeightUnit.label,
                         pressureUnitLabel: pressureUnit.label,
                         pressureFromHectopascals: { [pressureUnit] in AtmosphericPressure(hectopascals: $0).value(in: pressureUnit) },
-                        pressureFractionDigits: pressureUnit == .inchesOfMercury ? 2 : 0,
                         precipitationUnitLabel: precipitationUnit.label,
                         precipitationFromMillimeters: { [precipitationUnit] in Precipitation(millimeters: $0).value(in: precipitationUnit) },
                         precipitationFractionDigits: precipitationUnit == .inches ? 2 : 1,

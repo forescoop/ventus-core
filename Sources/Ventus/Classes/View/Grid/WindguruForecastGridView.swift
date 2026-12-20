@@ -1483,8 +1483,7 @@ public struct WindguruForecastGridView: View {
             let lastTwoDigits = Int(converted.rounded()) % 100
             return GridCell(value: converted, text: String(format: "%02d", lastTwoDigits))
         }
-        let precision = viewModel.pressureUnit == .inchesOfMercury ? 2 : 0
-        let text = converted.formatted(.number.grouping(.never).precision(.fractionLength(precision)).locale(AppLanguageStore.currentLocale))
+        let text = converted.formatted(.number.grouping(.never).precision(.fractionLength(0)).locale(AppLanguageStore.currentLocale))
         return GridCell(value: converted, text: text)
     }
 

@@ -589,8 +589,7 @@ struct ForecastIntelligenceSnapshot: Hashable, Sendable {
 
     private static func pressure(_ hectopascals: Double, unit: PressureUnit, locale: Locale) -> String {
         let value = AtmosphericPressure(hectopascals: hectopascals).value(in: unit)
-        let precision = unit == .inchesOfMercury ? 2 : 0
-        return "\(value.formatted(.number.precision(.fractionLength(precision)).locale(locale))) \(unit.label)"
+        return "\(value.formatted(.number.precision(.fractionLength(0)).locale(locale))) \(unit.label)"
     }
 
     private static func waveHeight(_ meters: Double, unit: WaveHeightUnit, locale: Locale) -> String {
