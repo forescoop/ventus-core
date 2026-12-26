@@ -5,6 +5,7 @@ import org.forescoop.ventus.data.remote.RemoteSettings
 
 object ForecastProviderRegistry {
     private val registered = mutableListOf<ForecastProvider>()
+    private val problems = java.util.concurrent.ConcurrentHashMap<String, ForecastProviderProblemException>()
 
     val allProviders: List<ForecastProvider>
         get() = synchronized(registered) { registered.toList() }
@@ -24,6 +25,7 @@ object ForecastProviderRegistry {
 
     fun removeAll() {
         synchronized(registered) { registered.clear() }
+        problems.clear()
     }
 
     fun isMixable(modelId: String): Boolean =
@@ -35,6 +37,13 @@ object ForecastProviderRegistry {
                 ForecastProviderLimitException(provider.id, provider.name, it.limit, ForecastProviderLimitException.nextUtcMidnight(nowMillis))
             }
         }
+
+    fun recordProblem(providerId: String, problem: ForecastProviderProblemException?) {
+        if (problem == null) problems.remove(providerId) else problems[providerId] = problem
+    }
+
+    fun problem(modelId: String): ForecastProviderProblemException? =
+        allProviders.firstNotNullOfOrNull { provider -> problems[provider.id]?.takeIf { provider.recognizes(modelId) } }
 
     fun logoProviders(modelIds: Collection<String>): List<ForecastProvider> =
         allProviders.filter { provider -> provider.logo != null && modelIds.any { provider.recognizes(it) } }

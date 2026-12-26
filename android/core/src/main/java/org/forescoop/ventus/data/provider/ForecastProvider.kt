@@ -58,6 +58,29 @@ class ForecastProviderLimitException(
     }
 }
 
+enum class ForecastProviderProblem { APP_NOT_VERIFIED, NO_CONNECTION }
+
+class ForecastProviderProblemException(
+    val providerId: String,
+    val providerName: String,
+    val problem: ForecastProviderProblem,
+    cause: Throwable? = null
+) : IOException("$providerName: $problem", cause) {
+    companion object {
+        fun of(provider: ForecastProvider, error: Throwable): ForecastProviderProblemException? {
+            generateSequence(error) { it.cause }.take(10).forEach { e ->
+                when (e) {
+                    is ForecastProviderProblemException -> return e
+                    is java.net.UnknownHostException, is java.net.ConnectException,
+                    is java.net.SocketTimeoutException, is java.net.NoRouteToHostException ->
+                        return ForecastProviderProblemException(provider.id, provider.name, ForecastProviderProblem.NO_CONNECTION, error)
+                }
+            }
+            return null
+        }
+    }
+}
+
 data class ForecastProviderUsage(val calls: Int, val limit: Int)
 
 interface ForecastProvider {
