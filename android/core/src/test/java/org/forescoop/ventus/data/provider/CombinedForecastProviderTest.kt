@@ -49,6 +49,25 @@ class CombinedForecastProviderTest {
     }
 
     @Test
+    fun remembersWhyAProviderFailed() = runBlocking {
+        ForecastProviderRegistry.removeAll()
+        val apple = FakeProvider("apl", listOf("w"), IOException("No token", ForecastProviderProblemException("apl", "Apple Weather", ForecastProviderProblem.APP_NOT_VERIFIED)), "w")
+        val offline = FakeProvider("sg", listOf("s"), IOException("call failed", java.net.UnknownHostException("api")), "s")
+        val broken = FakeProvider("am", listOf("x"), IOException("HTTP 500"), "x")
+        val providers = listOf(FakeProvider("om", listOf("a"), null, "a"), apple, offline, broken)
+        providers.forEach(ForecastProviderRegistry::register)
+        CombinedForecastProvider(providers).forecast(place, listOf("a", "w", "s", "x"))
+        assertEquals(ForecastProviderProblem.APP_NOT_VERIFIED, ForecastProviderRegistry.problem("w")?.problem)
+        assertEquals(ForecastProviderProblem.NO_CONNECTION, ForecastProviderRegistry.problem("s")?.problem)
+        assertEquals("sg", ForecastProviderRegistry.problem("s")?.providerId)
+        assertNull(ForecastProviderRegistry.problem("x"))
+        assertNull(ForecastProviderRegistry.problem("a"))
+        CombinedForecastProvider(listOf(providers[0], FakeProvider("apl", listOf("w"), null, "w"))).forecast(place, listOf("a", "w"))
+        assertNull(ForecastProviderRegistry.problem("w"))
+        ForecastProviderRegistry.removeAll()
+    }
+
+    @Test
     fun callsResetAtTheNextUtcMidnight() {
         assertEquals(1_765_238_400_000, ForecastProviderLimitException.nextUtcMidnight(1_765_238_399_000))
         assertEquals(1_765_324_800_000, ForecastProviderLimitException.nextUtcMidnight(1_765_238_400_000))

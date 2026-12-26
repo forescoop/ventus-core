@@ -36,7 +36,14 @@ class CombinedForecastProvider(val providers: List<ForecastProvider>) : Forecast
         val requests = modelIds.distinct().groupBy { owner(it) }.filterKeys { it != null }
         val results = coroutineScope {
             providers.filter { it in requests }.map { provider ->
-                async { runCatching { provider.forecast(location, requests.getValue(provider)) } }
+                async {
+                    runCatching { provider.forecast(location, requests.getValue(provider)) }.also { result ->
+                        val error = result.exceptionOrNull()
+                        if (error !is kotlinx.coroutines.CancellationException) {
+                            ForecastProviderRegistry.recordProblem(provider.id, error?.let { ForecastProviderProblemException.of(provider, it) })
+                        }
+                    }
+                }
             }.awaitAll()
         }
         val forecasts = results.mapNotNull { it.getOrNull() }
