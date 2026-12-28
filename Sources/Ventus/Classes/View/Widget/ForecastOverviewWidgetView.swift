@@ -22,6 +22,7 @@ struct ForecastOverviewWidgetView: View, ForecastConditionsCard {
     var onShowMap: () -> Void = {}
 
     @Environment(\.colorScheme) var colorScheme
+    @Environment(\.windDirectionStyle) private var windDirectionStyle
 #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -130,11 +131,11 @@ struct ForecastOverviewWidgetView: View, ForecastConditionsCard {
             ) {
                 conditionRow("Wind", symbol: "wind", value: entry.wind)
                 conditionRow("Gusts", symbol: "wind.circle", value: entry.gust)
-                conditionRow(
-                    "Direction",
-                    symbol: "location.north.line",
-                    value: "\(WindDirectionDisplayMode.arrow.text(forWindFrom: entry.windDirectionDegrees)) \(Int(entry.windDirectionDegrees.rounded()))°"
-                )
+                conditionRow("Direction", symbol: "location.north.line", value: directionText) {
+                    if windDirectionStyle == .strength {
+                        WindStrengthArrow(direction: entry.windDirectionDegrees, knots: entry.windKnots, size: 18)
+                    }
+                }
                 conditionRow("Rain", symbol: "drop.fill", value: entry.rain)
                 conditionRow("Humidity", symbol: "humidity", value: entry.humidity)
                 conditionRow("Clouds", symbol: "cloud.fill", value: entry.cloudCover)
@@ -149,7 +150,20 @@ struct ForecastOverviewWidgetView: View, ForecastConditionsCard {
         }
     }
 
-    private func conditionRow(_ title: LocalizedStringKey, symbol: String, value: String) -> some View {
+    private var directionText: String {
+        let degrees = WindDirectionDisplayMode.degrees.text(forWindFrom: entry.windDirectionDegrees)
+        switch windDirectionStyle {
+        case .strength, .degrees: return degrees
+        case .arrow, .letters: return "\(windDirectionStyle.text(forWindFrom: entry.windDirectionDegrees)) \(degrees)"
+        }
+    }
+
+    private func conditionRow(
+        _ title: LocalizedStringKey,
+        symbol: String,
+        value: String,
+        @ViewBuilder accessory: () -> some View = { EmptyView() }
+    ) -> some View {
         HStack {
             Label {
                 Text(title)
@@ -160,6 +174,7 @@ struct ForecastOverviewWidgetView: View, ForecastConditionsCard {
                     .frame(width: 24, alignment: .center)
             }
             Spacer(minLength: 8)
+            accessory()
             Text(value)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -293,6 +308,8 @@ struct ForecastTodayHourlyView: View {
     private let symbolHeight: CGFloat = 28
     private let temperatureHeight: CGFloat = 28
     private let rowHeight: CGFloat = 24
+
+    @Environment(\.windDirectionStyle) private var windDirectionStyle
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -507,7 +524,13 @@ struct ForecastTodayHourlyView: View {
                 .frame(height: temperatureHeight)
             value(hour.windValue)
             value(hour.gustValue)
-            Text(WindDirectionDisplayMode.arrow.text(forWindFrom: hour.windDirectionDegrees))
+            Group {
+                if windDirectionStyle == .strength {
+                    WindStrengthArrow(direction: hour.windDirectionDegrees, knots: hour.windKnots, size: 18)
+                } else {
+                    Text(windDirectionStyle.text(forWindFrom: hour.windDirectionDegrees))
+                }
+            }
                 .font(.subheadline)
                 .frame(height: rowHeight)
                 .accessibilityLabel("\(Int(hour.windDirectionDegrees.rounded()))°")

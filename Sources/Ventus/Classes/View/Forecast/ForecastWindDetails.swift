@@ -124,13 +124,15 @@ public struct ForecastWindDetails: View {
         case .arrow:
             Text(windDirectionDisplayMode.text(forWindFrom: direction))
                 .font(.title3)
-        case .degrees:
+        case .strength:
+            WindStrengthArrow(direction: direction, knots: weather?.windSpeed(hh: hour))
+        case .letters, .degrees:
             Text(windDirectionDisplayMode.text(forWindFrom: direction))
         }
     }
 
     private func windDirectionText(_ direction: Double) -> String {
-        "\(Int(direction.rounded()))°"
+        (windDirectionDisplayMode == .letters ? windDirectionDisplayMode : .degrees).text(forWindFrom: direction)
     }
 
     private func windChillText(_ celsius: Double) -> String {

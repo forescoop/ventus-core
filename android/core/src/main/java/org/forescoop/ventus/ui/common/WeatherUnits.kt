@@ -101,7 +101,11 @@ enum class WaveHeightUnit(val label: String) {
     }
 
     companion object {
-        fun fromPreference(pref: String?): WaveHeightUnit = if (pref == "ft") FEET else METERS
+        fun fromPreference(pref: String?, default: WaveHeightUnit = METERS): WaveHeightUnit = when (pref) {
+            "ft" -> FEET
+            "m" -> METERS
+            else -> default
+        }
     }
 }
 
@@ -117,11 +121,12 @@ enum class PressureUnit(val label: String) {
     }
 
     companion object {
-        fun fromPreference(pref: String?): PressureUnit = when (pref) {
+        fun fromPreference(pref: String?, default: PressureUnit = HECTOPASCALS): PressureUnit = when (pref) {
+            "hPa" -> HECTOPASCALS
             "mbar" -> MILLIBARS
             "inHg" -> INCHES_OF_MERCURY
             "mmHg" -> MILLIMETERS_OF_MERCURY
-            else -> HECTOPASCALS
+            else -> default
         }
     }
 }
@@ -136,7 +141,11 @@ enum class PrecipitationUnit(val label: String) {
     }
 
     companion object {
-        fun fromPreference(pref: String?): PrecipitationUnit = if (pref == "in") INCHES else MILLIMETERS
+        fun fromPreference(pref: String?, default: PrecipitationUnit = MILLIMETERS): PrecipitationUnit = when (pref) {
+            "in" -> INCHES
+            "mm" -> MILLIMETERS
+            else -> default
+        }
     }
 }
 
@@ -150,7 +159,11 @@ enum class FreezingLevelUnit(val label: String) {
     }
 
     companion object {
-        fun fromPreference(pref: String?): FreezingLevelUnit = if (pref == "ft") FEET else METERS
+        fun fromPreference(pref: String?, default: FreezingLevelUnit = METERS): FreezingLevelUnit = when (pref) {
+            "ft" -> FEET
+            "m" -> METERS
+            else -> default
+        }
     }
 }
 

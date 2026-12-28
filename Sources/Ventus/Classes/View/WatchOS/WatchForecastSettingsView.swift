@@ -46,6 +46,7 @@ struct WatchForecastSettingsView: View {
             Picker("Freezing level", selection: $freezingLevelUnitRaw) {
                 ForEach(FreezingLevelUnit.allCases) { unit in Text(unit.label).tag(unit.rawValue) }
             }
+            Button("Reset to defaults".localized(locale: locale), systemImage: "arrow.counterclockwise", action: resetUnits)
 
             Section("Appearance".localized(locale: locale)) {
                 Picker("Theme".localized(locale: locale), selection: $theme) {
@@ -104,6 +105,16 @@ struct WatchForecastSettingsView: View {
 }
 
 extension WatchForecastSettingsView {
+    fileprivate func resetUnits() {
+        let units = DeviceForecastPreferenceProvider().forecastUnitPreferences
+        temperatureUnitRaw = units.temperatureUnit.rawValue
+        windSpeedUnitRaw = units.windSpeedUnit.rawValue
+        waveHeightUnitRaw = units.waveHeightUnit.rawValue
+        pressureUnitRaw = units.pressureUnit.rawValue
+        precipitationUnitRaw = units.precipitationUnit.rawValue
+        freezingLevelUnitRaw = units.freezingLevelUnit.rawValue
+    }
+
     fileprivate func toggleProvider(_ id: String) {
         ForecastProviderRegistry.setEnabled(id, !enabledProviderIDs.contains(id))
         enabledProviderIDs = ForecastProviderRegistry.toggledOnIDs()

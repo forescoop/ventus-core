@@ -16,6 +16,7 @@ struct ForecastGraphInspector: View {
     var precipitationFractionDigits = 1
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.locale) private var locale
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -91,7 +92,7 @@ struct ForecastGraphInspector: View {
             if let direction = point.direction {
                 HStack(spacing: 4) {
                     Image(systemName: "arrow.down").rotationEffect(.degrees(direction))
-                    Text(verbatim: Self.cardinal(for: direction))
+                    Text(verbatim: WindCompass.letters(for: direction, locale: locale))
                 }
             } else {
                 Text(verbatim: "")
@@ -127,11 +128,5 @@ struct ForecastGraphInspector: View {
 
     private func number(_ value: Double, digits: Int) -> String {
         value.formatted(.number.precision(.fractionLength(digits)).grouping(.never))
-    }
-
-    static func cardinal(for degrees: Double) -> String {
-        let names = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
-        let normalized = (degrees.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
-        return names[Int((normalized / 22.5).rounded()) % 16]
     }
 }

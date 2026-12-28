@@ -991,7 +991,7 @@ public struct WindguruForecastGridView: View {
         let cellHeight = height ?? gridRowHeight
         let isSelected = viewModel.selectedHour == hour
 #if os(tvOS)
-        return Text(cell.text)
+        return cellContent(cell)
             .font(cell.isDirection ? .title3 : (cell.isSnow || isSelected ? .body.bold() : .body))
             .monospacedDigit()
             .foregroundStyle(cell.isSnow ? .blue : (cell.isHint ? .secondary : .primary))
@@ -999,7 +999,7 @@ public struct WindguruForecastGridView: View {
             .background(background(cell))
             .focusable(false)
 #else
-        return Text(cell.text)
+        return cellContent(cell)
             .font(valueFont(for: cell, isSelected: isSelected))
             .lineLimit(1)
             .minimumScaleFactor(0.6)
@@ -1010,6 +1010,15 @@ public struct WindguruForecastGridView: View {
             .background(background(cell))
             .accessibilityAddTraits(isSelected ? .isSelected : [])
 #endif
+    }
+
+    @ViewBuilder
+    private func cellContent(_ cell: GridCell) -> some View {
+        if cell.showsStrength, let direction = cell.value {
+            WindStrengthArrow(direction: direction, knots: cell.colorValue, size: usesCompactLayout ? 16 : 20, maximumSize: gridRowHeight - 4)
+        } else {
+            Text(cell.text)
+        }
     }
 
     @ViewBuilder
@@ -1374,7 +1383,13 @@ public struct WindguruForecastGridView: View {
 
     private func windDirection(_ hour: String, source: SpotForecast? = nil) -> GridCell {
         guard let direction = averagedDirection(hour, source: source, raw: { weather(for: source)?.windDirection(hh: $0) }) else { return .empty }
-        return GridCell(value: direction, text: windDirectionText(direction), isDirection: windDirectionDisplayMode == .arrow)
+        return GridCell(
+            value: direction,
+            text: windDirectionText(direction),
+            colorValue: averagedRaw(hour, source: source, raw: { weather(for: source)?.windSpeed(hh: $0) }),
+            isDirection: windDirectionDisplayMode == .arrow,
+            showsStrength: windDirectionDisplayMode == .strength
+        )
     }
 
     private func temperature(_ hour: String, source: SpotForecast? = nil) -> GridCell {
@@ -1581,6 +1596,7 @@ public struct WindguruForecastGridView: View {
         let text: String
         var colorValue: Double? = nil
         var isDirection = false
+        var showsStrength = false
         var isSnow = false
         var usesAccumulatedPrecipitation = false
         var isHint = false

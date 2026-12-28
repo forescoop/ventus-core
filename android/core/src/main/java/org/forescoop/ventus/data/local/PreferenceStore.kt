@@ -70,13 +70,44 @@ class PreferenceStore(private val context: Context) {
         }
     }
 
+    suspend fun resetUnits() {
+        context.dataStore.edit { preferences ->
+            (PREVIOUS_UNITS.keys + KEY_WIND_DIRECTION_STYLE).forEach { preferences.remove(stringPreferencesKey(it)) }
+        }
+    }
+
+    suspend fun keepUnitsOfExistingInstall(hasSavedForecasts: Boolean) {
+        context.dataStore.edit { preferences ->
+            val decided = booleanPreferencesKey(KEY_STARTING_UNITS_DECIDED)
+            if (preferences[decided] == true) return@edit
+            if (hasSavedForecasts || preferences.asMap().isNotEmpty()) {
+                PREVIOUS_UNITS.forEach { (key, value) ->
+                    val unit = stringPreferencesKey(key)
+                    if (preferences[unit] == null) preferences[unit] = value
+                }
+            }
+            preferences[decided] = true
+        }
+    }
+
     companion object {
+        const val KEY_STARTING_UNITS_DECIDED = "starting_units_decided"
         const val KEY_WIND_UNIT = "wind_unit"
         const val KEY_TEMP_UNIT = "temp_unit"
         const val KEY_PRECIP_UNIT = "precip_unit"
         const val KEY_PRESSURE_UNIT = "pressure_unit"
         const val KEY_FREEZING_LEVEL_UNIT = "freezing_level_unit"
         const val KEY_WAVE_HEIGHT_UNIT = "wave_unit"
+        const val KEY_WIND_DIRECTION_STYLE = "wind_direction_style"
+
+        val PREVIOUS_UNITS = mapOf(
+            KEY_WIND_UNIT to "knots",
+            KEY_TEMP_UNIT to "c",
+            KEY_PRECIP_UNIT to "mm",
+            KEY_PRESSURE_UNIT to "hPa",
+            KEY_FREEZING_LEVEL_UNIT to "m",
+            KEY_WAVE_HEIGHT_UNIT to "m"
+        )
         
         const val KEY_GRID_HOUR_STEP = "grid_hour_step"
         const val KEY_WEATHER_BACKGROUND_TYPE = "weather_background_type"

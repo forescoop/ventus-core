@@ -32,6 +32,8 @@ public final class AppEnvironment: Sendable {
     /// Xcode previews do not need Firebase linked merely to construct UI.
     /// The platform apps inject `VentusFirebase` at launch.
     public init(analytics: AnalyticsLogging = NoOpAnalyticsLogger()) {
+        let groupDefaults = VentusAppGroup.defaults
+        StartingForecastUnits.prepare(defaults: groupDefaults, isExistingInstall: VentusPersistenceController.hasStoreOnDisk)
         let persistence = VentusPersistenceController()
         if !persistence.recoveryErrors.isEmpty {
             analytics.configure()
@@ -61,7 +63,6 @@ public final class AppEnvironment: Sendable {
 #if os(watchOS)
         self.watchLocationStore = WatchLocationStore(defaults: .standard)
 #endif
-        let groupDefaults = VentusAppGroup.defaults
         self.appAppearanceModeStore = AppAppearanceModeStore(defaults: .standard)
         self.preferredReadingSizeStore = PreferredReadingSizeStore(container: persistence.mapLocationsContainer)
         self.ventusThemeStore = VentusThemeStore(defaults: groupDefaults)

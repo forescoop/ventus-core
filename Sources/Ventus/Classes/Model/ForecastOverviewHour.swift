@@ -24,6 +24,7 @@ public struct ForecastOverviewHour: Identifiable, Sendable {
     public let snow: String?
     public let daylightTime: String?
     public let daylightSymbolName: String?
+    public var windKnots: Double?
     public var date = Date.distantPast
     public var isNow = false
     public var temperatureValue = ""
