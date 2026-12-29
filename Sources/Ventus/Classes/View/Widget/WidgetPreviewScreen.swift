@@ -19,6 +19,7 @@ struct WidgetPreviewScreen: View {
     var onShowMap: () -> Void = {}
 
     @Environment(\.appEnvironment) private var environment
+    @AppStorage(WindDirectionDisplayMode.storageKey) private var windDirectionStyle: WindDirectionDisplayMode = .arrow
 
     private var entry: ForecastWidgetEntry {
         ForecastWidgetEntryBuilder.entry(
@@ -55,6 +56,7 @@ struct WidgetPreviewScreen: View {
                 onSelectLocation: onSelectLocation,
                 onShowMap: onShowMap
             )
+            .environment(\.windDirectionStyle, windDirectionStyle)
             .frame(minHeight: 420)
             .padding()
         }

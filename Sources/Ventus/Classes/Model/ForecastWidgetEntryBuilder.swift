@@ -40,7 +40,7 @@ public enum ForecastWidgetEntryBuilder {
         let today = daily.first
         let dailyRange = forecast.dailyTemperatureRange(hour: hour)
 
-        return ForecastWidgetEntry(
+        var entry = ForecastWidgetEntry(
             date: now,
             locationName: locationName ?? forecast.locationDisplayName(coordinateLocationName: coordinateLocationName),
             locationSubtitle: locationSubtitle,
@@ -93,6 +93,8 @@ public enum ForecastWidgetEntryBuilder {
             sources: sources,
             errorMessage: nil
         )
+        entry.windKnots = forecast.forecast?.windSpeed(hh: hour)
+        return entry
     }
 
     public static func snapshot(
@@ -275,6 +277,7 @@ public enum ForecastWidgetEntryBuilder {
                 daylightSymbolName: daylightSymbolName
             )
             item.date = date
+            item.windKnots = weather?.windSpeed(hh: hour)
             item.isNow = hour == currentHour
             item.temperatureValue = temperatureText(temperature, unit: units.temperatureUnit)
             item.windValue = numberText(Knots(wind).value(in: units.windSpeedUnit))

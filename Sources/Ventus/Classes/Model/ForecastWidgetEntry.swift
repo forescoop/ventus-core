@@ -108,6 +108,7 @@ public struct ForecastWidgetEntry: TimelineEntry, Sendable {
     public let daily: [ForecastWidgetDay]
     public let errorMessage: String?
     public let sources: [String]
+    public var windKnots: Double?
 
     public static let placeholder = ForecastWidgetEntry(
         date: .now,

@@ -203,8 +203,8 @@ public struct DeviceForecastPreferenceProvider: ForecastPreferencesProviding {
     public var forecastUnitPreferences: ForecastUnitPreferences {
         let usesMetricSystem = locale.measurementSystem != .us
         return ForecastUnitPreferences(
-            temperatureUnit: usesMetricSystem ? .celsius : .fahrenheit,
-            windSpeedUnit: usesMetricSystem ? .kilometersPerHour : .milesPerHour,
+            temperatureUnit: UnitTemperature(forLocale: locale) == .fahrenheit ? .fahrenheit : .celsius,
+            windSpeedUnit: .knots,
             waveHeightUnit: usesMetricSystem ? .meters : .feet,
             pressureUnit: usesMetricSystem ? .hectopascals : .inchesOfMercury,
             precipitationUnit: usesMetricSystem ? .millimeters : .inches,
@@ -262,9 +262,11 @@ public final class VentusForecastUnitStore: VentusForecastUnitStoring, @unchecke
     private static let freezingLevelKey = "forecastUnit.freezingLevel"
 
     private let defaults: UserDefaults
+    private let deviceLocale: Locale
 
-    public init(defaults: UserDefaults) {
+    public init(defaults: UserDefaults, deviceLocale: Locale = .autoupdatingCurrent) {
         self.defaults = defaults
+        self.deviceLocale = deviceLocale
     }
 
     public func load(fallback: ForecastUnitPreferences = DeviceForecastPreferenceProvider().forecastUnitPreferences) -> ForecastUnitPreferences {
@@ -279,17 +281,26 @@ public final class VentusForecastUnitStore: VentusForecastUnitStoring, @unchecke
     }
 
     public func hasStoredPreferences() -> Bool {
-        defaults.string(forKey: Self.temperatureKey)
-            .flatMap(TemperatureUnit.init(rawValue:)) != nil
+        [Self.temperatureKey, Self.windSpeedKey, Self.waveHeightKey, Self.pressureKey, Self.precipitationKey, Self.freezingLevelKey]
+            .contains { defaults.string(forKey: $0) != nil }
+    }
+
+    private func store<Unit: RawRepresentable & Equatable>(_ unit: Unit, device: Unit, forKey key: String) where Unit.RawValue == String {
+        if unit == device {
+            defaults.removeObject(forKey: key)
+        } else {
+            defaults.set(unit.rawValue, forKey: key)
+        }
     }
 
     public func save(_ preferences: ForecastUnitPreferences) {
-        defaults.set(preferences.temperatureUnit.rawValue, forKey: Self.temperatureKey)
-        defaults.set(preferences.windSpeedUnit.rawValue, forKey: Self.windSpeedKey)
-        defaults.set(preferences.waveHeightUnit.rawValue, forKey: Self.waveHeightKey)
-        defaults.set(preferences.pressureUnit.rawValue, forKey: Self.pressureKey)
-        defaults.set(preferences.precipitationUnit.rawValue, forKey: Self.precipitationKey)
-        defaults.set(preferences.freezingLevelUnit.rawValue, forKey: Self.freezingLevelKey)
+        let device = DeviceForecastPreferenceProvider(locale: deviceLocale).forecastUnitPreferences
+        store(preferences.temperatureUnit, device: device.temperatureUnit, forKey: Self.temperatureKey)
+        store(preferences.windSpeedUnit, device: device.windSpeedUnit, forKey: Self.windSpeedKey)
+        store(preferences.waveHeightUnit, device: device.waveHeightUnit, forKey: Self.waveHeightKey)
+        store(preferences.pressureUnit, device: device.pressureUnit, forKey: Self.pressureKey)
+        store(preferences.precipitationUnit, device: device.precipitationUnit, forKey: Self.precipitationKey)
+        store(preferences.freezingLevelUnit, device: device.freezingLevelUnit, forKey: Self.freezingLevelKey)
 #if canImport(WidgetKit)
         WidgetCenter.shared.reloadAllTimelines()
 #endif

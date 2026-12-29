@@ -33,6 +33,7 @@ public struct SettingsView: View {
     @State private var notificationsEnabled: Bool
     @State private var enabledProviderIDs = ForecastProviderRegistry.toggledOnIDs()
     @State private var moonPhasesEnabled: Bool
+    @AppStorage(WindDirectionDisplayMode.storageKey) private var windDirectionStyle: WindDirectionDisplayMode = .arrow
     @AppStorage(ForecastPrecipitationPreferences.agreementKey, store: ForecastPrecipitationPreferences.store)
     private var showsRainAgreement = false
     @AppStorage(ForecastPrecipitationPreferences.mixModeKey, store: ForecastPrecipitationPreferences.store)
@@ -660,7 +661,10 @@ public struct SettingsView: View {
     }
 
     private static var unitsFooter: String {
-        "Units are used across the forecast, graphs and widgets.".localized
+        [
+            "Units are used across the forecast, graphs and widgets.".localized,
+            "Wind arrows point where the wind is going. Letters and degrees say where it comes from.".localized
+        ].joined(separator: " ")
     }
 
     private func unitBinding<Value>(_ keyPath: KeyPath<ForecastUnitPreferences, Value>, _ update: @escaping (ForecastUnitPreferences, Value) -> ForecastUnitPreferences) -> Binding<Value>? {
@@ -677,6 +681,9 @@ public struct SettingsView: View {
             Picker("Wind speed".localized, selection: wind) {
                 ForEach(WindSpeedUnit.allCases) { Text(verbatim: $0.label).tag($0) }
             }
+        }
+        Picker("Wind direction".localized, selection: $windDirectionStyle) {
+            ForEach(WindDirectionDisplayMode.allCases) { Text(verbatim: $0.title).tag($0) }
         }
         if let temperature = unitBinding(\.temperatureUnit, { $0.with(temperatureUnit: $1) }) {
             Picker("Temperature".localized, selection: temperature) {
@@ -697,6 +704,14 @@ public struct SettingsView: View {
             Picker("Waves".localized, selection: waves) {
                 ForEach(WaveHeightUnit.allCases) { Text(verbatim: $0.label).tag($0) }
             }
+        }
+        if let units {
+            let deviceUnits = DeviceForecastPreferenceProvider().forecastUnitPreferences
+            Button("Reset to defaults".localized, systemImage: "arrow.counterclockwise") {
+                units.wrappedValue = deviceUnits
+                windDirectionStyle = .arrow
+            }
+            .disabled(units.wrappedValue == deviceUnits && windDirectionStyle == .arrow)
         }
     }
 

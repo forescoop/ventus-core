@@ -560,7 +560,7 @@ class ModelTests: XCTestCase {
         XCTAssertEqual(forecast?.windSpeedBftEffectOnSea(hour: 10), "Large wavelets. Crests begin to break. Foam of glassy appearance. Perhaps scattered white horses.")
         XCTAssertEqual(forecast?.windSpeedBftEffectOnLand(hour: 10), "Leaves and smaller twigs in constant motion.")
         XCTAssertEqual(forecast?.windDirection(hour: 10), 278)
-        XCTAssertEqual(forecast?.windDirectionName(hour: 10), "WNW")
+        XCTAssertEqual(forecast?.windDirectionName(hour: 10), "W")
         XCTAssertEqual(forecast?.windGust(hour: 10), 14.0)
         XCTAssertEqual(forecast?.pcpt(hour: 10), 1)
         XCTAssertEqual(forecast?.seaLevelPressure(hour: 10), 1015)

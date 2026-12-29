@@ -35,7 +35,7 @@ public struct ForecastDashboardView: View {
     @State private var selectedSpotID: String
     @State private var selectedCoordinate: SelectedForecastCoordinate?
     @StateObject private var viewModel: ForecastDashboardViewModel
-    @State private var windDirectionDisplayMode: WindDirectionDisplayMode = .arrow
+    @AppStorage(WindDirectionDisplayMode.storageKey) private var windDirectionDisplayMode: WindDirectionDisplayMode = .arrow
     @State private var gridHourStep: Int
     @State private var activeSheet: DashboardSheet?
     @State private var settingsProviderID: String?

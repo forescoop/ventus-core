@@ -6,12 +6,12 @@ public struct WatchForecastView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.locale) private var locale
     @AppStorage("watchSelectedWindguruSpotID") private var selectedSpotID = SavedMapLocationStore.primarySpotID
-    @AppStorage("watchTemperatureUnit") private var temperatureUnitRaw = DeviceForecastPreferences.temperatureUnit.rawValue
-    @AppStorage("watchWindSpeedUnit") private var windSpeedUnitRaw = DeviceForecastPreferences.windSpeedUnit.rawValue
-    @AppStorage("watchWaveHeightUnit") private var waveHeightUnitRaw = DeviceForecastPreferences.waveHeightUnit.rawValue
-    @AppStorage("watchPressureUnit") private var pressureUnitRaw = DeviceForecastPreferences.pressureUnit.rawValue
-    @AppStorage("watchPrecipitationUnit") private var precipitationUnitRaw = DeviceForecastPreferences.precipitationUnit.rawValue
-    @AppStorage("watchFreezingLevelUnit") private var freezingLevelUnitRaw = DeviceForecastPreferences.freezingLevelUnit.rawValue
+    @AppStorage private var temperatureUnitRaw: String
+    @AppStorage private var windSpeedUnitRaw: String
+    @AppStorage private var waveHeightUnitRaw: String
+    @AppStorage private var pressureUnitRaw: String
+    @AppStorage private var precipitationUnitRaw: String
+    @AppStorage private var freezingLevelUnitRaw: String
     @State private var locations: [WatchLocation]
     @State private var forecast: SpotForecast?
     @State private var recentForecasts = RecentForecastCache<SpotForecast>()
@@ -26,6 +26,13 @@ public struct WatchForecastView: View {
     public init(environment: AppEnvironment) {
         self.environment = environment
         SpotCoordinateMigration.resetLegacyCaches(cache: environment.forecastCacheStore, snapshots: environment.sharedForecastSnapshotStore)
+        let units = environment.ventusForecastUnitStore.load(fallback: DeviceForecastPreferenceProvider().forecastUnitPreferences)
+        _temperatureUnitRaw = AppStorage(wrappedValue: units.temperatureUnit.rawValue, "watchTemperatureUnit")
+        _windSpeedUnitRaw = AppStorage(wrappedValue: units.windSpeedUnit.rawValue, "watchWindSpeedUnit")
+        _waveHeightUnitRaw = AppStorage(wrappedValue: units.waveHeightUnit.rawValue, "watchWaveHeightUnit")
+        _pressureUnitRaw = AppStorage(wrappedValue: units.pressureUnit.rawValue, "watchPressureUnit")
+        _precipitationUnitRaw = AppStorage(wrappedValue: units.precipitationUnit.rawValue, "watchPrecipitationUnit")
+        _freezingLevelUnitRaw = AppStorage(wrappedValue: units.freezingLevelUnit.rawValue, "watchFreezingLevelUnit")
         _locations = State(initialValue: environment.watchLocationStore.load())
         _theme = State(initialValue: environment.ventusThemeStore.load())
         _appLanguage = State(initialValue: environment.appLanguageStore.load())

@@ -27,11 +27,22 @@ public final class VentusPersistenceController: Sendable {
         self.init(inMemory: inMemory, directory: directory)
     }
 
+    static var hasStoreOnDisk: Bool {
+        hasStore(in: FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupIdentifier))
+    }
+
+    static func hasStore(in directory: URL?) -> Bool {
+        guard let directory else { return false }
+        return FileManager.default.fileExists(atPath: directory.appending(path: mapLocationsFileName).path)
+    }
+
+    private static let mapLocationsFileName = "SavedMapLocations.store"
+
     init(inMemory: Bool, directory: URL?) {
         var errors = [Error]()
         mapLocationsContainer = Self.makeContainer(
             schema: Schema([SavedMapLocationRecord.self, VentusPreferenceRecord.self, ForecastCacheRecord.self, WindguruFineTuneRecord.self, WindguruModelRecord.self]),
-            fileName: "SavedMapLocations.store",
+            fileName: Self.mapLocationsFileName,
             directory: directory,
             inMemory: inMemory,
             errors: &errors
